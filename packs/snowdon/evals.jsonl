@@ -1,0 +1,181 @@
+# Eval / golden set: questions with the reading and the answer they must keep.
+# Run it with: python -m agent_core.eval packs/snowdon
+# Eval also replays every question here before it accepts an approval.
+# Cases that must NOT be answered ("intent": "fallback") matter as much as the rest.
+{"q": "show assets on level L4", "intent": "level_inventory", "assets": 8, "lang": "en"}
+{"q": "assets on the 4th floor", "intent": "level_inventory", "assets": 8}
+{"q": "what is on level 4", "intent": "level_inventory", "assets": 8}
+{"q": "4楼有哪些设备", "intent": "level_inventory", "assets": 8, "lang": "zh"}
+{"q": "assets on L3 and L4", "intent": "level_inventory", "assets": 18}
+{"q": "3楼和4楼有哪些设备", "intent": "level_inventory", "assets": 18}
+{"q": "what's in room 401", "intent": "room_contents", "ids": ["50024", "50025"]}
+{"q": "401 房间里有什么", "intent": "room_contents", "ids": ["50024", "50025"], "lang": "zh"}
+{"q": "what's in room S1", "intent": "room_contents", "assets": 0, "has": "Stair S1"}
+{"q": "rooms on L3", "intent": "level_rooms", "has": "8 rooms on L3"}
+{"q": "where is HRU409", "intent": "asset_location", "ids": ["50031"], "has": "50031 is on L4"}
+{"q": "50031 在哪", "intent": "asset_location", "ids": ["50031"], "lang": "zh"}
+{"q": "where is HRU109B", "intent": "asset_location", "has": "does not bind it to a room"}
+{"q": "what is the remaining life of 50031", "intent": "asset_param", "has": ": 2"}
+{"q": "how many heat recovery units are there", "intent": "facility_inventory", "assets": 37}
+{"q": "一共有多少台热回收机组", "intent": "facility_inventory", "assets": 37, "lang": "zh"}
+{"q": "please show me all the assets right now", "intent": "facility_inventory", "assets": 37}
+{"q": "worst units", "intent": "asset_filter", "assets": 5}
+{"q": "worst units on level 4", "intent": "asset_filter", "assets": 5, "has": "on L4"}
+{"q": "top 3 worst units on the second floor", "intent": "asset_filter", "assets": 3, "has": "on L2"}
+{"q": "最差的前 3 个设备", "intent": "asset_filter", "assets": 3}
+{"q": "assets made by calder on L3", "intent": "asset_filter", "assets": 4}
+{"q": "units with health over 90", "intent": "asset_filter", "assets": 6, "has": "> 90"}
+{"q": "健康分低于 50 的设备", "intent": "asset_filter", "assets": 6}
+{"q": "which units were installed before 2015", "intent": "asset_filter", "assets": 25, "has": "< 2015"}
+{"q": "which units on L4 were built before 2015", "intent": "asset_filter", "assets": 5}
+{"q": "what needs replacing soon", "intent": "asset_filter", "assets": 13}
+{"q": "what needs replacing soon on L4", "intent": "asset_filter", "ids": ["50025", "50031"]}
+{"q": "哪些设备需要更换", "intent": "asset_filter", "assets": 13}
+{"q": "what is broken on L4", "intent": "asset_filter", "ids": ["50026"]}
+{"q": "4楼哪些坏了", "intent": "asset_filter", "ids": ["50026"]}
+{"q": "what is on the top floor", "intent": "level_inventory", "assets": 6}
+{"q": "which units are not operating", "intent": "asset_filter", "assets": 10, "has": "status not operating"}
+{"q": "which units are non-operating", "intent": "asset_filter", "assets": 10}
+{"q": "units that are not currently operating", "intent": "asset_filter", "assets": 10}
+{"q": "which units have stopped running", "intent": "asset_filter", "assets": 10}
+{"q": "哪些设备没有运行", "intent": "asset_filter", "assets": 10}
+{"q": "哪些设备不是运行状态", "intent": "asset_filter", "assets": 10}
+{"q": "which units are not ready", "intent": "asset_filter", "assets": 5, "has": "status not ready"}
+{"q": "pumps on L2", "intent": "known_gap", "assets": 0}
+{"q": "how many assets on level 9", "intent": "level_inventory", "assets": 0, "has": "no level L9"}
+{"q": "what is the weather tomorrow", "intent": "fallback", "assets": 0, "not_understood": ["weather", "tomorrow"]}
+{"q": "show units with health between 50 and 60", "intent": "fallback", "not_understood": ["between", "50", "60"]}
+{"q": "list assets in retail 109", "intent": "fallback", "not_understood": ["retail", "109"]}
+{"q": "how many units are on the roof", "intent": "fallback", "not_understood": ["roof"]}
+{"q": "which unit is the heaviest", "intent": "fallback", "not_understood": ["heaviest"]}
+{"q": "show assets on level 4 that are leaking", "intent": "fallback", "not_understood": ["leaking"]}
+{"q": "which units are on the highest floor", "intent": "fallback", "not_understood": ["highest"]}
+{"q": "units over 15 years old", "intent": "fallback", "not_understood": ["old"]}
+{"q": "units not on L4 that are operating", "intent": "fallback", "not_understood": ["not"]}
+{"q": "what is not broken", "intent": "fallback", "assets": 0, "not_understood": ["not", "broken"]}
+{"q": "哪些设备不需要更换", "intent": "fallback", "assets": 0, "not_understood": ["不需", "更换"]}
+{"q": "break down the assets by level", "intent": "fallback", "assets": 0, "not_understood": ["break", "down"]}
+{"q": "热回收机组在哪一层", "intent": "fallback", "assets": 0, "not_used": ["热回收机组"]}
+{"turns": [{"q": "what's in room 401", "intent": "room_contents"}, {"q": "which of them are assets", "intent": "asset_filter", "ids": ["50024", "50025"]}]}
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "which of them are not operating", "intent": "asset_filter", "ids": ["50026"]}, {"q": "where is it", "intent": "asset_location", "has": "Live/Work Unit 403"}]}
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "where is it", "intent": "asset_location", "asks": true, "assets": 0}, {"q": "50026", "intent": "asset_location", "ids": ["50026"]}]}
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "what is its status", "asks": true}, {"q": "HRU403", "intent": "asset_param", "has": "not ready"}]}
+{"turns": [{"q": "assets on level 1", "intent": "level_inventory", "asks": true}, {"q": "block 37", "intent": "level_inventory", "assets": 5, "asks": false}]}
+{"turns": [{"q": "what is broken on level 1", "asks": true}, {"q": "block 37", "intent": "asset_filter", "assets": 2, "has": "status not operating"}]}
+{"turns": [{"q": "一楼哪些坏了", "asks": true, "lang": "zh"}, {"q": "全部", "intent": "asset_filter", "assets": 2, "lang": "zh"}]}
+{"turns": [{"q": "一楼有哪些设备", "asks": true}, {"q": "block 37", "intent": "level_inventory", "assets": 5, "lang": "zh"}]}
+{"turns": [{"q": "assets on L4 and level 1", "asks": true}, {"q": "block 37", "intent": "level_inventory", "assets": 13}]}
+{"turns": [{"q": "list assets by floor", "intent": "clarify_level", "asks": true}, {"q": "4", "intent": "level_inventory", "assets": 8, "has": "on L4"}]}
+{"turns": [{"q": "what needs replacing soon", "assets": 13}, {"q": "which of them are on L4", "intent": "asset_filter", "ids": ["50025", "50031"]}]}
+{"turns": [{"q": "what needs replacing soon", "assets": 13}, {"q": "how many of them are on L4", "intent": "asset_filter", "assets": 2}]}
+{"turns": [{"q": "show all assets", "assets": 37}, {"q": "which of them are in room 401", "intent": "asset_filter", "ids": ["50024", "50025"]}]}
+# Second review round: phrasings an independent reviewer used to get a silently wrong or wider answer.
+# Symbols and question forms that carry or do not carry a negation.
+{"q": "status != operating", "intent": "asset_filter", "assets": 10, "has": "status not operating"}
+{"q": "status <> operating", "intent": "asset_filter", "assets": 10}
+{"q": "!operating", "intent": "asset_filter", "assets": 10}
+{"q": "有没有运行中的设备", "intent": "asset_filter", "assets": 27, "lang": "zh"}
+{"q": "有没有停用的设备", "intent": "asset_filter", "assets": 5, "lang": "zh"}
+{"q": "not calder and operating", "intent": "fallback", "not_understood": ["not"]}
+{"q": "units not made by calder", "intent": "fallback", "not_understood": ["not"]}
+# Level ranges are filled in; a range the rules cannot close is refused, not cut short.
+{"q": "assets on L3-L5", "intent": "level_inventory", "assets": 24, "has": "L3, L4, L5"}
+{"q": "assets on L3 through L5", "intent": "level_inventory", "assets": 24}
+{"q": "3楼到5楼的设备", "intent": "level_inventory", "assets": 24, "lang": "zh"}
+{"q": "L3 or L4 assets", "intent": "level_inventory", "assets": 18}
+{"q": "assets on level 3 to 5", "intent": "fallback", "not_understood": ["5"]}
+# A number is compared with the field it belongs to, or with nothing.
+{"q": "assets installed for more than 10 years", "intent": "fallback", "not_understood": ["more", "10", "years"]}
+{"q": "2015年之前的设备", "intent": "fallback", "lang": "zh", "not_understood": ["2015", "年之前"]}
+{"q": "assets built before 2015", "intent": "asset_filter", "assets": 25, "has": "year built < 2015"}
+{"q": "health =< 50", "intent": "asset_filter", "assets": 7, "has": "<= 50"}
+{"q": "units made by calder with health under 50", "intent": "asset_filter", "ids": ["50020", "50029"]}
+{"q": "health score of calder units over 200", "intent": "fallback", "not_understood": ["over", "200"]}
+{"q": "calder or northwind units", "intent": "fallback", "not_understood": ["calder", "or"]}
+# Understood but not usable: the handler that matched would have ignored it.
+{"q": "where is 50031 on L9", "intent": "fallback", "not_used": ["l9"]}
+{"q": "operating assets 50031", "intent": "fallback", "not_used": ["operating"]}
+{"q": "is 50031 operating", "intent": "fallback", "not_used": ["operating"]}
+# A pronoun with nothing to point at is said, not answered for the whole facility.
+{"q": "which of them are not operating", "intent": "fallback", "not_used": ["them"], "assets": 0}
+{"q": "is it on L2", "intent": "fallback", "assets": 0, "not_used": ["it"]}
+{"turns": [{"q": "rooms on L2", "intent": "level_rooms"}, {"q": "which of them are not operating", "intent": "fallback", "assets": 0, "not_used": ["them"]}]}
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "rooms on L3", "intent": "level_rooms"}, {"q": "which of them are not operating", "intent": "fallback", "assets": 0, "not_used": ["them"]}]}
+# A reply to a clarifying question counts only when it IS one of the options.
+{"turns": [{"q": "show assets on level L1", "asks": true}, {"q": "not block 37", "intent": "fallback", "not_understood": ["not"]}]}
+{"turns": [{"q": "show assets on level L1", "asks": true}, {"q": "4", "intent": "fallback", "not_understood": ["4"]}]}
+{"turns": [{"q": "show assets on level L1", "asks": true}, {"q": "all", "intent": "level_inventory", "assets": 7}]}
+{"turns": [{"q": "show assets on level L1", "asks": true}, {"q": "how many heat recovery units are there", "intent": "facility_inventory", "assets": 37}]}
+# Rankings: one when one is asked for, and never a cut through a tie.
+{"q": "the worst unit", "intent": "asset_filter", "ids": ["50001"]}
+{"q": "soonest 3 units", "intent": "asset_filter", "assets": 13, "has": "share the last place"}
+{"q": "最高的楼层", "intent": "fallback", "lang": "zh", "not_understood": ["最高"]}
+# A learned route needs all of its words, in order; sharing most of them is not a match.
+{"q": "anything near the end of the building", "intent": "fallback", "not_understood": ["near", "end"]}
+{"q": "the floor with the top units", "intent": "fallback", "not_understood": ["top"]}
+# Third review round. Chinese "A-not-A" question forms ask, they do not negate.
+{"q": "设备在不在运行", "intent": "asset_filter", "assets": 27, "lang": "zh"}
+{"q": "设备有没有在运行", "intent": "asset_filter", "assets": 27, "lang": "zh"}
+{"q": "设备在不在用", "intent": "asset_filter", "assets": 27, "lang": "zh"}
+{"q": "4楼的设备有没有在运行", "intent": "asset_filter", "assets": 7, "lang": "zh"}
+{"q": "设备不在运行", "intent": "asset_filter", "assets": 10, "lang": "zh"}
+# A symbol is read or reported, never dropped.
+{"q": "status:!operating", "intent": "asset_filter", "assets": 10}
+{"q": "assets ! operating", "intent": "asset_filter", "assets": 10}
+{"q": "assets with health !< 50", "intent": "asset_filter", "assets": 31, "has": ">= 50"}
+{"q": "health<50", "intent": "asset_filter", "assets": 6}
+{"q": "assets -operating on L4", "intent": "fallback", "not_understood": ["-"]}
+{"q": "asset #50031", "intent": "asset_lookup", "ids": ["50031"]}
+{"q": "are there no decommissioned units on L5", "intent": "fallback", "not_understood": ["no"]}
+{"q": "units no longer operating", "intent": "asset_filter", "assets": 10}
+# A question about rooms is not answered with a list of assets.
+{"q": "which rooms have assets", "intent": "fallback", "not_used": ["rooms"]}
+{"q": "rooms on L4 with assets", "intent": "fallback", "not_used": ["rooms"]}
+{"q": "rooms with calder units", "intent": "fallback", "not_used": ["rooms"]}
+{"q": "top floor rooms", "intent": "fallback", "not_used": ["rooms"]}
+{"q": "哪些房间有设备", "intent": "fallback", "lang": "zh", "not_used": ["房间"]}
+{"q": "which room is 50031 in", "intent": "asset_location", "ids": ["50031"]}
+{"q": "rooms on L4", "intent": "level_rooms", "has": "10 rooms on L4"}
+# A known gap stays a known gap next to an identifier.
+{"q": "temperature of 50031", "intent": "known_gap", "assets": 0}
+{"q": "is 50031 a pump", "intent": "known_gap", "assets": 0}
+# Identifiers: a range is not its two ends, and a missing one is said.
+{"q": "50031 to 50033", "intent": "fallback", "not_understood": ["to"]}
+{"q": "50031-50033", "intent": "fallback", "not_understood": ["-"]}
+{"q": "50031 and 50033", "intent": "asset_lookup", "ids": ["50031", "50033"]}
+{"q": "50031a", "intent": "fallback", "not_understood": ["50031a"]}
+{"q": "50031 50099", "intent": "asset_lookup", "ids": ["50031"], "has": "Not in this facility: 50099"}
+# Rankings and levels.
+{"q": "which level is highest", "intent": "fallback", "not_understood": ["highest"]}
+{"q": "assets on block 35 to block 37", "intent": "fallback", "not_understood": ["to"]}
+{"q": "worst 0 units", "intent": "fallback", "not_understood": ["0"]}
+{"q": "top 3 top 5 worst", "intent": "fallback", "not_understood": ["top", "5"]}
+# Pronouns: a refusal names the pronoun; "list them" lists them.
+{"q": "where is it", "intent": "fallback", "not_used": ["it"]}
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "list them", "intent": "asset_filter", "assets": 8}]}
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "where are they", "intent": "fallback", "not_used": ["they"]}]}
+# A learned route does not add its level to one the question names, and does not blur one and many.
+{"q": "top floor equipment on L3", "intent": "fallback", "not_understood": ["top"]}
+{"q": "which unit is in the worst shape", "intent": "fallback", "not_understood": ["shape"]}
+{"q": "which units are in the worst shape", "intent": "asset_filter", "assets": 5}
+# Replies to a clarifying question.
+{"turns": [{"q": "show assets on level L1", "asks": true}, {"q": "l1 block 37", "intent": "level_inventory", "assets": 5}]}
+{"turns": [{"q": "show assets on level L1", "asks": true}, {"q": "L1-Block 37", "intent": "level_inventory", "assets": 5}]}
+{"turns": [{"q": "show assets on level L1", "asks": true}, {"q": "L1", "asks": true, "assets": 0}]}
+{"turns": [{"q": "show assets on level L1", "asks": true}, {"q": "block 37 and L4", "intent": "level_inventory", "assets": 13}]}
+{"turns": [{"q": "show assets on level L1", "asks": true}, {"q": "lock 37", "intent": "fallback", "not_understood": ["lock", "37"]}]}
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "where is it", "asks": true}, {"q": "028", "intent": "fallback", "not_understood": ["028"]}]}
+# Fair, common phrasings that an earlier fix round had started to refuse.
+{"q": "maximo id 50020", "intent": "asset_lookup", "ids": ["50020"]}
+{"q": "look up HRU105A", "intent": "asset_lookup", "assets": 1}
+{"q": "details of 50010", "intent": "asset_lookup", "ids": ["50010"]}
+{"q": "when was 50018 installed", "intent": "asset_param", "has": "2018"}
+{"q": "50012 的厂家是谁", "intent": "asset_param", "has": "Ostrava HVAC", "lang": "zh"}
+{"q": "50018 是哪年建造的", "intent": "asset_param", "has": "2018", "lang": "zh"}
+{"q": "how many assets in total", "intent": "facility_inventory", "assets": 37}
+{"q": "is there anything in room 402", "intent": "room_contents", "assets": 0, "has": "Corridor 402"}
+{"q": "units manufactured by ostrava", "intent": "asset_filter", "assets": 12}
+{"q": "assets whose status is decommissioned", "intent": "asset_filter", "assets": 5}
+# Found by the planner benchmark: "who" asks for a person; a year is not an answer to it.
+{"q": "who installed 50031", "intent": "fallback", "not_understood": ["who"]}
+{"q": "who made 50031", "intent": "asset_param", "has": "manufacturer"}

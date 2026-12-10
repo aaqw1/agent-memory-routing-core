@@ -1,0 +1,34 @@
+# Planner benchmark: phrasings the rules alone cannot read.
+# "assets": N  -> a planner should map it onto a known question; the right answer shows N assets.
+# "refuse": true -> a trap. It looks like a known question but asks for something else; it must stay refused.
+# Run: python scripts/bench_planner.py packs/snowdon            (rules only)
+#      python scripts/bench_planner.py packs/snowdon --jev      (needs TYPESAFE_API_KEY)
+{"q": "which machines will wear out soon", "assets": 13}
+{"q": "equipment that will need swapping out shortly", "assets": 13}
+{"q": "what should be renewed in the near future", "assets": 13}
+{"q": "anything out of order", "assets": 10}
+{"q": "which machines are offline", "assets": 10}
+{"q": "equipment that has gone dark", "assets": 10}
+{"q": "what sits on the uppermost storey", "assets": 6}
+{"q": "gear up on the penthouse level", "assets": 6}
+{"q": "which machines are falling apart the most", "assets": 5}
+{"q": "which machines have been scrapped", "assets": 5}
+{"q": "equipment taken out of use for good", "assets": 5}
+{"q": "which machines are up and humming", "assets": 27}
+{"q": "what is the headcount of HRUs", "assets": 37}
+{"q": "machines scoring below fifty on health", "assets": 6}
+{"q": "哪些机器快要报废了", "assets": 13}
+{"q": "哪些机器趴窝了", "assets": 10}
+{"q": "which units were recalled", "refuse": true}
+{"q": "which machines are leaking", "refuse": true}
+{"q": "which machines are offline on L3", "refuse": true}
+{"q": "anything out of order except on L4", "refuse": true}
+{"q": "which machines are anything but offline", "assets": 27}
+{"q": "which machines are not humming", "refuse": true}
+{"q": "which machines cost the most", "refuse": true}
+{"q": "who installed 50031", "refuse": true}
+{"q": "machines that will wear out within 10 years", "refuse": true}
+{"q": "what is the warranty on HRU409", "refuse": true}
+{"q": "which machines were offline last month", "refuse": true}
+{"q": "哪些机器漏水了", "refuse": true}
+{"q": "3楼哪些机器趴窝了", "refuse": true}

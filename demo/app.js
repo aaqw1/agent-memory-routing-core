@@ -1,21 +1,21 @@
-// Demo page: the Python engine (tandem_agent) runs in the browser via Pyodide;
+// Demo page: the Python engine (agent_core) runs in the browser via Pyodide;
 // the 3D view is a small three.js viewer driven by the agent's viewer actions.
 // Nothing is sent anywhere: an in-page MCP server answers from the pack's snapshot.
 
-import { SceneViewer } from "./viewer.js";
-
 const PACK = "packs/snowdon/";
 const FILES = [
-  "tandem_agent/__init__.py", "tandem_agent/agent.py", "tandem_agent/llm.py", "tandem_agent/pack.py",
-  "tandem_agent/text.py",
-  "tandem_agent/memory/__init__.py", "tandem_agent/memory/semantic.py", "tandem_agent/memory/session.py",
-  "tandem_agent/memory/skill.py", "tandem_agent/memory/tool_calls.py",
-  "tandem_agent/router/__init__.py", "tandem_agent/router/handlers.py", "tandem_agent/router/learned.py",
-  "tandem_agent/router/rules.py",
-  "tandem_agent/eval/__init__.py", "tandem_agent/eval/review.py",
-  "tandem_agent/mcp/__init__.py", "tandem_agent/mcp/client.py", "tandem_agent/mcp/snapshot.py",
-  "tandem_agent/mcp/tandem.py",
-  PACK + "pack.json", PACK + "vocabulary.json", PACK + "skill.md", PACK + "routes.jsonl", PACK + "facility.json",
+  "agent_core/__init__.py", "agent_core/agent.py", "agent_core/lang.py", "agent_core/llm.py",
+  "agent_core/pack.py", "agent_core/text.py",
+  "agent_core/locale/en.json", "agent_core/locale/zh.json",
+  "agent_core/memory/__init__.py", "agent_core/memory/semantic.py", "agent_core/memory/session.py",
+  "agent_core/memory/skill.py", "agent_core/memory/tool_calls.py",
+  "agent_core/router/__init__.py", "agent_core/router/handlers.py", "agent_core/router/learned.py",
+  "agent_core/router/route.py", "agent_core/router/rules.py",
+  "agent_core/eval/__init__.py", "agent_core/eval/review.py",
+  "agent_core/mcp/__init__.py", "agent_core/mcp/client.py", "agent_core/mcp/snapshot.py",
+  "agent_core/mcp/tandem.py",
+  PACK + "pack.json", PACK + "vocabulary.json", PACK + "skill.md", PACK + "routes.jsonl", PACK + "evals.jsonl",
+  PACK + "facility.json",
 ];
 const ROOT = new URL("../", document.baseURI);
 const PARTS = { input: "Chat", memory: "Memory", router: "Router", llm: "LLM", mcp: "MCP", answer: "Viewer", eval: "Eval" };
@@ -33,6 +33,8 @@ let session = "";
 let exampleLang = "en";
 let info = {};
 let last = null;
+let ready = false;        // true once the agent exists; a click on the 3D view before that is ignored
+let evalResult = null;    // the outcome of the last approval, kept on screen until the next one
 const approved = [];
 
 function el(tag, attrs = {}, ...children) {
@@ -56,6 +58,10 @@ function callPy(code, vars = {}) {
 
 // ------------------------------------------------------------------ boot
 async function bootEngine() {
+  if (typeof loadPyodide !== "function") {
+    throw new Error("the Python runtime (Pyodide) could not be downloaded from its CDN. " +
+      "The first visit needs a network connection; nothing you type is sent anywhere.");
+  }
   py = await loadPyodide();
   $("boot-status").textContent = "Loading the agent and the building snapshot...";
   for (const file of FILES) {
@@ -67,14 +73,17 @@ async function bootEngine() {
   py.runPython(`
 import sys
 sys.path.insert(0, "/app")
-from tandem_agent import Agent, Pack
+from agent_core import Agent, Pack
 agent = Agent(Pack.load("/app/packs/snowdon"))
 `);
   info = callPy("agent.describe_json()");
+  ready = true;
 }
 
 async function bootViewer() {
   try {
+    // Loaded here, not at the top of the file: if three.js cannot be downloaded, the chat still works.
+    const { SceneViewer } = await import("./viewer.js");
     viewer = new SceneViewer($("viewer"));
     const scene = await (await fetch(new URL(PACK + "scene.json", ROOT))).json();
     await viewer.load(new URL(PACK + "scene.glb", ROOT).href, scene);
@@ -82,7 +91,8 @@ async function bootViewer() {
     $("viewer-status").textContent =
       `Snowdon Towers, exported once from Revit: ${scene.assets.length} heat recovery units, ${scene.rooms.length} rooms. Click a unit to ask about it.`;
   } catch (err) {
-    $("viewer-status").textContent = "3D view unavailable: " + err.message;
+    viewer = null;
+    $("viewer-status").textContent = "3D view unavailable (three.js or the model could not be loaded): " + err.message;
   }
 }
 
@@ -111,7 +121,7 @@ async function boot() {
 function renderExamples() {
   $("examples").replaceChildren(...(info.examples[exampleLang] || []).map((text) =>
     el("button", { type: "button", class: "chip", onclick: () => ask(text) }, text)));
-  $("lang").textContent = exampleLang === "en" ? "中文示例" : "English examples";
+  $("lang").textContent = exampleLang === "en" ? "Chinese examples" : "English examples";
 }
 
 function note(text) {
@@ -120,7 +130,7 @@ function note(text) {
 
 function ask(text) {
   text = String(text || "").trim();
-  if (!text || !py) return;
+  if (!text || !ready) return;
   $("q").value = "";
   $("messages").append(el("div", { class: "msg user" }, text));
   let out;
@@ -227,7 +237,9 @@ function renderMemory(out) {
 // ----------------------------------------------------------------- router
 function renderRouter(out) {
   const used = out ? out.reply.intent : "";
-  const learned = out ? (out.trace.find((s) => s.layer === "learned" && s.title.startsWith("learned route")) || {}).title || "" : "";
+  // Only the route that was applied: a route that matched but was set aside has its own trace line.
+  const applied = out ? out.trace.map((s) => /^learned route (r\d+): read as /.exec(s.title)).find(Boolean) : null;
+  const learned = applied ? applied[1] : "";
   const handlers = Object.entries(info.playbooks || {});
   const box = el("div", { class: "memory" },
     el("div", { class: "card" },
@@ -239,21 +251,21 @@ function renderRouter(out) {
       el("h3", {}, el("span", { class: "swatch", style: "background: var(--p-router)" }), "Learned routes"),
       el("p", { class: "what" }, "Phrasings approved through Eval. A match rewrites the question; it never answers it."),
       list((info.learned_routes || []).map((r) => `${r.id}: "${r.phrases[0]}" -> "${r.rewrite}"`), "None yet.",
-        (x) => learned && learned.includes(x.split(":")[0] + ":") ? "used" : "")),
+        (x) => learned && x.startsWith(learned + ":") ? "used" : "")),
     el("div", { class: "card wide" },
       el("h3", {}, el("span", { class: "swatch", style: "background: var(--p-llm)" }), "LLM + injected memory"),
       el("p", { class: "what" }, "Where a question goes when no handler matches."),
       el("div", { class: "none" }, info.llm === "off"
         ? "Off in this demo. Questions no handler matches get an honest \"can't answer\" and go to Eval. " +
-          "Plug in a planner (tandem_agent/llm.py) and it receives the handlers, vocabulary and session, and may only return one question for the router to try again."
+          "Plug in a planner (agent_core/llm.py) and it receives the handlers, vocabulary and session, and may only return one question for the router to try again."
         : "A planner is configured.")));
   $("router").replaceChildren(box);
 }
 
 // ------------------------------------------------------------------- eval
 function renderEval() {
-  if (!py) return;
-  const review = callPy("agent.review_json(q_session)", { q_session: session });
+  if (!ready) return;
+  const review = callPy("agent.review_json()");
   $("eval-count").textContent = review.candidates.length || "";
   const terms = review.terms;
   const cards = review.candidates.map((c) => {
@@ -262,22 +274,26 @@ function renderEval() {
     const termSelect = el("select", {}, Object.entries(terms).map(([section, names]) =>
       el("optgroup", { label: section.replace("_", " ") }, names.map((n) => el("option", { value: `${section}|${n}` }, n)))));
     const message = el("div", {});
-    const show = (res) => message.replaceChildren(el("div", { class: res.ok ? "msg-ok" : "msg-err" },
-      res.ok ? `Learned. ${res.kind === "route" ? `Routes to ${res.intent}.` : ""} Ask it again to see it used.` : res.error));
     const approve = (kind, payload) => {
-      const res = callPy("agent.approve_json(q_kind, q_payload, q_session)",
-        { q_kind: kind, q_payload: JSON.stringify(payload), q_session: session });
-      show(res);
-      if (res.ok) {
-        session = JSON.stringify(res.session);
-        approved.push(res);
-        info = callPy("agent.describe_json()");
-        renderRouter(last);
-        setTimeout(renderEval, 900);
+      const res = callPy("agent.approve_json(q_kind, q_payload)",
+        { q_kind: kind, q_payload: JSON.stringify(payload) });
+      if (!res.ok) {       // refused: the reason stays next to the card it belongs to
+        message.replaceChildren(el("div", { class: "msg-err" }, res.error));
+        return;
       }
+      approved.push(res);
+      evalResult = `Learned: "${c.text}"` + (res.kind === "route" ? ` now routes to ${res.intent}.` : ` (${res.alias} = ${res.term}).`) +
+        " Ask it again to see it used.";
+      info = callPy("agent.describe_json()");
+      renderRouter(last);
+      renderEval();        // the card leaves the queue at once; the result line above the queue stays
     };
     return el("div", { class: "candidate" },
       el("div", { class: "phrase" }, `"${c.text}"`),
+      c.unknown && c.unknown.length ? el("div", { class: "none", style: "font-size:12px;margin-bottom:6px" },
+        c.reason === "unused"
+          ? `understood, but no handler can combine it: ${c.unknown.join(", ")}. This needs a handler change, not a new word.`
+          : `not understood: ${c.unknown.join(", ")}` + (c.partial ? ` (the rest read as ${c.partial})` : "")) : null,
       el("div", { class: "row" }, meaning,
         el("button", { type: "button", class: "small", onclick: () => approve("route", { phrase: c.text, canonical: meaning.value }) }, "Approve as route")),
       c.suggestions.length ? el("div", { class: "chips" }, el("span", { class: "none", style: "font-size:12px" }, "closest:"),
@@ -285,15 +301,17 @@ function renderEval() {
       el("div", { class: "row" }, "or the word", word, "means", termSelect,
         el("button", { type: "button", class: "small ghost", onclick: () => {
           const [section, term] = termSelect.value.split("|");
-          approve("alias", { section, term, alias: word.value, phrase: c.text });
+          approve("alias", { section, term, alias: word.value });
         } }, "Approve word")),
       message);
   });
   const lines = approved.map((a) => `${a.export.file}: ${a.export.line}`);
   $("eval").replaceChildren(...[
     el("p", { class: "none", style: "margin:0 0 10px;font-size:12.5px" },
-      "Questions the agent could not answer wait here. Say what one means, and it is checked (it must reach a real handler) " +
-      "and learned at once in this page. Nothing is learned without approval."),
+      "Questions the agent could not answer wait here, with the words it did not understand. Say what one means: " +
+      "the approval is checked (it must reach a real handler, and it must not change how any question of the golden set is read), " +
+      "then learned at once in this page. Nothing is learned without approval."),
+    evalResult ? el("div", { class: "msg-ok", style: "margin-bottom:10px" }, evalResult) : null,
     cards.length ? el("div", {}, cards) : el("div", { class: "none", style: "font-size:13px" },
       "Nothing waiting. Ask something the agent can't answer, e.g. \"anything out of order?\"."),
     approved.length ? el("div", { class: "approved" },
@@ -315,7 +333,7 @@ $("reset").addEventListener("click", () => {
   renderRouter(null);
   renderEval();
   viewer?.reset();
-  note("New conversation. Session memory is empty again; skill, vocabulary and learned routes stay.");
+  note("New conversation. Session memory is empty again; skill, vocabulary, learned routes and the Eval queue stay.");
 });
 $("lang").addEventListener("click", () => { exampleLang = exampleLang === "en" ? "zh" : "en"; renderExamples(); });
 $("home").addEventListener("click", () => viewer?.reset());

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tandem Agent Core - memory, routing and a loop that learns</title>
+<title>Agent Memory Routing Core - an agent memory and routing skeleton</title>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
 { "imports": {
@@ -15,12 +15,14 @@
 <body>
 <header class="top">
   <div>
-    <h1>Tandem Agent Core</h1>
-    <p class="lede"><b>Memory</b>, <b>routing</b> and <b>a loop that learns</b>: a facility agent over MCP tools.
-      The real Python engine runs in your browser against a recorded snapshot of the Snowdon Towers sample building;
-      the 3D model was exported once from Revit. Every answer shows how it was made.</p>
+    <h1>Agent Memory Routing Core</h1>
+    <p class="lede"><b>Memory</b>, <b>routing</b> and <b>a loop that learns</b>: a skeleton for agents over MCP tools.
+      The example is a facility agent: the real Python engine runs in your browser against recorded data of the
+      Snowdon Towers sample building, with a 3D model exported once from Revit. Every answer shows how it was made,
+      and the agent says which words it did not understand instead of guessing. Ask in English or Chinese; it
+      replies in the language you ask in.</p>
   </div>
-  <ul class="badges"><li>No LLM</li><li>No API key</li><li>No server</li><li>Offline snapshot</li></ul>
+  <ul class="badges"><li>No LLM</li><li>No API key</li><li>No backend</li><li>Recorded data</li></ul>
 </header>
 
 <main class="grid">
@@ -32,12 +34,12 @@
     <div id="messages" class="messages" aria-live="polite">
       <div id="boot" class="boot">
         <div class="spinner" aria-hidden="true"></div>
-        <p id="boot-status">Loading the Python runtime. The first visit takes about 10 seconds.</p>
+        <p id="boot-status">Loading the Python runtime from its CDN. The first visit takes about 10 seconds and needs a network connection.</p>
       </div>
     </div>
     <div class="examples">
       <div class="examples-head"><span>Try</span>
-        <button id="lang" type="button" class="ghost small" disabled>中文示例</button></div>
+        <button id="lang" type="button" class="ghost small" disabled>Chinese examples</button></div>
       <div id="examples" class="chips"></div>
     </div>
     <form id="ask" class="ask">
@@ -74,7 +76,8 @@
 
 <footer class="foot">
   Building: Autodesk Snowdon Towers sample models. Every asset property (Maximo ID, status, remaining life, health,
-  manufacturer) is synthetic demo data. Nothing you type leaves this page.
+  manufacturer) is synthetic demo data. Nothing you type leaves this page; the page only downloads the Python
+  runtime (Pyodide) and three.js from a CDN.
 </footer>
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>

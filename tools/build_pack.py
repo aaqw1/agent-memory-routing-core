@@ -181,7 +181,7 @@ class Glb:
 
     def write(self, path: Path) -> None:
         doc = {
-            "asset": {"version": "2.0", "generator": "tandem-agent-core tools/build_pack.py"},
+            "asset": {"version": "2.0", "generator": "agent-memory-routing-core tools/build_pack.py"},
             "scene": 0, "scenes": [{"nodes": list(range(len(self.nodes)))}],
             "nodes": self.nodes, "meshes": self.meshes, "accessors": self.accessors,
             "bufferViews": self.views, "buffers": [{"byteLength": len(self.bin)}],

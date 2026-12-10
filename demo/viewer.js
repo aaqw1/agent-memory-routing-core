@@ -103,6 +103,7 @@ export class SceneViewer {
   }
 
   reset() {
+    for (const child of this.overlay.children) { child.geometry?.dispose(); child.material?.dispose(); }
     this.overlay.clear();
     for (const s of this.shell) { s.mesh.visible = true; s.mesh.material = s.mesh.userData.base; }
     for (const mesh of this.assets.values()) mesh.material = this.materials.asset;

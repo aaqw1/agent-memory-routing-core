@@ -2,10 +2,27 @@
  "name": "Snowdon Towers (Autodesk sample)",
  "description": "Public demo pack. Level, room and equipment names come from Autodesk's Snowdon Towers sample models; every asset property (Maximo ID, status, remaining life, health, manufacturer, serial) is synthetic.",
  "identifiers": [
-  {"field": "Maximo ID", "pattern": "(?<![0-9])5[0-9]{4}(?![0-9])"},
-  {"field": "Mark", "pattern": "(?<![a-z0-9])hru ?[0-9]{3}[a-z]?(?![a-z0-9])"}
+  {
+   "field": "Maximo ID",
+   "pattern": "(?<![a-z0-9])5[0-9]{4}(?![a-z0-9])"
+  },
+  {
+   "field": "Mark",
+   "pattern": "(?<![a-z0-9])hru ?[0-9]{3}[a-z]?(?![a-z0-9])"
+  }
  ],
- "route_threshold": 0.75,
+ "fields": {
+  "id": "Maximo ID",
+  "tag": "Mark",
+  "status": "StatusDescription",
+  "maker": "Manufacturer",
+  "summary": [
+   "RemainLife",
+   "HealthScore"
+  ]
+ },
+ "level_number_format": "L{n}",
+ "room_number_pattern": "[a-z]{0,2}\\d{1,4}[a-z]?",
  "examples": {
   "en": [
    "show assets on level L4",
@@ -23,5 +40,19 @@
    "50031 在哪",
    "一共有多少台热回收机组"
   ]
- }
+ },
+ "id_words": [
+  "maximo id",
+  "maximo",
+  "asset id",
+  "id",
+  "mark",
+  "tag",
+  "编号"
+ ],
+ "canonical_questions": [
+  "operating assets",
+  "decommissioned assets",
+  "assets with health score under 50"
+ ]
 }

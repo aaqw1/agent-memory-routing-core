@@ -1,0 +1,5 @@
+#!/bin/sh
+# Block any commit while the leak scan finds something.
+# Enable once per clone:  git config core.hooksPath scripts/hooks
+# On Linux and macOS the file must be executable:  git add --chmod=+x scripts/hooks/pre-commit
+python scripts/check_leaks.py || { echo "commit blocked: scripts/check_leaks.py found private data"; exit 1; }

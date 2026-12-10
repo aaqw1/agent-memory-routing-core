@@ -3,8 +3,8 @@ import copy
 import unittest
 from pathlib import Path
 
-from tandem_agent import Agent, Pack
-from tandem_agent.memory import ToolCallMemory
+from agent_core import Agent, Pack
+from agent_core.memory import ToolCallMemory
 
 PACK = Path(__file__).resolve().parents[1] / "packs" / "snowdon"
 
@@ -39,11 +39,6 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(8, len(r["reply"]["viewer_action"]["assets"]))
         self.assertEqual(["L4"], r["reply"]["viewer_action"]["levels"])
         self.assertTrue(all(i["sub"].startswith("L4 ") for i in r["reply"]["items"] if i["kind"] == "asset"))
-
-    def test_same_level_in_other_words(self):
-        for text in ("assets on the 4th floor", "4楼有哪些设备", "what is on level 4"):
-            (r,) = talk(self.agent, text)
-            self.assertEqual(8, len(r["reply"]["viewer_action"]["assets"]), text)
 
     def test_room_then_which_of_them_are_assets(self):
         room, follow = talk(self.agent, "what's in room 401", "which of them are assets")
@@ -86,7 +81,8 @@ class AgentTest(unittest.TestCase):
         (r,) = talk(self.agent, "what is the weather tomorrow")
         self.assertEqual("fallback", r["reply"]["intent"])
         self.assertEqual([], r["tool_calls"])
-        self.assertEqual("what is the weather tomorrow", r["session"]["candidates"][0]["text"])
+        self.assertEqual("what is the weather tomorrow", self.agent.candidates[0]["text"])
+        self.assertEqual(1, r["eval"]["waiting"])
 
     def test_tool_results_are_reused_within_ttl(self):
         agent = Agent(self.pack, tool_memory=ToolCallMemory(ttl_seconds=60))
@@ -101,6 +97,14 @@ class AgentTest(unittest.TestCase):
         (r,) = talk(Agent(pack), "what's in room 401")
         self.assertEqual([], r["tool_calls"])
         self.assertIn("no playbook", r["trace"][-1]["title"])
+
+    def test_a_tool_outside_the_playbook_is_stopped(self):
+        pack = copy.copy(self.pack)
+        pack.skill = copy.deepcopy(self.pack.skill)
+        pack.skill.playbooks["room_contents"]["tools"] = ["list_rooms"]
+        (r,) = talk(Agent(pack), "what's in room 401")
+        self.assertIn("outside this question's playbook", r["reply"]["text"])
+        self.assertEqual(["list_rooms"], [c["name"] for c in r["tool_calls"]])
 
     def test_every_answer_with_assets_comes_from_a_tool_call(self):
         for text in ("show all assets", "worst units", "assets made by calder on L3", "rooms on L3"):

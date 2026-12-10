@@ -5,10 +5,16 @@ The first rule is the one-line description `help` shows. A question whose
 intent has no section here is refused, so deleting a section switches that
 capability off.
 
+The `tools:` line is enforced by the engine (a handler that calls anything else
+is stopped). The rules below it are the handler's contract, written for people
+and for an LLM planner; the handler code is what keeps them, and the golden set
+(`evals.jsonl`) is what checks it.
+
 ## asset_lookup
 tools: list_tagged_assets_with_properties
 - Look up an asset by Maximo ID or Mark and summarise its record.
 - Match the identifier exactly; never pick the nearest one.
+- "it" after an answer that listed several assets is asked about, not guessed.
 
 ## asset_param
 tools: list_tagged_assets_with_properties
@@ -25,8 +31,8 @@ tools: list_rooms, list_elements_in_room
 
 ## level_inventory
 tools: list_assets_on_level, list_levels
-- List the assets on one level.
-- Answer for the named level only; never widen to the whole building.
+- List the assets on one level, or on each level named.
+- Answer for the named levels only; never widen to the whole building.
 - A name that covers several levels is asked about, not guessed.
 
 ## level_rooms
@@ -36,11 +42,13 @@ tools: list_rooms_on_level, list_levels
 ## facility_inventory
 tools: list_tagged_assets_with_properties
 - Count and list every tagged asset in the building, per level.
+- Only for a question with no condition left unread.
 
 ## asset_filter
 tools: list_tagged_assets_with_properties, list_assets_on_level, list_levels, list_rooms, list_elements_in_room
-- Filter assets by status, remaining life, health or manufacturer, or rank the worst / oldest.
+- Filter assets by status, remaining life, health, year built or manufacturer, or rank the worst / oldest.
 - Keep the scope the question gives (them, a room, a level); only an unscoped question covers the whole building.
+- State the rule that was applied in the answer, with its comparison ("< 3", not "about 3").
 
 ## set_param
 tools: list_tagged_assets_with_properties
@@ -60,4 +68,4 @@ tools:
 
 ## fallback
 tools:
-- Say the question cannot be answered from the building's data; never guess.
+- Say the question cannot be answered, and name the words that were not understood; never answer a wider question.

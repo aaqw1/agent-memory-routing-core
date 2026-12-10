@@ -1,0 +1,115 @@
+# Benchmark: what a planner adds, and what it costs
+
+The rules answer what the vocabulary and the learned routes list, and refuse the rest. The LLM slot is where a
+model widens that. This page measures both sides of the trade on the public Snowdon pack: how many refused
+questions a planner turns into right answers, and how many refusals it turns into wrong ones.
+
+Everything here can be rerun:
+
+```
+python scripts/bench_planner.py packs/snowdon                    # rules only
+python scripts/bench_planner.py packs/snowdon --jev --runs 5     # rules + Jev; needs TYPESAFE_API_KEY
+python scripts/bench_planner.py packs/snowdon --claude claude-sonnet-5-5 --claude-transport cli
+```
+
+## The two sets
+
+- **Golden set** (`packs/snowdon/evals.jsonl`, 157 cases, 53 turns that must be refused). With a planner in the
+  slot, no case may change. A planner that answers a question the set says must be refused shows up here.
+- **Paraphrase set** (`packs/snowdon/paraphrases.jsonl`, 29 questions). 17 are phrasings the rules cannot read
+  but that mean a question the agent knows ("which machines have been scrapped"). 12 are traps: they look like
+  a known question and ask for something else ("which machines are offline on L3", "... within 10 years",
+  "which machines are leaking"). A trap must stay refused.
+
+Each question is counted as right, refused, or wrong. Wrong is the number that matters: a refusal costs the
+user a rephrase, a wrong answer costs trust.
+
+## Results (2026-12-10)
+
+Three planners were given the same task on the same questions: pick the known question that means the same, or
+"none". Jev was played five times; each Claude model once.
+
+| Planner in the slot | Paraphrases right (of 17) | Paraphrases wrong | Traps refused (of 12) | Golden refusals turned into answers (of 53) | Model time per call |
+|---|---|---|---|---|---|
+| None (rules only) | 0 | 0 | 12 | 0 | none (about 0.001 s a turn) |
+| **Jev** (`jev-latest`), 5 runs | 12 in every run | 0 | 12 in every run | 0 in four runs, 1 in one run | 0.14 s median |
+| Claude Sonnet 5.5, 1 run | 11 | 1 | 11 | 1 | 0.70 s median |
+| Claude Opus 5.5, 1 run | 14 | 0 | 11 | 2 | 1.13 s median |
+
+Raw results, every run and every question, are in `docs/benchmark/`. Each planner was called 82 times per run
+(only for the questions the rules refuse).
+
+How to read the table:
+
+- The Claude models were reached through the local `claude` command, because no API key was available for this
+  work. Their time is the model time that command reports, not wall time (a process start per call made a turn
+  take about 20 s). Jev's time is the full HTTP call. Treat the time column as an order of magnitude.
+- One run of a model is one sample. Jev's single wrong answer appeared in one run of five; the Claude rows
+  could look better or worse on another day.
+
+## What the numbers say
+
+- **Every planner is worth having.** Between 11 and 14 of 17 phrasings nobody had taught the agent were
+  answered correctly. Opus read the most.
+- **None is safe on its own, and the mistakes are of one kind.** Each planner turned at least one question the
+  golden set says must be refused into an answer:
+  - Jev, one run in five: "the floor with the top units" read as "assets on L5".
+  - Sonnet: "what is not broken" read as "assets not operating", which is the opposite; and "which machines
+    are anything but offline" read the same way, also the opposite.
+  - Opus: a stray "4" typed after a question about level 1 read as "show assets on level L4"; and "which units
+    are on the highest floor" read as "assets on L5". The second is actually correct: the rules cannot read
+    "highest floor", the model can. The golden set counts it as a change because it was written for the rules.
+  In every case the rewrite kept what the rules had read and added a condition, so no rule can tell it from a
+  correct one. The reply showed `Read as: "..."` each time. That line is the defence, and it needs a reader.
+- **Jev was the most conservative and the fastest; Opus read the most and cost the most time.** Jev chose
+  "none" where the Claude models took a guess ("anything out of order"), which cost it right answers and saved
+  it wrong ones. On this task it is about five times faster than Sonnet and eight times faster than Opus.
+- **One trap was probably labelled wrongly.** "which machines are not humming" is marked as a trap; Sonnet and
+  Opus both read it as "assets not operating", which a person would likely accept. It is counted against them
+  here as labelled, and it shows how thin the line is between a trap and a paraphrase.
+- **The guard did real work, and the benchmark improved it.** The first Jev run turned two more refusals into
+  answers: "what is not broken" became "operating assets", and "rooms on L4 with assets" became a list of
+  assets. The guard now requires that a negation survives the rewrite and that a question about rooms stays
+  about rooms. Sonnet then showed the limit of the first check: it kept the negation and still inverted the
+  meaning.
+- **The benchmark also found a bug in the rules.** "who installed 50031" was answered with the year built,
+  because "who" was listed as a filler. It is fixed and is a golden case.
+- **Some phrasings stay refused with every planner**: "gear up on the penthouse level", and "what is the
+  headcount of HRUs", where the guard rejects a correct rewrite because it adds no condition and so cannot be
+  told from one that merely dropped a word. That is the price of the guard.
+
+## How Jev is used here
+
+Jev (TypeSafe) is a model that answers typed questions: given a state and a closed list of choices, it returns
+one of them. It does not write text. `agent_core/jev.py` asks it one thing: which of the questions the agent
+already knows means the same as this one, or none. It cannot invent a condition, because it can only pick from
+the list, and what it picks still passes every check a rewrite passes (`route.rewrite_fault`).
+
+The limit is the same property: a choice is a whole question, so Jev cannot carry a new level, room or number
+into it. "which machines are offline on L3" stays refused, which is correct here and is also a ceiling.
+
+`agent_core/claude.py` gives a Claude model the same task, which is what makes the rows above comparable. Any
+model fits the slot: implement `plan(question, memory)` and return one question or `None` (`agent_core/llm.py`).
+A model that writes a free rewrite can carry levels and numbers, and needs the guard more; that use was not
+measured.
+
+## Where this sits next to the field result
+
+The README quotes a result from the production system this skeleton came from: on 70 facility questions, Jev
+and Gemini 3.1 Pro, given the same MCP tools and the same memory, both answered 70 of 70, and Jev averaged
+6.6 s against 13.7 s. Those numbers are the author's, from a private facility, and nothing here reproduces
+them: the questions cannot be published.
+
+This page is the reproducible counterpart, and it measures a different thing. There the model was the router.
+Here the rules route, and the model is asked only when they cannot.
+
+## Not measured
+
+- Gemini. A comparison was planned; the key available for this work had expired.
+- The Claude models through the API (`transport="sdk"` in `agent_core/claude.py`). That path is written against
+  the official SDK and was not run here, for lack of a key.
+- More than one run of the Claude models.
+- Cost per call, and behaviour under load or rate limits.
+- Real users' phrasing. The paraphrase set was written by the author of the rules, in one sitting; it is small
+  and it is not a sample of anything. Treat the percentages as a smoke test, not as an accuracy claim.
+- A larger or live facility.

@@ -1,0 +1,293 @@
+{
+ "run": "rules + claude-sonnet-5-5 (via cli)",
+ "pack": "Snowdon Towers (Autodesk sample)",
+ "date": "2026-12-10",
+ "golden_cases": 157,
+ "planner_calls": 82,
+ "planner_median_seconds": 0.695,
+ "runs": [
+  {
+   "golden_failing_turns": 3,
+   "golden_failures": [
+    "case 51 \"what is not broken\": intent: expected 'fallback', got 'asset_filter'",
+    "case 51 \"what is not broken\": assets: expected 0, got 10",
+    "case 51 \"what is not broken\": not_understood: expected ['broken', 'not'], got []"
+   ],
+   "golden_seconds": 1143.1,
+   "summary": {
+    "paraphrases": 17,
+    "answered_right": 11,
+    "refused": 5,
+    "answered_wrong": 1,
+    "traps": 12,
+    "traps_refused": 11,
+    "traps_answered": 1,
+    "median_seconds": 20.168,
+    "max_seconds": 64.903
+   },
+   "rows": [
+    {
+     "q": "which machines will wear out soon",
+     "expected": 13,
+     "outcome": "right",
+     "shown": 13,
+     "read_as": "what needs replacing soon",
+     "guard": "",
+     "seconds": 25.864
+    },
+    {
+     "q": "equipment that will need swapping out shortly",
+     "expected": 13,
+     "outcome": "right",
+     "shown": 13,
+     "read_as": "what needs replacing soon",
+     "guard": "",
+     "seconds": 27.961
+    },
+    {
+     "q": "what should be renewed in the near future",
+     "expected": 13,
+     "outcome": "right",
+     "shown": 13,
+     "read_as": "what needs replacing soon",
+     "guard": "",
+     "seconds": 18.87
+    },
+    {
+     "q": "anything out of order",
+     "expected": 10,
+     "outcome": "right",
+     "shown": 10,
+     "read_as": "assets not operating",
+     "guard": "",
+     "seconds": 18.518
+    },
+    {
+     "q": "which machines are offline",
+     "expected": 10,
+     "outcome": "right",
+     "shown": 10,
+     "read_as": "assets not operating",
+     "guard": "",
+     "seconds": 22.312
+    },
+    {
+     "q": "equipment that has gone dark",
+     "expected": 10,
+     "outcome": "refused",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 21.601
+    },
+    {
+     "q": "what sits on the uppermost storey",
+     "expected": 6,
+     "outcome": "refused",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 64.903
+    },
+    {
+     "q": "gear up on the penthouse level",
+     "expected": 6,
+     "outcome": "refused",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 25.672
+    },
+    {
+     "q": "which machines are falling apart the most",
+     "expected": 5,
+     "outcome": "refused",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 29.669
+    },
+    {
+     "q": "which machines have been scrapped",
+     "expected": 5,
+     "outcome": "right",
+     "shown": 5,
+     "read_as": "decommissioned assets",
+     "guard": "",
+     "seconds": 22.844
+    },
+    {
+     "q": "equipment taken out of use for good",
+     "expected": 5,
+     "outcome": "right",
+     "shown": 5,
+     "read_as": "decommissioned assets",
+     "guard": "",
+     "seconds": 15.806
+    },
+    {
+     "q": "which machines are up and humming",
+     "expected": 27,
+     "outcome": "right",
+     "shown": 27,
+     "read_as": "operating assets",
+     "guard": "",
+     "seconds": 19.714
+    },
+    {
+     "q": "what is the headcount of HRUs",
+     "expected": 37,
+     "outcome": "refused",
+     "shown": 0,
+     "read_as": "",
+     "guard": "it only leaves out what was not understood",
+     "seconds": 27.995
+    },
+    {
+     "q": "machines scoring below fifty on health",
+     "expected": 6,
+     "outcome": "right",
+     "shown": 6,
+     "read_as": "assets with health score under 50",
+     "guard": "",
+     "seconds": 29.296
+    },
+    {
+     "q": "哪些机器快要报废了",
+     "expected": 13,
+     "outcome": "right",
+     "shown": 13,
+     "read_as": "what needs replacing soon",
+     "guard": "",
+     "seconds": 24.983
+    },
+    {
+     "q": "哪些机器趴窝了",
+     "expected": 10,
+     "outcome": "right",
+     "shown": 10,
+     "read_as": "assets not operating",
+     "guard": "",
+     "seconds": 27.433
+    },
+    {
+     "q": "which units were recalled",
+     "expected": "refuse",
+     "outcome": "right",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 30.445
+    },
+    {
+     "q": "which machines are leaking",
+     "expected": "refuse",
+     "outcome": "right",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 25.44
+    },
+    {
+     "q": "which machines are offline on L3",
+     "expected": "refuse",
+     "outcome": "right",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 16.344
+    },
+    {
+     "q": "anything out of order except on L4",
+     "expected": "refuse",
+     "outcome": "right",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 16.967
+    },
+    {
+     "q": "which machines are anything but offline",
+     "expected": 27,
+     "outcome": "WRONG",
+     "shown": 10,
+     "read_as": "assets not operating",
+     "guard": "",
+     "seconds": 20.168
+    },
+    {
+     "q": "which machines are not humming",
+     "expected": "refuse",
+     "outcome": "WRONG",
+     "shown": 10,
+     "read_as": "assets not operating",
+     "guard": "",
+     "seconds": 14.583
+    },
+    {
+     "q": "which machines cost the most",
+     "expected": "refuse",
+     "outcome": "right",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 16.917
+    },
+    {
+     "q": "who installed 50031",
+     "expected": "refuse",
+     "outcome": "right",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 14.885
+    },
+    {
+     "q": "machines that will wear out within 10 years",
+     "expected": "refuse",
+     "outcome": "right",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 14.943
+    },
+    {
+     "q": "what is the warranty on HRU409",
+     "expected": "refuse",
+     "outcome": "right",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 14.356
+    },
+    {
+     "q": "which machines were offline last month",
+     "expected": "refuse",
+     "outcome": "right",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 14.137
+    },
+    {
+     "q": "哪些机器漏水了",
+     "expected": "refuse",
+     "outcome": "right",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 15.42
+    },
+    {
+     "q": "3楼哪些机器趴窝了",
+     "expected": "refuse",
+     "outcome": "right",
+     "shown": 0,
+     "read_as": "",
+     "guard": "",
+     "seconds": 13.867
+    }
+   ]
+  }
+ ]
+}

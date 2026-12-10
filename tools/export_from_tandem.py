@@ -4,16 +4,21 @@ For your own building. (The Snowdon demo pack is built from Revit instead:
 see build_pack.py.)
 
 Runs the public tandem-mcp tool functions (list_levels, list_rooms,
-list_tagged_assets_with_properties, get_asset_detail) and keeps only what the
-demo needs: level names, room names, asset names, levels, rooms and the decoded
-asset properties. Model URNs, element keys and account fields are dropped and
-replaced with local ids, so the output carries nothing that points back to a
-Tandem account.
+list_tagged_assets_with_properties, get_asset_detail) and keeps level names,
+room names, asset names, levels, rooms and the decoded asset properties. Model
+URNs and element keys are dropped and replaced with local ids.
+
+THE OUTPUT IS STILL YOUR BUILDING'S DATA. Room names, asset names and every
+property value (locations, serial numbers, site and organisation codes,
+descriptions) are copied as they are. Keep the pack private, or before you
+publish it: pass ``--properties`` to keep only the properties you name, read
+the file, and run ``scripts/check_leaks.py`` with your own word list.
 
 Needs tandem-mcp importable and its usual credentials (or a recorded fixture
 that tandem-mcp can replay).
 
-    python tools/export_from_tandem.py <facility_urn> packs/<name>/facility.json --name "My Building"
+    python tools/export_from_tandem.py <facility_urn> packs/<name>/facility.json --name "My Building" \\
+        --properties "Maximo ID,StatusDescription,Manufacturer"
 """
 from __future__ import annotations
 
@@ -33,7 +38,7 @@ def room_number(name: str) -> str:
     return match.group(1) if match else ""
 
 
-async def export(facility_id: str, display_name: str) -> dict:
+async def export(facility_id: str, display_name: str, keep: list[str] | None = None) -> dict:
     levels = await server.list_levels(facility_id)
     rooms = await server.list_rooms(facility_id)
     assets = await server.list_tagged_assets_with_properties(facility_id)
@@ -57,6 +62,8 @@ async def export(facility_id: str, display_name: str) -> dict:
         detail = await server.get_asset_detail(facility_id, asset["key"], asset.get("model_id"))
         source = detail.get("source") or {}
         props = dict(asset.get("properties") or {})
+        if keep is not None:
+            props = {name: value for name, value in props.items() if name in keep}
         asset_rows.append({
             "maximo_id": props.get("Maximo ID"),
             "name": asset.get("name") or "",
@@ -86,11 +93,15 @@ def main() -> None:
     parser.add_argument("facility_id")
     parser.add_argument("out", type=Path)
     parser.add_argument("--name", default="Facility")
+    parser.add_argument("--properties", help="comma-separated asset properties to keep (default: all of them)")
     args = parser.parse_args()
-    data = asyncio.run(export(args.facility_id, args.name))
+    keep = [name.strip() for name in args.properties.split(",")] if args.properties else None
+    data = asyncio.run(export(args.facility_id, args.name, keep))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"{args.out}: {len(data['levels'])} levels, {len(data['rooms'])} rooms, {len(data['assets'])} assets")
+    print("This file holds real names and property values of your building. Review it before sharing it."
+          + ("" if keep else " (--properties keeps only the properties you list.)"))
 
 
 if __name__ == "__main__":
