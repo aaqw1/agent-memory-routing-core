@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tandem Agent Core - memory, routing and a loop that learns</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Tandem Agent Core</h1>
+    <p class="lede"><b>Memory</b>, <b>routing</b> and <b>a loop that learns</b>: a facility agent over MCP tools.
+      The real Python engine runs in your browser against a recorded snapshot of the Snowdon Towers sample building;
+      the 3D model was exported once from Revit. Every answer shows how it was made.</p>
+  </div>
+  <ul class="badges"><li>No LLM</li><li>No API key</li><li>No server</li><li>Offline snapshot</li></ul>
+</header>
+
+<main class="grid">
+  <section class="chat" aria-label="Chat">
+    <div class="chat-head">
+      <span id="pack-name" class="pack">Loading...</span>
+      <button id="reset" type="button" class="ghost" disabled>New conversation</button>
+    </div>
+    <div id="messages" class="messages" aria-live="polite">
+      <div id="boot" class="boot">
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="boot-status">Loading the Python runtime. The first visit takes about 10 seconds.</p>
+      </div>
+    </div>
+    <div class="examples">
+      <div class="examples-head"><span>Try</span>
+        <button id="lang" type="button" class="ghost small" disabled>中文示例</button></div>
+      <div id="examples" class="chips"></div>
+    </div>
+    <form id="ask" class="ask">
+      <input id="q" placeholder="Ask about the building..." autocomplete="off" disabled>
+      <button id="send" disabled>Send</button>
+    </form>
+  </section>
+
+  <section class="right">
+    <div class="viewer-card">
+      <div id="viewer" class="viewer"></div>
+      <div class="viewer-bar">
+        <span id="viewer-status">Loading the 3D model...</span>
+        <button id="home" type="button" class="ghost small">Home</button>
+      </div>
+    </div>
+    <div class="panel tabs">
+      <nav class="tabbar" role="tablist">
+        <button type="button" data-tab="trace" class="on">This answer</button>
+        <button type="button" data-tab="memory">Memory</button>
+        <button type="button" data-tab="router">Router &amp; Handler</button>
+        <button type="button" data-tab="eval">Eval <span id="eval-count" class="count"></span></button>
+      </nav>
+      <div id="tab-trace" class="tab on">
+        <div id="flow" class="flow"></div>
+        <ol id="trace" class="trace"><li class="empty">Ask something to see each step.</li></ol>
+      </div>
+      <div id="tab-memory" class="tab"><div id="memory" class="memory"></div></div>
+      <div id="tab-router" class="tab"><div id="router"></div></div>
+      <div id="tab-eval" class="tab"><div id="eval"></div></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  Building: Autodesk Snowdon Towers sample models. Every asset property (Maximo ID, status, remaining life, health,
+  manufacturer) is synthetic demo data. Nothing you type leaves this page.
+</footer>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

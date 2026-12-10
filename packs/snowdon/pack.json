@@ -1,0 +1,27 @@
+{
+ "name": "Snowdon Towers (Autodesk sample)",
+ "description": "Public demo pack. Level, room and equipment names come from Autodesk's Snowdon Towers sample models; every asset property (Maximo ID, status, remaining life, health, manufacturer, serial) is synthetic.",
+ "identifiers": [
+  {"field": "Maximo ID", "pattern": "(?<![0-9])5[0-9]{4}(?![0-9])"},
+  {"field": "Mark", "pattern": "(?<![a-z0-9])hru ?[0-9]{3}[a-z]?(?![a-z0-9])"}
+ ],
+ "route_threshold": 0.75,
+ "examples": {
+  "en": [
+   "show assets on level L4",
+   "what's in room 401",
+   "which of them are not operating",
+   "what needs replacing soon",
+   "where is HRU409",
+   "how many heat recovery units are there"
+  ],
+  "zh": [
+   "4楼有哪些设备",
+   "401 房间里有什么",
+   "其中哪些不在运行",
+   "哪些设备需要更换",
+   "50031 在哪",
+   "一共有多少台热回收机组"
+  ]
+ }
+}

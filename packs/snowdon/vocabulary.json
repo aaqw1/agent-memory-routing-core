@@ -1,0 +1,87 @@
+{
+ "asset_classes": {
+  "HeatRecoveryUnit": {
+   "label": "Heat Recovery Unit",
+   "label_zh": "热回收机组",
+   "aliases": ["hru", "hrus", "heat recovery unit", "heat recovery units", "heat recovery", "热回收机组", "热回收"]
+  }
+ },
+ "asset_words": ["asset", "assets", "equipment", "unit", "units", "device", "devices", "设备", "资产", "机组"],
+ "room_words": ["room", "rooms", "space", "spaces", "房间", "空间"],
+ "parameters": {
+  "RemainLife": {
+   "label": "remaining life (years)", "label_zh": "剩余寿命(年)",
+   "aliases": ["remaining life", "remain life", "life left", "years left", "remaining years", "剩余寿命", "还能用几年"]
+  },
+  "HealthScore": {
+   "label": "health score", "label_zh": "健康分",
+   "aliases": ["health", "health score", "condition", "健康", "健康分", "状况"]
+  },
+  "StatusDescription": {
+   "label": "status", "label_zh": "状态",
+   "aliases": ["status", "state", "状态"]
+  },
+  "Manufacturer": {
+   "label": "manufacturer", "label_zh": "厂家",
+   "aliases": ["manufacturer", "made it", "who made", "maker", "brand", "厂家", "制造商", "品牌"]
+  },
+  "YRBuilt": {
+   "label": "year built", "label_zh": "建造年份",
+   "aliases": ["year built", "built", "install year", "installed", "how old", "建造年份", "安装年份", "哪年"]
+  },
+  "DesignLife": {
+   "label": "design life (years)", "label_zh": "设计寿命(年)",
+   "aliases": ["design life", "设计寿命"]
+  },
+  "SerialNum": {
+   "label": "serial number", "label_zh": "序列号",
+   "aliases": ["serial", "serial number", "序列号"]
+  }
+ },
+ "status_values": {
+  "OPERATING": {"label": "operating", "label_zh": "运行中", "aliases": ["operating", "running", "in service", "working", "运行", "运行中", "在用"]},
+  "NOT READY": {"label": "not ready", "label_zh": "未就绪", "aliases": ["not ready", "未就绪"]},
+  "DECOMMISSIONED": {"label": "decommissioned", "label_zh": "已退役", "aliases": ["decommissioned", "retired", "退役", "已退役", "停用"]}
+ },
+ "manufacturers": {
+  "Calder Mechanical": {"aliases": ["calder"]},
+  "Northwind Air": {"aliases": ["northwind"]},
+  "Ostrava HVAC": {"aliases": ["ostrava"]}
+ },
+ "level_aliases": {
+  "M1": ["mezzanine", "夹层"],
+  "Parking": ["parking", "garage", "car park", "basement", "停车场", "地下室"],
+  "L1 - Block 35": ["block 35"],
+  "L1 - Block 37": ["block 37"],
+  "L1 - Block 43": ["block 43"]
+ },
+ "level_groups": {
+  "L1": {"members": ["L1 - Block 35", "L1 - Block 37", "L1 - Block 43"], "aliases": ["ground floor", "ground level", "一楼", "首层"]}
+ },
+ "known_gaps": [
+  {
+   "id": "other-equipment",
+   "words": ["pump", "pumps", "ahu", "ahus", "air handler", "chiller", "boiler", "fan", "fans", "vav", "泵", "水泵", "空调箱", "冷机", "锅炉", "风机"],
+   "en": "This facility's data has no such equipment: its only tagged assets are Heat Recovery Units.",
+   "zh": "这个设施的数据里没有这类设备: 已标记的设备只有热回收机组。"
+  },
+  {
+   "id": "no-sensors",
+   "words": ["temperature", "sensor", "sensors", "stream", "streams", "reading", "readings", "humidity", "温度", "传感器", "读数", "湿度"],
+   "en": "This facility has no sensor streams, so I can't report readings.",
+   "zh": "这个设施没有传感器数据, 无法回答读数类问题。"
+  },
+  {
+   "id": "no-tickets",
+   "words": ["ticket", "tickets", "work order", "work orders", "工单"],
+   "en": "This facility has no tickets or work orders.",
+   "zh": "这个设施没有工单。"
+  },
+  {
+   "id": "no-systems",
+   "words": ["air system", "duct", "ducts", "system", "systems", "风管", "系统"],
+   "en": "This facility has no system data (no air networks or connected systems).",
+   "zh": "这个设施没有系统数据 (没有风管网络等连接关系)。"
+  }
+ ]
+}

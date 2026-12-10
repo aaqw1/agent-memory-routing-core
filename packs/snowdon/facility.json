@@ -1,0 +1,1477 @@
+{
+ "facility": {
+  "name": "Snowdon Towers (Autodesk sample)"
+ },
+ "levels": [
+  {
+   "name": "Parking",
+   "elevation_m": -5.16
+  },
+  {
+   "name": "L1 - Block 35",
+   "elevation_m": -1.8
+  },
+  {
+   "name": "L1 - Block 43",
+   "elevation_m": -1.07
+  },
+  {
+   "name": "L1 - Block 37",
+   "elevation_m": -1.05
+  },
+  {
+   "name": "M1",
+   "elevation_m": 2.33
+  },
+  {
+   "name": "L2",
+   "elevation_m": 2.46
+  },
+  {
+   "name": "L3",
+   "elevation_m": 5.74
+  },
+  {
+   "name": "L4",
+   "elevation_m": 9.8
+  },
+  {
+   "name": "L5",
+   "elevation_m": 13.87
+  },
+  {
+   "name": "Green Roof Hardscape",
+   "elevation_m": 18.26
+  }
+ ],
+ "rooms": [
+  {
+   "number": "R100",
+   "name": "Green Roof R100",
+   "level": "Green Roof Hardscape",
+   "key": "room-001"
+  },
+  {
+   "number": "R101",
+   "name": "Bandstand R101",
+   "level": "Green Roof Hardscape",
+   "key": "room-002"
+  },
+  {
+   "number": "R103",
+   "name": "Storage R103",
+   "level": "Green Roof Hardscape",
+   "key": "room-003"
+  },
+  {
+   "number": "101",
+   "name": "Café 101",
+   "level": "L1 - Block 35",
+   "key": "room-004"
+  },
+  {
+   "number": "102",
+   "name": "Café Kitchen 102",
+   "level": "L1 - Block 35",
+   "key": "room-005"
+  },
+  {
+   "number": "103",
+   "name": "Outdoor Covered Dining 103",
+   "level": "L1 - Block 35",
+   "key": "room-006"
+  },
+  {
+   "number": "104",
+   "name": "Pocket Park 104",
+   "level": "L1 - Block 35",
+   "key": "room-007"
+  },
+  {
+   "number": "S1",
+   "name": "Stair S1",
+   "level": "L1 - Block 35",
+   "key": "room-008"
+  },
+  {
+   "number": "105",
+   "name": "Commercial/Retail 105",
+   "level": "L1 - Block 37",
+   "key": "room-009"
+  },
+  {
+   "number": "106",
+   "name": "Residential Lobby 106",
+   "level": "L1 - Block 37",
+   "key": "room-010"
+  },
+  {
+   "number": "107",
+   "name": "Utility 107",
+   "level": "L1 - Block 37",
+   "key": "room-011"
+  },
+  {
+   "number": "E2",
+   "name": "Elevator E2",
+   "level": "L1 - Block 37",
+   "key": "room-012"
+  },
+  {
+   "number": "S2",
+   "name": "Stair S2",
+   "level": "L1 - Block 37",
+   "key": "room-013"
+  },
+  {
+   "number": "108",
+   "name": "Commercial/Retail 108",
+   "level": "L1 - Block 43",
+   "key": "room-014"
+  },
+  {
+   "number": "109",
+   "name": "Commercial/Retail 109",
+   "level": "L1 - Block 43",
+   "key": "room-015"
+  },
+  {
+   "number": "200",
+   "name": "Mezzanine Dining 200",
+   "level": "L2",
+   "key": "room-016"
+  },
+  {
+   "number": "201",
+   "name": "Corridor 201",
+   "level": "L2",
+   "key": "room-017"
+  },
+  {
+   "number": "202",
+   "name": "Live/Work Unit 202",
+   "level": "L2",
+   "key": "room-018"
+  },
+  {
+   "number": "203",
+   "name": "Studio Unit 203",
+   "level": "L2",
+   "key": "room-019"
+  },
+  {
+   "number": "204",
+   "name": "Two Story Studio Unit 204",
+   "level": "L2",
+   "key": "room-020"
+  },
+  {
+   "number": "205",
+   "name": "Live/Work Unit 205",
+   "level": "L2",
+   "key": "room-021"
+  },
+  {
+   "number": "S3",
+   "name": "Stair S3",
+   "level": "L2",
+   "key": "room-022"
+  },
+  {
+   "number": "301",
+   "name": "Office Unit 301",
+   "level": "L3",
+   "key": "room-023"
+  },
+  {
+   "number": "302",
+   "name": "Corridor 302",
+   "level": "L3",
+   "key": "room-024"
+  },
+  {
+   "number": "303",
+   "name": "Live/Work Unit 303",
+   "level": "L3",
+   "key": "room-025"
+  },
+  {
+   "number": "304",
+   "name": "Studio Unit 304",
+   "level": "L3",
+   "key": "room-026"
+  },
+  {
+   "number": "306",
+   "name": "Live/Work Unit 306",
+   "level": "L3",
+   "key": "room-027"
+  },
+  {
+   "number": "307",
+   "name": "Live/Work Unit 307",
+   "level": "L3",
+   "key": "room-028"
+  },
+  {
+   "number": "308",
+   "name": "Live/Work Unit 308",
+   "level": "L3",
+   "key": "room-029"
+  },
+  {
+   "number": "309",
+   "name": "Live/Work Unit 309",
+   "level": "L3",
+   "key": "room-030"
+  },
+  {
+   "number": "401",
+   "name": "Office Unit 401",
+   "level": "L4",
+   "key": "room-031"
+  },
+  {
+   "number": "402",
+   "name": "Corridor 402",
+   "level": "L4",
+   "key": "room-032"
+  },
+  {
+   "number": "403",
+   "name": "Live/Work Unit 403",
+   "level": "L4",
+   "key": "room-033"
+  },
+  {
+   "number": "404",
+   "name": "Studio Unit 404",
+   "level": "L4",
+   "key": "room-034"
+  },
+  {
+   "number": "405",
+   "name": "Live/Work Loft Unit 405",
+   "level": "L4",
+   "key": "room-035"
+  },
+  {
+   "number": "406",
+   "name": "Two Story Studio Unit 406",
+   "level": "L4",
+   "key": "room-036"
+  },
+  {
+   "number": "407",
+   "name": "Live/Work Unit 407",
+   "level": "L4",
+   "key": "room-037"
+  },
+  {
+   "number": "408",
+   "name": "Live/Work Unit 408",
+   "level": "L4",
+   "key": "room-038"
+  },
+  {
+   "number": "409",
+   "name": "Live/Work Unit 409",
+   "level": "L4",
+   "key": "room-039"
+  },
+  {
+   "number": "410",
+   "name": "Live/Work Unit 410",
+   "level": "L4",
+   "key": "room-040"
+  },
+  {
+   "number": "501",
+   "name": "Office Unit 501",
+   "level": "L5",
+   "key": "room-041"
+  },
+  {
+   "number": "502",
+   "name": "Corridor 502",
+   "level": "L5",
+   "key": "room-042"
+  },
+  {
+   "number": "503",
+   "name": "Green Roof 503",
+   "level": "L5",
+   "key": "room-043"
+  },
+  {
+   "number": "504",
+   "name": "Studio Unit 504",
+   "level": "L5",
+   "key": "room-044"
+  },
+  {
+   "number": "505",
+   "name": "Green Roof 505",
+   "level": "L5",
+   "key": "room-045"
+  },
+  {
+   "number": "506",
+   "name": "Live/Work Unit 506",
+   "level": "L5",
+   "key": "room-046"
+  },
+  {
+   "number": "507",
+   "name": "Live/Work Unit 507",
+   "level": "L5",
+   "key": "room-047"
+  },
+  {
+   "number": "507A",
+   "name": "Private Patio 507A",
+   "level": "L5",
+   "key": "room-048"
+  },
+  {
+   "number": "E1",
+   "name": "Elevator E1",
+   "level": "Parking",
+   "key": "room-049"
+  },
+  {
+   "number": "P01",
+   "name": "Parking Garage P01",
+   "level": "Parking",
+   "key": "room-050"
+  },
+  {
+   "number": "P02",
+   "name": "Machine RM P02",
+   "level": "Parking",
+   "key": "room-051"
+  },
+  {
+   "number": "P03",
+   "name": "Machine RM P03",
+   "level": "Parking",
+   "key": "room-052"
+  },
+  {
+   "number": "P04",
+   "name": "Storage P04",
+   "level": "Parking",
+   "key": "room-053"
+  },
+  {
+   "number": "P05",
+   "name": "Utility P05",
+   "level": "Parking",
+   "key": "room-054"
+  }
+ ],
+ "assets": [
+  {
+   "maximo_id": 50001,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L1 - Block 35",
+   "rooms": [
+    "Café Kitchen 102"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU102",
+    "System Name": "Mechanical Return Air 35,Mechanical Supply Air 51,Mechanical Exhaust Air 32,Mechanical Supply Air 33"
+   },
+   "properties": {
+    "Location": "SNOWDON-L1-Block35",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU102-1000",
+    "SiteId": "DEMO",
+    "RemainLife": 2,
+    "Description": "Heat Recovery Unit HRU102 (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Northwind Air",
+    "AssetId": 50001,
+    "HealthScore": 40,
+    "YRBuilt": "2008",
+    "DesignLife": 20,
+    "Maximo ID": 50001
+   },
+   "key": "asset-001"
+  },
+  {
+   "maximo_id": 50002,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L1 - Block 37",
+   "rooms": [],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU105A",
+    "System Name": "Mechanical Return Air 26,Mechanical Supply Air 50,Mechanical Exhaust Air 21,Mechanical Supply Air 68"
+   },
+   "properties": {
+    "Location": "SNOWDON-L1-Block37",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU105A-1037",
+    "SiteId": "DEMO",
+    "RemainLife": 7,
+    "Description": "Heat Recovery Unit HRU105A (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Calder Mechanical",
+    "AssetId": 50002,
+    "HealthScore": 53,
+    "YRBuilt": "2013",
+    "DesignLife": 20,
+    "Maximo ID": 50002
+   },
+   "key": "asset-002"
+  },
+  {
+   "maximo_id": 50003,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L1 - Block 37",
+   "rooms": [],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU105B",
+    "System Name": "Mechanical Return Air 33,Mechanical Supply Air 69,Mechanical Exhaust Air 29,Mechanical Supply Air 70"
+   },
+   "properties": {
+    "Location": "SNOWDON-L1-Block37",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU105B-1074",
+    "SiteId": "DEMO",
+    "RemainLife": 12,
+    "Description": "Heat Recovery Unit HRU105B (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Ostrava HVAC",
+    "AssetId": 50003,
+    "HealthScore": 66,
+    "YRBuilt": "2018",
+    "DesignLife": 20,
+    "Maximo ID": 50003
+   },
+   "key": "asset-003"
+  },
+  {
+   "maximo_id": 50004,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L3",
+   "rooms": [
+    "Residential Lobby 106"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU106A",
+    "System Name": "Mechanical Return Air 34,Mechanical Supply Air 72,Mechanical Exhaust Air 31,Mechanical Supply Air 71"
+   },
+   "properties": {
+    "Location": "SNOWDON-L3",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU106A-1111",
+    "SiteId": "DEMO",
+    "RemainLife": 2,
+    "Description": "Heat Recovery Unit HRU106A (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Northwind Air",
+    "AssetId": 50004,
+    "HealthScore": 79,
+    "YRBuilt": "2008",
+    "DesignLife": 20,
+    "Maximo ID": 50004
+   },
+   "key": "asset-004"
+  },
+  {
+   "maximo_id": 50005,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L1 - Block 37",
+   "rooms": [],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU107",
+    "System Name": "Mechanical Return Air 37,Mechanical Supply Air 76,Mechanical Exhaust Air 33,Mechanical Supply Air 77"
+   },
+   "properties": {
+    "Location": "SNOWDON-L1-Block37",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU107-1148",
+    "SiteId": "DEMO",
+    "RemainLife": 7,
+    "Description": "Heat Recovery Unit HRU107 (synthetic demo data)",
+    "StatusDescription": "NOT READY",
+    "Manufacturer": "Calder Mechanical",
+    "AssetId": 50005,
+    "HealthScore": 92,
+    "YRBuilt": "2013",
+    "DesignLife": 20,
+    "Maximo ID": 50005
+   },
+   "key": "asset-005"
+  },
+  {
+   "maximo_id": 50006,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L1 - Block 37",
+   "rooms": [
+    "Commercial/Retail 108"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU108A",
+    "System Name": "Mechanical Return Air 9,Mechanical Supply Air 12,Mechanical Exhaust Air 3,Mechanical Supply Air 14"
+   },
+   "properties": {
+    "Location": "SNOWDON-L1-Block37",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU108A-1185",
+    "SiteId": "DEMO",
+    "RemainLife": 12,
+    "Description": "Heat Recovery Unit HRU108A (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Ostrava HVAC",
+    "AssetId": 50006,
+    "HealthScore": 45,
+    "YRBuilt": "2018",
+    "DesignLife": 20,
+    "Maximo ID": 50006
+   },
+   "key": "asset-006"
+  },
+  {
+   "maximo_id": 50007,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L1 - Block 37",
+   "rooms": [
+    "Commercial/Retail 108"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU108B",
+    "System Name": "Mechanical Return Air 8,Mechanical Supply Air 13,Mechanical Exhaust Air 4,Mechanical Supply Air 15"
+   },
+   "properties": {
+    "Location": "SNOWDON-L1-Block37",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU108B-1222",
+    "SiteId": "DEMO",
+    "RemainLife": 2,
+    "Description": "Heat Recovery Unit HRU108B (synthetic demo data)",
+    "StatusDescription": "DECOMMISSIONED",
+    "Manufacturer": "Northwind Air",
+    "AssetId": 50007,
+    "HealthScore": 58,
+    "YRBuilt": "2008",
+    "DesignLife": 20,
+    "Maximo ID": 50007
+   },
+   "key": "asset-007"
+  },
+  {
+   "maximo_id": 50008,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L1 - Block 43",
+   "rooms": [
+    "Commercial/Retail 109"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU109A",
+    "System Name": "Mechanical Return Air 7,Mechanical Supply Air 11,Mechanical Exhaust Air 1,Mechanical Supply Air 10"
+   },
+   "properties": {
+    "Location": "SNOWDON-L1-Block43",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU109A-1259",
+    "SiteId": "DEMO",
+    "RemainLife": 7,
+    "Description": "Heat Recovery Unit HRU109A (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Calder Mechanical",
+    "AssetId": 50008,
+    "HealthScore": 71,
+    "YRBuilt": "2013",
+    "DesignLife": 20,
+    "Maximo ID": 50008
+   },
+   "key": "asset-008"
+  },
+  {
+   "maximo_id": 50009,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L2",
+   "rooms": [],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU109B",
+    "System Name": "Mechanical Return Air 6,Mechanical Supply Air 8,Mechanical Exhaust Air 34,Mechanical Supply Air 9"
+   },
+   "properties": {
+    "Location": "SNOWDON-L2",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU109B-1296",
+    "SiteId": "DEMO",
+    "RemainLife": 12,
+    "Description": "Heat Recovery Unit HRU109B (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Ostrava HVAC",
+    "AssetId": 50009,
+    "HealthScore": 84,
+    "YRBuilt": "2018",
+    "DesignLife": 20,
+    "Maximo ID": 50009
+   },
+   "key": "asset-009"
+  },
+  {
+   "maximo_id": 50010,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "M1",
+   "rooms": [
+    "Mezzanine Dining 200"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU200A",
+    "System Name": "Mechanical Return Air 13,Mechanical Supply Air 27,Mechanical Exhaust Air 10,Mechanical Supply Air 28"
+   },
+   "properties": {
+    "Location": "SNOWDON-M1",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU200A-1333",
+    "SiteId": "DEMO",
+    "RemainLife": 2,
+    "Description": "Heat Recovery Unit HRU200A (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Northwind Air",
+    "AssetId": 50010,
+    "HealthScore": 97,
+    "YRBuilt": "2008",
+    "DesignLife": 20,
+    "Maximo ID": 50010
+   },
+   "key": "asset-010"
+  },
+  {
+   "maximo_id": 50011,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "M1",
+   "rooms": [
+    "Café 101"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU200B",
+    "System Name": "Mechanical Return Air 14,Mechanical Supply Air 29,Mechanical Exhaust Air 11,Mechanical Supply Air 30"
+   },
+   "properties": {
+    "Location": "SNOWDON-M1",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU200B-1370",
+    "SiteId": "DEMO",
+    "RemainLife": 7,
+    "Description": "Heat Recovery Unit HRU200B (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Calder Mechanical",
+    "AssetId": 50011,
+    "HealthScore": 50,
+    "YRBuilt": "2013",
+    "DesignLife": 20,
+    "Maximo ID": 50011
+   },
+   "key": "asset-011"
+  },
+  {
+   "maximo_id": 50012,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L2",
+   "rooms": [
+    "Live/Work Unit 202"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU202",
+    "System Name": "Mechanical Return Air 1,Mechanical Supply Air 1,Mechanical Exhaust Air 36,Mechanical Supply Air 22"
+   },
+   "properties": {
+    "Location": "SNOWDON-L2",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU202-1407",
+    "SiteId": "DEMO",
+    "RemainLife": 12,
+    "Description": "Heat Recovery Unit HRU202 (synthetic demo data)",
+    "StatusDescription": "NOT READY",
+    "Manufacturer": "Ostrava HVAC",
+    "AssetId": 50012,
+    "HealthScore": 63,
+    "YRBuilt": "2018",
+    "DesignLife": 20,
+    "Maximo ID": 50012
+   },
+   "key": "asset-012"
+  },
+  {
+   "maximo_id": 50013,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L2",
+   "rooms": [
+    "Studio Unit 203"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU203",
+    "System Name": "Mechanical Return Air 3,Mechanical Supply Air 2,Mechanical Exhaust Air 35,Mechanical Supply Air 5"
+   },
+   "properties": {
+    "Location": "SNOWDON-L2",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU203-1444",
+    "SiteId": "DEMO",
+    "RemainLife": 2,
+    "Description": "Heat Recovery Unit HRU203 (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Northwind Air",
+    "AssetId": 50013,
+    "HealthScore": 76,
+    "YRBuilt": "2008",
+    "DesignLife": 20,
+    "Maximo ID": 50013
+   },
+   "key": "asset-013"
+  },
+  {
+   "maximo_id": 50014,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L3",
+   "rooms": [
+    "Two Story Studio Unit 204"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU204",
+    "System Name": "Mechanical Return Air 4,Mechanical Supply Air 3,Mechanical Exhaust Air 37,Mechanical Supply Air 4"
+   },
+   "properties": {
+    "Location": "SNOWDON-L3",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU204-1481",
+    "SiteId": "DEMO",
+    "RemainLife": 7,
+    "Description": "Heat Recovery Unit HRU204 (synthetic demo data)",
+    "StatusDescription": "DECOMMISSIONED",
+    "Manufacturer": "Calder Mechanical",
+    "AssetId": 50014,
+    "HealthScore": 89,
+    "YRBuilt": "2013",
+    "DesignLife": 20,
+    "Maximo ID": 50014
+   },
+   "key": "asset-014"
+  },
+  {
+   "maximo_id": 50015,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L2",
+   "rooms": [
+    "Live/Work Unit 205"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU205",
+    "System Name": "Mechanical Return Air 5,Mechanical Supply Air 6,Mechanical Exhaust Air 2,Mechanical Supply Air 7"
+   },
+   "properties": {
+    "Location": "SNOWDON-L2",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU205-1518",
+    "SiteId": "DEMO",
+    "RemainLife": 12,
+    "Description": "Heat Recovery Unit HRU205 (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Ostrava HVAC",
+    "AssetId": 50015,
+    "HealthScore": 42,
+    "YRBuilt": "2018",
+    "DesignLife": 20,
+    "Maximo ID": 50015
+   },
+   "key": "asset-015"
+  },
+  {
+   "maximo_id": 50016,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L3",
+   "rooms": [
+    "Office Unit 301"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU301A",
+    "System Name": "Mechanical Return Air 16,Mechanical Supply Air 24,Mechanical Exhaust Air 8,Mechanical Supply Air 25"
+   },
+   "properties": {
+    "Location": "SNOWDON-L3",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU301A-1555",
+    "SiteId": "DEMO",
+    "RemainLife": 2,
+    "Description": "Heat Recovery Unit HRU301A (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Northwind Air",
+    "AssetId": 50016,
+    "HealthScore": 55,
+    "YRBuilt": "2008",
+    "DesignLife": 20,
+    "Maximo ID": 50016
+   },
+   "key": "asset-016"
+  },
+  {
+   "maximo_id": 50017,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L3",
+   "rooms": [
+    "Office Unit 301"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU301B",
+    "System Name": "Mechanical Return Air 15,Mechanical Supply Air 23,Mechanical Exhaust Air 9,Mechanical Supply Air 26"
+   },
+   "properties": {
+    "Location": "SNOWDON-L3",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU301B-1592",
+    "SiteId": "DEMO",
+    "RemainLife": 7,
+    "Description": "Heat Recovery Unit HRU301B (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Calder Mechanical",
+    "AssetId": 50017,
+    "HealthScore": 68,
+    "YRBuilt": "2013",
+    "DesignLife": 20,
+    "Maximo ID": 50017
+   },
+   "key": "asset-017"
+  },
+  {
+   "maximo_id": 50018,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L3",
+   "rooms": [
+    "Live/Work Unit 303"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU303",
+    "System Name": "Mechanical Return Air 17,Mechanical Supply Air 31,Mechanical Exhaust Air 12,Mechanical Supply Air 32"
+   },
+   "properties": {
+    "Location": "SNOWDON-L3",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU303-1629",
+    "SiteId": "DEMO",
+    "RemainLife": 12,
+    "Description": "Heat Recovery Unit HRU303 (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Ostrava HVAC",
+    "AssetId": 50018,
+    "HealthScore": 81,
+    "YRBuilt": "2018",
+    "DesignLife": 20,
+    "Maximo ID": 50018
+   },
+   "key": "asset-018"
+  },
+  {
+   "maximo_id": 50019,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L3",
+   "rooms": [
+    "Studio Unit 304"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU304",
+    "System Name": "Mechanical Return Air 10,Mechanical Supply Air 17,Mechanical Exhaust Air 5,Mechanical Supply Air 16"
+   },
+   "properties": {
+    "Location": "SNOWDON-L3",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU304-1666",
+    "SiteId": "DEMO",
+    "RemainLife": 2,
+    "Description": "Heat Recovery Unit HRU304 (synthetic demo data)",
+    "StatusDescription": "NOT READY",
+    "Manufacturer": "Northwind Air",
+    "AssetId": 50019,
+    "HealthScore": 94,
+    "YRBuilt": "2008",
+    "DesignLife": 20,
+    "Maximo ID": 50019
+   },
+   "key": "asset-019"
+  },
+  {
+   "maximo_id": 50020,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L3",
+   "rooms": [
+    "Live/Work Unit 306"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU306",
+    "System Name": "Mechanical Return Air 18,Mechanical Supply Air 34,Mechanical Exhaust Air 13,Mechanical Supply Air 35"
+   },
+   "properties": {
+    "Location": "SNOWDON-L3",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU306-1703",
+    "SiteId": "DEMO",
+    "RemainLife": 7,
+    "Description": "Heat Recovery Unit HRU306 (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Calder Mechanical",
+    "AssetId": 50020,
+    "HealthScore": 47,
+    "YRBuilt": "2013",
+    "DesignLife": 20,
+    "Maximo ID": 50020
+   },
+   "key": "asset-020"
+  },
+  {
+   "maximo_id": 50021,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L3",
+   "rooms": [
+    "Live/Work Unit 307"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU307",
+    "System Name": "Mechanical Return Air 11,Mechanical Supply Air 18,Mechanical Exhaust Air 6,Mechanical Supply Air 19"
+   },
+   "properties": {
+    "Location": "SNOWDON-L3",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU307-1740",
+    "SiteId": "DEMO",
+    "RemainLife": 12,
+    "Description": "Heat Recovery Unit HRU307 (synthetic demo data)",
+    "StatusDescription": "DECOMMISSIONED",
+    "Manufacturer": "Ostrava HVAC",
+    "AssetId": 50021,
+    "HealthScore": 60,
+    "YRBuilt": "2018",
+    "DesignLife": 20,
+    "Maximo ID": 50021
+   },
+   "key": "asset-021"
+  },
+  {
+   "maximo_id": 50022,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L3",
+   "rooms": [
+    "Live/Work Unit 308"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU308",
+    "System Name": "Mechanical Return Air 19,Mechanical Supply Air 36,Mechanical Exhaust Air 14,Mechanical Supply Air 37"
+   },
+   "properties": {
+    "Location": "SNOWDON-L3",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU308-1777",
+    "SiteId": "DEMO",
+    "RemainLife": 2,
+    "Description": "Heat Recovery Unit HRU308 (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Northwind Air",
+    "AssetId": 50022,
+    "HealthScore": 73,
+    "YRBuilt": "2008",
+    "DesignLife": 20,
+    "Maximo ID": 50022
+   },
+   "key": "asset-022"
+  },
+  {
+   "maximo_id": 50023,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L3",
+   "rooms": [
+    "Live/Work Unit 309"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU309",
+    "System Name": "Mechanical Return Air 12,Mechanical Supply Air 20,Mechanical Exhaust Air 7,Mechanical Supply Air 21"
+   },
+   "properties": {
+    "Location": "SNOWDON-L3",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU309-1814",
+    "SiteId": "DEMO",
+    "RemainLife": 7,
+    "Description": "Heat Recovery Unit HRU309 (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Calder Mechanical",
+    "AssetId": 50023,
+    "HealthScore": 86,
+    "YRBuilt": "2013",
+    "DesignLife": 20,
+    "Maximo ID": 50023
+   },
+   "key": "asset-023"
+  },
+  {
+   "maximo_id": 50024,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L4",
+   "rooms": [
+    "Office Unit 401"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU401A",
+    "System Name": "Mechanical Return Air 23,Mechanical Supply Air 44,Mechanical Exhaust Air 18,Mechanical Supply Air 45"
+   },
+   "properties": {
+    "Location": "SNOWDON-L4",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU401A-1851",
+    "SiteId": "DEMO",
+    "RemainLife": 12,
+    "Description": "Heat Recovery Unit HRU401A (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Ostrava HVAC",
+    "AssetId": 50024,
+    "HealthScore": 99,
+    "YRBuilt": "2018",
+    "DesignLife": 20,
+    "Maximo ID": 50024
+   },
+   "key": "asset-024"
+  },
+  {
+   "maximo_id": 50025,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L4",
+   "rooms": [
+    "Office Unit 401"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU401B",
+    "System Name": "Mechanical Return Air 24,Mechanical Supply Air 46,Mechanical Exhaust Air 19,Mechanical Supply Air 47"
+   },
+   "properties": {
+    "Location": "SNOWDON-L4",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU401B-1888",
+    "SiteId": "DEMO",
+    "RemainLife": 2,
+    "Description": "Heat Recovery Unit HRU401B (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Northwind Air",
+    "AssetId": 50025,
+    "HealthScore": 52,
+    "YRBuilt": "2008",
+    "DesignLife": 20,
+    "Maximo ID": 50025
+   },
+   "key": "asset-025"
+  },
+  {
+   "maximo_id": 50026,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L4",
+   "rooms": [
+    "Live/Work Unit 403"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU403",
+    "System Name": "Mechanical Return Air 22,Mechanical Supply Air 42,Mechanical Exhaust Air 17,Mechanical Supply Air 43"
+   },
+   "properties": {
+    "Location": "SNOWDON-L4",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU403-1925",
+    "SiteId": "DEMO",
+    "RemainLife": 7,
+    "Description": "Heat Recovery Unit HRU403 (synthetic demo data)",
+    "StatusDescription": "NOT READY",
+    "Manufacturer": "Calder Mechanical",
+    "AssetId": 50026,
+    "HealthScore": 65,
+    "YRBuilt": "2013",
+    "DesignLife": 20,
+    "Maximo ID": 50026
+   },
+   "key": "asset-026"
+  },
+  {
+   "maximo_id": 50027,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L4",
+   "rooms": [
+    "Studio Unit 404"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU404",
+    "System Name": "Mechanical Return Air 25,Mechanical Supply Air 49,Mechanical Exhaust Air 20,Mechanical Supply Air 48"
+   },
+   "properties": {
+    "Location": "SNOWDON-L4",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU404-1962",
+    "SiteId": "DEMO",
+    "RemainLife": 12,
+    "Description": "Heat Recovery Unit HRU404 (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Ostrava HVAC",
+    "AssetId": 50027,
+    "HealthScore": 78,
+    "YRBuilt": "2018",
+    "DesignLife": 20,
+    "Maximo ID": 50027
+   },
+   "key": "asset-027"
+  },
+  {
+   "maximo_id": 50028,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L5",
+   "rooms": [
+    "Two Story Studio Unit 406"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU406",
+    "System Name": "Mechanical Return Air 32,Mechanical Supply Air 65,Mechanical Exhaust Air 27,Mechanical Supply Air 67"
+   },
+   "properties": {
+    "Location": "SNOWDON-L5",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU406-1999",
+    "SiteId": "DEMO",
+    "RemainLife": 2,
+    "Description": "Heat Recovery Unit HRU406 (synthetic demo data)",
+    "StatusDescription": "DECOMMISSIONED",
+    "Manufacturer": "Northwind Air",
+    "AssetId": 50028,
+    "HealthScore": 91,
+    "YRBuilt": "2008",
+    "DesignLife": 20,
+    "Maximo ID": 50028
+   },
+   "key": "asset-028"
+  },
+  {
+   "maximo_id": 50029,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L4",
+   "rooms": [
+    "Live/Work Unit 407"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU407",
+    "System Name": "Mechanical Return Air 21,Mechanical Supply Air 40,Mechanical Exhaust Air 16,Mechanical Supply Air 41"
+   },
+   "properties": {
+    "Location": "SNOWDON-L4",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU407-2036",
+    "SiteId": "DEMO",
+    "RemainLife": 7,
+    "Description": "Heat Recovery Unit HRU407 (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Calder Mechanical",
+    "AssetId": 50029,
+    "HealthScore": 44,
+    "YRBuilt": "2013",
+    "DesignLife": 20,
+    "Maximo ID": 50029
+   },
+   "key": "asset-029"
+  },
+  {
+   "maximo_id": 50030,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L4",
+   "rooms": [
+    "Live/Work Unit 408"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU408",
+    "System Name": "Mechanical Return Air 27,Mechanical Supply Air 53,Mechanical Exhaust Air 22,Mechanical Supply Air 54"
+   },
+   "properties": {
+    "Location": "SNOWDON-L4",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU408-2073",
+    "SiteId": "DEMO",
+    "RemainLife": 12,
+    "Description": "Heat Recovery Unit HRU408 (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Ostrava HVAC",
+    "AssetId": 50030,
+    "HealthScore": 57,
+    "YRBuilt": "2018",
+    "DesignLife": 20,
+    "Maximo ID": 50030
+   },
+   "key": "asset-030"
+  },
+  {
+   "maximo_id": 50031,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L4",
+   "rooms": [
+    "Live/Work Unit 409"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU409",
+    "System Name": "Mechanical Return Air 20,Mechanical Supply Air 38,Mechanical Exhaust Air 15,Mechanical Supply Air 39"
+   },
+   "properties": {
+    "Location": "SNOWDON-L4",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU409-2110",
+    "SiteId": "DEMO",
+    "RemainLife": 2,
+    "Description": "Heat Recovery Unit HRU409 (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Northwind Air",
+    "AssetId": 50031,
+    "HealthScore": 70,
+    "YRBuilt": "2008",
+    "DesignLife": 20,
+    "Maximo ID": 50031
+   },
+   "key": "asset-031"
+  },
+  {
+   "maximo_id": 50032,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L4",
+   "rooms": [
+    "Live/Work Unit 410"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU410",
+    "System Name": "Mechanical Return Air 28,Mechanical Supply Air 55,Mechanical Exhaust Air 23,Mechanical Supply Air 56"
+   },
+   "properties": {
+    "Location": "SNOWDON-L4",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU410-2147",
+    "SiteId": "DEMO",
+    "RemainLife": 7,
+    "Description": "Heat Recovery Unit HRU410 (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Calder Mechanical",
+    "AssetId": 50032,
+    "HealthScore": 83,
+    "YRBuilt": "2013",
+    "DesignLife": 20,
+    "Maximo ID": 50032
+   },
+   "key": "asset-032"
+  },
+  {
+   "maximo_id": 50033,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L5",
+   "rooms": [
+    "Office Unit 501"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU501A",
+    "System Name": "Mechanical Return Air 29,Mechanical Supply Air 57,Mechanical Exhaust Air 24,Mechanical Supply Air 58"
+   },
+   "properties": {
+    "Location": "SNOWDON-L5",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU501A-2184",
+    "SiteId": "DEMO",
+    "RemainLife": 12,
+    "Description": "Heat Recovery Unit HRU501A (synthetic demo data)",
+    "StatusDescription": "NOT READY",
+    "Manufacturer": "Ostrava HVAC",
+    "AssetId": 50033,
+    "HealthScore": 96,
+    "YRBuilt": "2018",
+    "DesignLife": 20,
+    "Maximo ID": 50033
+   },
+   "key": "asset-033"
+  },
+  {
+   "maximo_id": 50034,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L5",
+   "rooms": [
+    "Office Unit 501"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU501B",
+    "System Name": "Mechanical Return Air 30,Mechanical Supply Air 60,Mechanical Exhaust Air 25,Mechanical Supply Air 61"
+   },
+   "properties": {
+    "Location": "SNOWDON-L5",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU501B-2221",
+    "SiteId": "DEMO",
+    "RemainLife": 2,
+    "Description": "Heat Recovery Unit HRU501B (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Northwind Air",
+    "AssetId": 50034,
+    "HealthScore": 49,
+    "YRBuilt": "2008",
+    "DesignLife": 20,
+    "Maximo ID": 50034
+   },
+   "key": "asset-034"
+  },
+  {
+   "maximo_id": 50035,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L5",
+   "rooms": [
+    "Studio Unit 504"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU504",
+    "System Name": "Mechanical Return Air 31,Mechanical Supply Air 64,Mechanical Exhaust Air 26,Mechanical Supply Air 63"
+   },
+   "properties": {
+    "Location": "SNOWDON-L5",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU504-2258",
+    "SiteId": "DEMO",
+    "RemainLife": 7,
+    "Description": "Heat Recovery Unit HRU504 (synthetic demo data)",
+    "StatusDescription": "DECOMMISSIONED",
+    "Manufacturer": "Calder Mechanical",
+    "AssetId": 50035,
+    "HealthScore": 62,
+    "YRBuilt": "2013",
+    "DesignLife": 20,
+    "Maximo ID": 50035
+   },
+   "key": "asset-035"
+  },
+  {
+   "maximo_id": 50036,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L5",
+   "rooms": [
+    "Live/Work Unit 506"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU506",
+    "System Name": "Mechanical Return Air 36,Mechanical Supply Air 73,Mechanical Exhaust Air 28,Mechanical Supply Air 74"
+   },
+   "properties": {
+    "Location": "SNOWDON-L5",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU506-2295",
+    "SiteId": "DEMO",
+    "RemainLife": 12,
+    "Description": "Heat Recovery Unit HRU506 (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Ostrava HVAC",
+    "AssetId": 50036,
+    "HealthScore": 75,
+    "YRBuilt": "2018",
+    "DesignLife": 20,
+    "Maximo ID": 50036
+   },
+   "key": "asset-036"
+  },
+  {
+   "maximo_id": 50037,
+   "name": "HeatRecoveryUnit",
+   "classification": "",
+   "level": "L5",
+   "rooms": [
+    "Live/Work Unit 507"
+   ],
+   "source": {
+    "Type Name": "Heat Recovery Unit (HRU)",
+    "Mark": "HRU507",
+    "System Name": "Mechanical Return Air 41,Mechanical Supply Air 90,Mechanical Exhaust Air 30,Mechanical Supply Air 91"
+   },
+   "properties": {
+    "Location": "SNOWDON-L5",
+    "OrgId": "DEMO",
+    "SerialNum": "DEMO-HRU507-2332",
+    "SiteId": "DEMO",
+    "RemainLife": 2,
+    "Description": "Heat Recovery Unit HRU507 (synthetic demo data)",
+    "StatusDescription": "OPERATING",
+    "Manufacturer": "Northwind Air",
+    "AssetId": 50037,
+    "HealthScore": 88,
+    "YRBuilt": "2008",
+    "DesignLife": 20,
+    "Maximo ID": 50037
+   },
+   "key": "asset-037"
+  }
+ ]
+}

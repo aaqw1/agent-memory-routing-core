@@ -1,0 +1,8 @@
+# Route layer: curated phrasings -> a canonical command the router already understands.
+# An episode only rewrites the question; the answer still comes from tool calls.
+{"id": "r01", "phrases": ["what needs replacing soon", "what should we replace soon", "what is due for replacement", "anything near end of life"], "rewrite": "assets with remaining life under 3 years"}
+{"id": "r02", "phrases": ["what is broken", "anything broken", "what is down", "what is out of service"], "rewrite": "assets not operating"}
+{"id": "r03", "phrases": ["what is on the top floor", "top floor equipment"], "rewrite": "assets on L5"}
+{"id": "r04", "phrases": ["which units are in the worst shape", "worst units", "what is in bad shape"], "rewrite": "5 assets with lowest health score"}
+{"id": "r05", "phrases": ["哪些快到寿命了", "哪些设备需要更换", "哪些要换了"], "rewrite": "剩余寿命 3 年以内的设备"}
+{"id": "r06", "phrases": ["哪些坏了", "哪些设备有问题"], "rewrite": "不在运行的设备"}
