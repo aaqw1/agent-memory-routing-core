@@ -59,7 +59,15 @@ rewrite, so the answer resumes that reading instead of starting over.
 **M6. The same memory serves a rule router and a model.** Without a model, skill and semantic memory are data:
 aliases to match, a tool list to enforce. With a planner they are also its context (`llm.injected_memory`), and
 the rules still check what it returns. Without a model the memory is used narrowly: that is the floor, on
-purpose. See the table in the README.
+purpose.
+
+| Memory | Without a model (this demo) | What a planner adds |
+|---|---|---|
+| Skill | The tool list is enforced. The rules are a written contract, checked by the golden set | The rules become instructions the planner reads |
+| Semantic | Aliases are matched as data; unknown words are reported | The planner can map a new phrasing onto known terms |
+| Tool-call | Identical either way: raw results, with their age | Identical |
+| Session | Pronouns and open questions are resolved by rule | Identical; the planner sees a summary |
+| Learned routes | The only way a new phrasing is understood | Fewer are needed |
 
 ## Router and handlers
 
@@ -219,3 +227,44 @@ trace is wrong, not the reader.
 - Word sense. "State" as a status and as a place look the same to a lexical check.
 - Reasoning across tool results. Handlers filter, rank and count; they do not infer.
 - Trust in the tools. A fact is whatever the tool returned.
+
+## Known limits of this implementation
+
+- Coverage is what the vocabulary, the routes and the two locales list. Free phrasing outside them is refused
+  with the unknown words named. That is the design, and it makes the refusal rate high without a planner.
+- One condition, one ranking, one room, one status, one manufacturer and one group of levels per question; a
+  second one is reported as not understood rather than half-applied. "A or B" between two values, a negated
+  value other than a status ("not made by ..."), a yes/no question about one asset ("is 50031 operating"), a
+  question about rooms beyond "rooms on a level" ("which rooms have assets"), a range of identifiers and a
+  level range with a bare number ("level 3 to 5") are refused, each with the word that stopped it.
+- Known to be answered loosely, with the rule stated in the reply: "which one is the worst" and "which of them
+  is worst" list five, not one (only "the worst unit" asks for one); "the calder ones" after a list answers for
+  the whole facility; a number with a unit and no field ("under 3 years") means remaining life; "where" and
+  "how many" do not change which assets are listed. Help in Chinese prints the English playbook lines.
+- Three independent reviews each found phrasings that were answered wrongly while every test passed (see
+  [retrospective.md](../retrospective.md)). Each is now a golden case. Expect more: the golden set shows what was checked, not that
+  nothing else is wrong.
+- The coverage rule is lexical. A word read in the wrong sense is not caught; that is what the golden set is for.
+- The live adapter serves every tool name from three facility-wide reads (see `agent_core/mcp/tandem.py`), so a
+  playbook's tool list limits what a handler may ask for, not what reaches the server. The trace shows which.
+- Approvals have no login. Who may approve is the deployment's job; the reviewer name is a label, not a check.
+- Not verified: the Claude planner through the API (it was run through the local `claude` command), Gemini, a
+  large live facility, browsers other than Chromium, slow networks.
+
+## The Snowdon pack
+
+Everything about the building comes from one Revit 2024 API export of Autodesk's Snowdon Towers sample models,
+made once, offline. No Tandem account was involved.
+
+| File | Content | Made by |
+|---|---|---|
+| `facility.json` | 10 levels, 54 rooms, 37 heat recovery units with Maximo-style properties; a unit's room is the room whose boundary contains it (33 of 37) | `tools/build_pack.py` |
+| `scene.glb`, `scene.json` | walls, slabs, roofs, glass, the 37 units (232k triangles, 2.9 MB) and 54 room boundaries | `tools/build_pack.py` |
+| `skill.md`, `vocabulary.json`, `routes.jsonl`, `evals.jsonl`, `pack.json` | playbooks, words, learned routes, golden set, field names | written and reviewed by hand |
+
+Level, room and equipment names and geometry come from the sample models. Every asset property (Maximo ID,
+status, remaining life, health score, manufacturer, serial number, year built) is invented by
+`synthetic_properties` in `tools/build_pack.py` and describes no real equipment.
+
+For your own building, `tools/export_from_tandem.py` builds `facility.json` from a live Tandem facility through
+tandem-mcp. Its output is your building's real data (names and property values); keep such a pack private.

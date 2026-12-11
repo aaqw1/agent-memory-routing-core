@@ -44,7 +44,7 @@ How to read the table:
 - The Claude models were reached through the local `claude` command, because no API key was available for this
   work. Their time is the model time that command reports, not wall time (a process start per call made a turn
   take about 20 s). Jev's time is the full HTTP call. Treat the time column as an order of magnitude.
-- One run of a model is one sample. Jev's single wrong answer appeared in one run of five; the Claude rows
+- One run of a model is one sample. Jev's single error (one must-refuse question answered) appeared in one run of five; the Claude rows
   could look better or worse on another day.
 
 ## What the numbers say
@@ -54,8 +54,8 @@ How to read the table:
 - **None is safe on its own, and the mistakes are of one kind.** Each planner turned at least one question the
   golden set says must be refused into an answer:
   - Jev, one run in five: "the floor with the top units" read as "assets on L5".
-  - Sonnet: "what is not broken" read as "assets not operating", which is the opposite; and "which machines
-    are anything but offline" read the same way, also the opposite.
+  - Sonnet: "what is not broken" read as "assets not operating", which is the opposite. (Its one wrong
+    paraphrase, "which machines are anything but offline", was read the same way, also the opposite.)
   - Opus: a stray "4" typed after a question about level 1 read as "show assets on level L4"; and "which units
     are on the highest floor" read as "assets on L5". The second is actually correct: the rules cannot read
     "highest floor", the model can. The golden set counts it as a change because it was written for the rules.

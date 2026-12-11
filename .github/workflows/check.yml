@@ -1,0 +1,18 @@
+name: check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Unit tests
+        run: python -m unittest discover -s tests
+      - name: Golden set
+        run: python -m agent_core.eval packs/snowdon
+      - name: Leak scan (built-in patterns; the private word list is never in CI)
+        run: python scripts/check_leaks.py
