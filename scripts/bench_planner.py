@@ -118,10 +118,10 @@ def main() -> int:
         reads = sorted({run["rows"][index]["read_as"] for run in runs if run["rows"][index]["read_as"]})
         tally = ", ".join(f"{outcomes.count(o)} {o}" for o in ("right", "refused", "WRONG") if o in outcomes)
         print(f'  {tally:28} {case["q"]}' + (f'  -> read as {reads}' if reads else ""))
+    calls = getattr(planner, "calls", None) or []      # a planner may keep one entry per call, with its "seconds"
     result = {"run": name, "pack": pack.name, "date": time.strftime("%Y-%m-%d"), "golden_cases": len(pack.evals),
-              "planner_calls": len(planner.calls) if planner else 0,
-              "planner_median_seconds": round(statistics.median(c["seconds"] for c in planner.calls), 3)
-              if planner and planner.calls else None,
+              "planner_calls": len(calls),
+              "planner_median_seconds": round(statistics.median(c["seconds"] for c in calls), 3) if calls else None,
               "runs": runs}
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)

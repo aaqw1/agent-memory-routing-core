@@ -211,13 +211,15 @@ trace is wrong, not the reader.
 
 1. Write the pack: vocabulary first (what do users call things), then playbooks, then identifier patterns and
    field names in `pack.json`.
-2. Point `Agent` at your MCP server: an adapter in `agent_core/mcp/` that maps its results to what your
-   handlers read.
-3. Keep or replace the handlers. The ones here speak assets, rooms and levels.
+2. Point `Agent` at your MCP server. A server that already offers the tool names your playbooks call needs no
+   adapter (`agent_core/systems/mcp_server/`); otherwise write one that maps its results to what your handlers
+   read (`agent_core/systems/tandem/` is the example).
+3. Keep or replace the handlers. The ones here (`agent_core/domains/aec/`) speak assets, rooms and levels.
 4. Write the golden set before tuning anything, refusals included.
 5. Add a locale file if your users do not write English or Chinese. Reply language is chosen by script, so two
    languages that share a script need a detector of your own.
-6. Turn the planner on last, when the golden set tells you what the rules cannot reach.
+6. Turn the planner on last, when the golden set tells you what the rules cannot reach
+   (`agent_core/llm_planners/`; the README section "Connect your own LLM" says how to add and test one).
 
 ## What this does not solve
 

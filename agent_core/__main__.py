@@ -39,8 +39,8 @@ def main() -> None:
     if args.live:
         try:
             tools = systems.connect(args.live, pack)
-        except ValueError as error:                 # no such system, no live adapter, or nothing in the environment
-            parser.error(str(error))
+        except (ValueError, OSError, RuntimeError) as error:    # no such system, nothing in the environment,
+            parser.error(str(error))                            # or a server that did not start or did not answer
     agent = Agent(pack, tools=tools, planner=planner)
     try:
         chat(agent, args.trace)

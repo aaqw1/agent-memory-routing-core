@@ -4,11 +4,20 @@ from __future__ import annotations
 import json
 import os
 import queue
+import shlex
 import subprocess
 import threading
 from typing import Any
 
 from .client import McpError
+
+
+def split_command(command: str) -> list[str]:
+    """A command line as a list. On Windows a backslash is part of a path, and quotes around a path are dropped."""
+    if os.name != "nt":
+        return shlex.split(command)
+    parts = shlex.split(command, posix=False)       # keeps backslashes, and also the quotes: take those off
+    return [part[1:-1] if len(part) >= 2 and part[0] == part[-1] and part[0] in "\"'" else part for part in parts]
 
 
 class StdioTransport:

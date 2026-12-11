@@ -11,7 +11,6 @@ package never reads them.
 from __future__ import annotations
 
 import os
-import shlex
 from typing import Mapping
 
 from .adapter import TandemMcpTools, room_number
@@ -33,16 +32,8 @@ def connect(pack, env: Mapping[str, str] | None = None) -> TandemMcpTools:
     if not command or not facility:
         raise ValueError(f"the tandem system needs {COMMAND} and {FACILITY} in the environment")
     from ...mcp.client import McpClient
-    from ...mcp.stdio import StdioTransport       # needs subprocesses: imported only when a server is started
+    from ...mcp.stdio import StdioTransport, split_command    # needs subprocesses: imported only when used
     return TandemMcpTools(McpClient(StdioTransport(split_command(command))), facility)
 
 
-def split_command(command: str) -> list[str]:
-    """A command line as a list. On Windows a backslash is part of a path, and quotes around a path are dropped."""
-    if os.name != "nt":
-        return shlex.split(command)
-    parts = shlex.split(command, posix=False)       # keeps backslashes, and also the quotes: take those off
-    return [part[1:-1] if len(part) >= 2 and part[0] == part[-1] and part[0] in "\"'" else part for part in parts]
-
-
-__all__ = ["TandemMcpTools", "connect", "room_number", "split_command"]
+__all__ = ["TandemMcpTools", "connect", "room_number"]

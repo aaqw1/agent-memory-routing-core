@@ -68,7 +68,7 @@ class PlannerFolderTest(unittest.TestCase):
 
 class SystemFolderTest(unittest.TestCase):
     def test_a_system_is_found_by_its_name_and_a_wrong_name_is_refused(self):
-        self.assertEqual(["revit", "tandem"], systems.names())
+        self.assertEqual(["mcp_server", "revit", "tandem"], systems.names())
         self.assertTrue(callable(systems.load("tandem").connect))
         for name in ("nosuch", "../tandem", "tandem.adapter", "", None):
             with self.assertRaises(ValueError, msg=repr(name)):
@@ -97,6 +97,42 @@ class SystemFolderTest(unittest.TestCase):
                 self.assertEqual(["50024"], [a["id"] for a in reply["viewer_action"]["assets"]])
             finally:
                 tools.client.close()
+
+    def test_a_server_that_offers_the_tools_is_connected_without_an_adapter(self):
+        pack = Pack.load(PACK)
+        env = {"MCP_SERVER_COMMAND": f'"{sys.executable}" -m agent_core.mcp.serve "{PACK}"',
+               "MCP_SERVER_ARGS": '{"facility_id": "urn-of-a-facility"}'}
+        tools = systems.connect("mcp_server", pack, env=env)
+        try:
+            self.assertIn("snowdon", tools.client.server_info["name"])
+            live, snapshot, layers = Agent(pack, tools=tools), Agent(pack), []
+            for text in ("show assets on level L4", "what's in room 401", "where is HRU409", "worst units"):
+                over_stdio, in_process = live.turn(text), snapshot.turn(text)
+                self.assertEqual(in_process["reply"]["text"], over_stdio["reply"]["text"], text)
+                layers += [step["layer"] for step in over_stdio["trace"] if step["part"] == "mcp"]
+            self.assertEqual({"tools/call"}, set(layers))       # real calls, one per tool; nothing derived
+            self.assertGreaterEqual(len(layers), 3)             # (a repeated call is answered from tool memory)
+            sent = tools.client.exchanges[-1]["request"]["params"]["arguments"]
+            self.assertEqual("urn-of-a-facility", sent["facility_id"])              # the fixed argument went out
+        finally:
+            tools.client.close()
+
+    def test_a_server_without_the_tools_is_refused_and_the_refusal_names_them(self):
+        pack = Pack.load(PACK)
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "server.py"
+            script.write_text(FAKE_SERVER, encoding="utf-8")           # offers three tools; the playbooks call seven
+            with self.assertRaises(ValueError) as caught:
+                systems.connect("mcp_server", pack, env={"MCP_SERVER_COMMAND": f'"{sys.executable}" "{script}"'})
+        self.assertIn("fake-tandem-mcp does not offer", str(caught.exception))
+        self.assertIn("list_assets_on_level", str(caught.exception))
+        self.assertIn("adapter", str(caught.exception))
+        for env, word in (({}, "MCP_SERVER_COMMAND"), ({"MCP_SERVER_COMMAND": "x", "MCP_SERVER_ARGS": "{"}, "not JSON"),
+                          ({"MCP_SERVER_COMMAND": "x", "MCP_SERVER_ARGS": "[1]"}, "JSON object"),
+                          ({"MCP_SERVER_COMMAND": "no-such-program-here"}, "could not start")):
+            with self.assertRaises(ValueError, msg=repr(env)) as caught:
+                systems.connect("mcp_server", pack, env=env)
+            self.assertIn(word, str(caught.exception))
 
     def test_the_old_import_paths_are_the_same_objects(self):
         import agent_core.mcp

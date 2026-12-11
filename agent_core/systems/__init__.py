@@ -1,5 +1,9 @@
 """Systems: where the facts come from. One folder per system (Tandem, Revit, ...), found by name.
 
+``mcp_server`` is the plain case: any MCP server that already offers the tools
+the pack's playbooks name is connected as it is. ``tandem`` shows an adapter
+for a server with shapes of its own. ``revit`` only exports a snapshot.
+
 A system folder may hold two things:
 
 - a live adapter: ``connect(pack, env)`` returns a tools object with
