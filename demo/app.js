@@ -3,20 +3,7 @@
 // Nothing is sent anywhere: an in-page MCP server answers from the pack's snapshot.
 
 const PACK = "packs/snowdon/";
-const FILES = [
-  "agent_core/__init__.py", "agent_core/agent.py", "agent_core/lang.py", "agent_core/llm.py",
-  "agent_core/pack.py", "agent_core/text.py",
-  "agent_core/locale/en.json", "agent_core/locale/zh.json",
-  "agent_core/memory/__init__.py", "agent_core/memory/semantic.py", "agent_core/memory/session.py",
-  "agent_core/memory/skill.py", "agent_core/memory/tool_calls.py",
-  "agent_core/router/__init__.py", "agent_core/router/handlers.py", "agent_core/router/learned.py",
-  "agent_core/router/route.py", "agent_core/router/rules.py",
-  "agent_core/eval/__init__.py", "agent_core/eval/review.py",
-  "agent_core/mcp/__init__.py", "agent_core/mcp/client.py", "agent_core/mcp/snapshot.py",
-  "agent_core/mcp/tandem.py",
-  PACK + "pack.json", PACK + "vocabulary.json", PACK + "skill.md", PACK + "routes.jsonl", PACK + "evals.jsonl",
-  PACK + "facility.json",
-];
+// The files the engine needs are listed in files.json (written by scripts/build_demo_manifest.py).
 const ROOT = new URL("../", document.baseURI);
 const PARTS = { input: "Chat", memory: "Memory", router: "Router", llm: "LLM", mcp: "MCP", answer: "Viewer", eval: "Eval" };
 const MEMORY = {
@@ -64,17 +51,20 @@ async function bootEngine() {
   }
   py = await loadPyodide();
   $("boot-status").textContent = "Loading the agent and the building snapshot...";
-  for (const file of FILES) {
+  const listed = await fetch(new URL("files.json", document.baseURI));
+  if (!listed.ok) throw new Error(`could not load files.json (${listed.status})`);
+  for (const file of (await listed.json()).files) {
     const res = await fetch(new URL(file, ROOT));
     if (!res.ok) throw new Error(`could not load ${file} (${res.status})`);
     py.FS.mkdirTree("/app/" + file.split("/").slice(0, -1).join("/"));
     py.FS.writeFile("/app/" + file, await res.text());
   }
+  py.globals.set("pack_folder", "/app/" + PACK);
   py.runPython(`
 import sys
 sys.path.insert(0, "/app")
 from agent_core import Agent, Pack
-agent = Agent(Pack.load("/app/packs/snowdon"))
+agent = Agent(Pack.load(pack_folder))
 `);
   info = callPy("agent.describe_json()");
   ready = true;
