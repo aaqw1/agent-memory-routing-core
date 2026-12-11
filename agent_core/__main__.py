@@ -1,11 +1,11 @@
-"""Chat with a pack in the terminal: python -m agent_core [packs/snowdon] [--trace] [--planner NAME]"""
+"""Chat with a pack in the terminal: python -m agent_core [packs/snowdon] [--trace] [--planner NAME] [--live NAME]"""
 from __future__ import annotations
 
 import argparse
 import sys
 from pathlib import Path
 
-from . import Agent, Pack, llm_planners
+from . import Agent, Pack, llm_planners, systems
 
 
 def main() -> None:
@@ -22,6 +22,9 @@ def main() -> None:
                         help="an LLM planner for questions no handler matches (off when left out): "
                              + ", ".join(llm_planners.names()))
     parser.add_argument("--model", help="the model the planner uses (its own default when left out)")
+    parser.add_argument("--live", metavar="NAME",
+                        help="answer from a live system instead of the pack's snapshot; its address comes from "
+                             "the environment: " + ", ".join(systems.names()))
     args = parser.parse_args()
     planner = None
     if args.planner:
@@ -31,7 +34,23 @@ def main() -> None:
             parser.error(str(error))
     elif args.model:
         parser.error("--model needs --planner")
-    agent = Agent(Pack.load(args.pack), planner=planner)
+    pack = Pack.load(args.pack)
+    tools = None
+    if args.live:
+        try:
+            tools = systems.connect(args.live, pack)
+        except ValueError as error:                 # no such system, no live adapter, or nothing in the environment
+            parser.error(str(error))
+    agent = Agent(pack, tools=tools, planner=planner)
+    try:
+        chat(agent, args.trace)
+    finally:
+        close = getattr(getattr(tools, "client", None), "close", None)
+        if close:
+            close()
+
+
+def chat(agent: Agent, show_trace: bool) -> None:
     session = None
     print(f"{agent.pack.name}. Type a question, or 'quit'.")
     while True:
@@ -45,7 +64,7 @@ def main() -> None:
             continue
         result = agent.turn(text, session)
         session = result["session"]
-        if args.trace:
+        if show_trace:
             for step in result["trace"]:
                 print(f"  [{step['part']}/{step['layer']}] {step['title']}")
         print(result["reply"]["text"])

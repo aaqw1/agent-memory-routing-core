@@ -12,7 +12,6 @@
   "agent_core/mcp/__init__.py",
   "agent_core/mcp/client.py",
   "agent_core/mcp/snapshot.py",
-  "agent_core/mcp/tandem.py",
   "agent_core/memory/__init__.py",
   "agent_core/memory/injected.py",
   "agent_core/memory/semantic.py",

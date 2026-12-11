@@ -1,7 +1,39 @@
 """The swappable folders: planners, systems and domains are found by name, and old paths still work."""
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
-from agent_core import Planner, llm_planners
+from agent_core import Agent, Pack, Planner, llm_planners, systems
+
+PACK = Path(__file__).resolve().parents[1] / "packs" / "snowdon"
+
+# A stand-in for tandem-mcp: answers the three facility-wide tools over stdio, in tandem-mcp's own shapes.
+FAKE_SERVER = r"""
+import json, sys
+DATA = {
+    "list_levels": [{"key": "lv4", "name": "L4", "elevation": 42.0}],
+    "list_rooms": [{"key": "rm1", "name": "Office Unit 401", "level_ref": "lv4"}],
+    "list_tagged_assets_with_properties": [
+        {"key": "el1", "name": "HeatRecoveryUnit", "level": "L4", "rooms": ["Office Unit 401"],
+         "lookup": {"mark": ["HRU401A"]}, "properties": {"Maximo ID": 50024, "StatusDescription": "OPERATING"}}],
+}
+for line in sys.stdin:
+    message = json.loads(line)
+    if message.get("id") is None:
+        continue
+    method = message["method"]
+    if method == "initialize":
+        result = {"protocolVersion": "2025-06-18", "capabilities": {"tools": {}},
+                  "serverInfo": {"name": "fake-tandem-mcp", "version": "0"}}
+    elif method == "tools/list":
+        result = {"tools": [{"name": n, "inputSchema": {"type": "object", "properties": {}}} for n in DATA]}
+    else:
+        asked = message["params"]
+        assert asked["arguments"] == {"facility_id": "urn-of-a-facility"}, asked
+        result = {"content": [], "structuredContent": {"result": DATA[asked["name"]]}, "isError": False}
+    print(json.dumps({"jsonrpc": "2.0", "id": message["id"], "result": result}), flush=True)
+"""
 
 
 class PlannerFolderTest(unittest.TestCase):
@@ -29,6 +61,49 @@ class PlannerFolderTest(unittest.TestCase):
         self.assertIs(claude, agent_core.claude)
         self.assertIs(Planner, agent_core.llm.Planner)
         self.assertIs(injected_memory, agent_core.llm.injected_memory)
+
+
+class SystemFolderTest(unittest.TestCase):
+    def test_a_system_is_found_by_its_name_and_a_wrong_name_is_refused(self):
+        self.assertEqual(["revit", "tandem"], systems.names())
+        self.assertTrue(callable(systems.load("tandem").connect))
+        for name in ("nosuch", "../tandem", "tandem.adapter", "", None):
+            with self.assertRaises(ValueError, msg=repr(name)):
+                systems.load(name)
+
+    def test_a_live_system_is_set_up_from_the_environment_and_says_what_is_missing(self):
+        pack = Pack.load(PACK)
+        with self.assertRaises(ValueError) as caught:
+            systems.connect("tandem", pack, env={})
+        self.assertIn("TANDEM_MCP_COMMAND", str(caught.exception))
+        self.assertIn("TANDEM_FACILITY_ID", str(caught.exception))
+        with self.assertRaises(ValueError) as caught:       # Revit only exports; nothing here talks to a running one
+            systems.connect("revit", pack)
+        self.assertIn("no live adapter", str(caught.exception))
+
+    def test_the_agent_answers_through_a_server_started_from_the_environment(self):
+        with tempfile.TemporaryDirectory(prefix="fake mcp ") as folder:      # a path with a space in it
+            script = Path(folder) / "server.py"
+            script.write_text(FAKE_SERVER, encoding="utf-8")
+            env = {"TANDEM_MCP_COMMAND": f'"{sys.executable}" "{script}"', "TANDEM_FACILITY_ID": "urn-of-a-facility"}
+            tools = systems.connect("tandem", Pack.load(PACK), env=env)
+            try:
+                self.assertEqual("fake-tandem-mcp", tools.client.server_info["name"])
+                reply = Agent(Pack.load(PACK), tools=tools).turn("show assets on level L4")["reply"]
+                self.assertEqual("level_inventory", reply["intent"])
+                self.assertEqual(["50024"], [a["id"] for a in reply["viewer_action"]["assets"]])
+            finally:
+                tools.client.close()
+
+    def test_the_old_import_paths_are_the_same_objects(self):
+        import agent_core.mcp
+        import agent_core.mcp.tandem
+        import agent_core.systems.tandem.adapter as adapter
+        from agent_core.mcp import TandemMcpTools
+
+        self.assertIs(adapter, agent_core.mcp.tandem)
+        self.assertIs(adapter.TandemMcpTools, TandemMcpTools)
+        self.assertIs(adapter.TandemMcpTools, systems.load("tandem").TandemMcpTools)
 
 
 if __name__ == "__main__":

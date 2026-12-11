@@ -1,7 +1,7 @@
 """Build a pack's facility.json from a live Tandem facility, through tandem-mcp.
 
 For your own building. (The Snowdon demo pack is built from Revit instead:
-see build_pack.py.)
+see ``systems/revit/export.py``.)
 
 Runs the public tandem-mcp tool functions (list_levels, list_rooms,
 list_tagged_assets_with_properties, get_asset_detail) and keeps level names,
@@ -17,7 +17,7 @@ the file, and run ``scripts/check_leaks.py`` with your own word list.
 Needs tandem-mcp importable and its usual credentials (or a recorded fixture
 that tandem-mcp can replay).
 
-    python tools/export_from_tandem.py <facility_urn> packs/<name>/facility.json --name "My Building" \\
+    python -m agent_core.systems.tandem.export <facility_urn> packs/<name>/facility.json --name "My Building" \\
         --properties "Maximo ID,StatusDescription,Manufacturer"
 """
 from __future__ import annotations

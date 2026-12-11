@@ -245,7 +245,7 @@ trace is wrong, not the reader.
   [retrospective.md](../retrospective.md)). Each is now a golden case. Expect more: the golden set shows what was checked, not that
   nothing else is wrong.
 - The coverage rule is lexical. A word read in the wrong sense is not caught; that is what the golden set is for.
-- The live adapter serves every tool name from three facility-wide reads (see `agent_core/mcp/tandem.py`), so a
+- The live adapter serves every tool name from three facility-wide reads (see `agent_core/systems/tandem/adapter.py`), so a
   playbook's tool list limits what a handler may ask for, not what reaches the server. The trace shows which.
 - Approvals have no login. Who may approve is the deployment's job; the reviewer name is a label, not a check.
 - Not verified: the Claude planner through the API (it was run through the local `claude` command), Gemini, a
@@ -258,13 +258,13 @@ made once, offline. No Tandem account was involved.
 
 | File | Content | Made by |
 |---|---|---|
-| `facility.json` | 10 levels, 54 rooms, 37 heat recovery units with Maximo-style properties; a unit's room is the room whose boundary contains it (33 of 37) | `tools/build_pack.py` |
-| `scene.glb`, `scene.json` | walls, slabs, roofs, glass, the 37 units (232k triangles, 2.9 MB) and 54 room boundaries | `tools/build_pack.py` |
+| `facility.json` | 10 levels, 54 rooms, 37 heat recovery units with Maximo-style properties; a unit's room is the room whose boundary contains it (33 of 37) | `agent_core/systems/revit/export.py` |
+| `scene.glb`, `scene.json` | walls, slabs, roofs, glass, the 37 units (232k triangles, 2.9 MB) and 54 room boundaries | `agent_core/systems/revit/export.py` |
 | `skill.md`, `vocabulary.json`, `routes.jsonl`, `evals.jsonl`, `pack.json` | playbooks, words, learned routes, golden set, field names | written and reviewed by hand |
 
 Level, room and equipment names and geometry come from the sample models. Every asset property (Maximo ID,
 status, remaining life, health score, manufacturer, serial number, year built) is invented by
-`synthetic_properties` in `tools/build_pack.py` and describes no real equipment.
+`synthetic_properties` in `agent_core/systems/revit/export.py` and describes no real equipment.
 
-For your own building, `tools/export_from_tandem.py` builds `facility.json` from a live Tandem facility through
+For your own building, `python -m agent_core.systems.tandem.export` builds `facility.json` from a live Tandem facility through
 tandem-mcp. Its output is your building's real data (names and property values); keep such a pack private.

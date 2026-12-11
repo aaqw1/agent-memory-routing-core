@@ -39,7 +39,7 @@ class Agent:
                  tool_memory: ToolCallMemory | None = None, candidate_log: str | Path | None = None):
         if tools is None:
             if not pack.facility:
-                raise ValueError("pack has no facility.json; pass tools= (an MCP client or TandemMcpTools)")
+                raise ValueError("pack has no facility.json; pass tools= (an MCP client, or systems.connect(name, pack))")
             tools = snapshot_client(pack.facility)
         self.pack = pack
         self.tools = tools
@@ -161,7 +161,7 @@ class _Turn(Handlers):
             self.step("mcp", "tools/call", f"{asked} -> {_rows(res)} rows" + (f", {record['ms']} ms" if asked == name else ""),
                       {"request": json.dumps(req, ensure_ascii=False), "response": _summarize_response(res)})
         if not any((ex["request"].get("params") or {}).get("name") == name for ex in sent):
-            # An adapter answered this tool name from broader reads of its own (see mcp/tandem.py).
+            # An adapter answered this tool name from broader reads of its own (see systems/tandem/adapter.py).
             # Say so: no MCP message with this name went out.
             record["derived"] = True
             self.step("mcp", "adapter", f"{call} -> {record['rows']} rows, derived by the tool adapter",

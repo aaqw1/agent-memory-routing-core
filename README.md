@@ -134,11 +134,11 @@ print(r["reply"]["not_understood"])          # ['heaviest'], and the question no
 ## Use it for your own systems or domain
 
 - **Tools**: connect [tandem-mcp](https://github.com/wallabyway/tandem-mcp) over stdio, or any MCP server with an
-  adapter in `agent_core/mcp/`. Credentials stay in the tool server's own environment; this package never
+  adapter in `agent_core/systems/`. Credentials stay in the tool server's own environment; this package never
   reads them.
 - **Pack**: make your own folder like `packs/snowdon/`, kept in your own repository.
-  `tools/export_from_tandem.py` builds `facility.json` from a live Tandem facility. That is your real building
-  data; keep such a pack private.
+  `python -m agent_core.systems.tandem.export` builds `facility.json` from a live Tandem facility. That is your
+  real building data; keep such a pack private.
 - **Viewer**: any viewer with an adapter that has `apply(action)` and `reset()` (the demo uses
   `demo/viewer.js`, three.js).
 - **Language**: one more JSON file in `agent_core/locale/`.
@@ -152,8 +152,9 @@ print(r["reply"]["not_understood"])          # ['heaviest'], and the question no
 
 ```python
 from agent_core import Agent, Pack
-from agent_core.mcp import McpClient, TandemMcpTools
+from agent_core.mcp import McpClient
 from agent_core.mcp.stdio import StdioTransport
+from agent_core.systems.tandem import TandemMcpTools
 
 client = McpClient(StdioTransport(["uv", "run", "--directory", "path/to/tandem-mcp", "python", "run_server.py"]))
 agent = Agent(Pack.load("packs/yours"), tools=TandemMcpTools(client, "<facility urn>"))
@@ -176,8 +177,9 @@ Full list: [docs/METHOD.md](docs/METHOD.md#known-limits-of-this-implementation).
 ## Data, license, background
 
 - The building comes from one offline Revit 2024 export of Autodesk's public Snowdon Towers sample models. Every
-  asset property (status, remaining life, manufacturer, and so on) is invented by `tools/build_pack.py` and
-  describes no real equipment. The sample models remain Autodesk's. Details:
+  asset property (status, remaining life, manufacturer, and so on) is invented by the Revit exporter
+  (`agent_core/systems/revit/export.py`) and describes no real equipment. The sample models remain Autodesk's.
+  Details:
   [docs/METHOD.md](docs/METHOD.md#the-snowdon-pack).
 - MIT license for the code. See `LICENSE`.
 - Before publishing a fork: [docs/PUBLISHING.md](docs/PUBLISHING.md).
