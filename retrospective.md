@@ -671,3 +671,78 @@ for this work.
 - Milestone 2 (steps 6 and 7) is the risky part: it cuts `rules.py`, `route.py`, `semantic.py` and the locale
   files. A second reader for that milestone is still worth having, whoever it is.
 - The wheel was not built, and the demo was checked in one browser only.
+
+## 2026-12-10, ninth pass: keep the potential, and say how to plug things in
+
+The owner read the result of milestone 1 and changed the aim: a second domain does not have to be swapped in
+now; the structure only has to keep that possible, and the rule for adding to each folder has to be written
+down. Milestones 2 and 3 of the restructure plan are deferred. The README should teach three things: how to
+connect an LLM, how to connect a system such as Tandem or Revit, and what carries over to another industry.
+
+### What changed
+
+- `agent_core/systems/mcp_server/` (`9c186f8`): `connect(pack, env)` starts the server named by
+  `MCP_SERVER_COMMAND`, adds the fixed arguments of `MCP_SERVER_ARGS` to every call, and refuses a server
+  that does not offer every tool the pack's playbooks call. The list of tools comes from the skill memory
+  (`skill.md`), so the connector names no building tool.
+- `python -m agent_core.mcp.serve [pack]`: a pack's snapshot as an MCP server over stdio. A live connection
+  can now be tried, and tested, without an account.
+- README: a folder map; "Connect your own LLM"; "Connect a system"; "Another site, another language, another
+  domain". `docs/METHOD.md`: the porting checklist names the folders.
+- `scripts/bench_planner.py` no longer needs a planner to keep a `calls` list.
+- `docs/RESTRUCTURE_PLAN.md`: milestones 2 and 3 marked deferred, with what each would do.
+
+### Decisions and why
+
+- Deferring milestones 2 and 3 is the cheaper and the safer choice. Their value only appears when a second
+  domain exists, they are 2 to 3 days of work, and they touch how every question is read. What is left
+  undone is written down where the next person will find it: five files in `tests/test_core_purity.py`, the
+  locale words, and the steps in the plan.
+- The owner wants the LLM to read the injected memory, match a handler and so reach the right tool, not to
+  call tools freely; and the version without a model has to stay, because the public demo has no API key.
+  The slot already allows the first: a planner may write a question in the agent's own words instead of
+  picking a known one, and such a rewrite can carry a level or a number ("assets on L3 not operating") past
+  the guard. A test pins that. The two planners in the repository only pick, by choice. A planner that
+  returns a handler name and its arguments as data, rather than a sentence, would be a change to the slot
+  and to routing; it is not started, and would need a run with a real model before it is trusted.
+- The plain connector checks the server against the playbooks before the first question, so a server with
+  other tool names fails at once and says which names are missing, instead of failing in the middle of a
+  conversation.
+- No live Revit adapter was written. The README says what it would be (a `connect` in `systems/revit/`
+  around a Revit MCP server, like the Tandem one) and why it is not there: there is no such server here to
+  test against, and an adapter for tools nobody has seen would be invented.
+- The README grew from about 1,700 to about 2,700 words. The first screen (the demo link, what this is, what
+  to try) is unchanged; the growth is in the how-to sections further down, which the owner asked for.
+
+### Problems hit on the way
+
+- The README first said the building example calls seven tool names. The snapshot server offers seven; the
+  playbooks call six (`get_asset_detail` is offered and never called). Counted from the pack, then corrected.
+- A first version of the connector test expected an MCP call in every turn. A repeated call is answered from
+  tool-call memory, so one turn had none. The test now counts the calls of the whole conversation.
+
+### Verified
+
+- 95 unit tests (1 skipped), also on Python 3.11; the golden set (157 cases, 0 failing); the leak scan (0
+  hits); the reply dump still byte-identical to the baseline of `ee0a1fa`.
+- The live connection from the terminal: `--live mcp_server` against `python -m agent_core.mcp.serve
+  packs/snowdon` answered a question and a follow-up, and the trace showed the two `tools/call` messages.
+  With nothing in the environment, and with a command that exits at once, it printed a one-line error.
+- The README's planner instructions, with a throwaway file in `llm_planners/` (removed again): the chat and
+  the benchmark both found it by name and ran it.
+- The README's statement about written rewrites, by running it: a level and a number are carried, a rewrite
+  that drops the level is refused. Now a test.
+
+### QA
+
+- No reviewer read this pass (the owner waived the independent model review for this work).
+
+### Not verified / open
+
+- Still nothing against a live system or a real model: no tandem-mcp server, no Revit server, no model key.
+  The plain connector was tested against this repository's own snapshot server and a three-tool stand-in.
+- The PowerShell line in the README (setting the variable with `$env:`) was not run; the same command was
+  run from a POSIX shell on Windows.
+- "A field with the same shape is the closest fit" in the README is a judgement, not a test. No second pack
+  for another kind of site exists.
+- Open design question, the owner's direction: a planner that names the handler and its arguments as data.

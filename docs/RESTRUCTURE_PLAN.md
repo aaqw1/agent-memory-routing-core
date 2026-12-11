@@ -1,7 +1,10 @@
 # Restructure plan: swappable domain, system and planner folders
 
-Status: in progress on the branch `restructure/swappable-folders` (started 2026-12-10). The owner agreed with
-the direction on 2026-12-10. Merge by pull request, so the public `master` and the live demo never carry a
+Status: milestone 1 is done on the branch `restructure/swappable-folders` (pull request 1). Milestones 2 and 3
+are deferred by the owner (2026-12-10): the aim is to keep the potential to swap a domain, not to swap one
+now. The three folders exist and are found by name, the rule for adding to each is in the README, and the
+files that are still written for buildings are named below and in a test. Pick milestones 2 and 3 up when a
+second real domain needs them. Merge by pull request, so the public `master` and the live demo never carry a
 half-done split.
 
 The plan was built from three code-coupling maps, one design pass and one adversarial critique (verdict:
@@ -41,9 +44,20 @@ Tick a line when it lands, with the commit.
   - [x] Step 3 (`25ca8aa`): `systems/tandem/`, `systems/revit/`, `--live`; `tools/` is gone.
   - [x] Step 4 (`a0cc13a`): `domains/`, `"domain": "aec"` in `pack.json`, the turn class built from the domain.
   - [x] Step 5 (`e6ad83e`): `domains/aec/handlers.py`, the domain hooks, `tests/test_core_purity.py`.
-- [ ] Milestone 2: steps 6 and 7. The plan asked for an independent review of this milestone; the owner waived
-  the independent model review on 2026-12-10, so the check is the byte-identical reply dump and the tests.
-- [ ] Milestone 3: steps 8 to 10.
+- [x] After milestone 1, on the same branch (`9c186f8`): `systems/mcp_server/` connects any MCP server that
+  offers the pack's tools, with no adapter; `python -m agent_core.mcp.serve` serves a pack's snapshot over
+  stdio; the README has the folder map and says how to connect an LLM, a system and another domain (this is
+  the part of step 10 that does not depend on steps 6 to 9). The leak scan accepts the merge commit GitHub
+  tests a pull request on (`16b9913`).
+- [ ] Milestone 2: steps 6 and 7. **Deferred by the owner (2026-12-10)** until a second real domain needs
+  them. What they would do: move the rules that read a question (`router/rules.py`, `router/route.py`), the
+  vocabulary lookups (`memory/semantic.py`) and the building words and messages of `agent_core/locale/` into
+  `domains/aec/`. This is the risky part: it touches how every question is read. The plan asked for an
+  independent review of it; the owner waived the independent model review on 2026-12-10, so the check would
+  be the byte-identical reply dump and the tests.
+- [ ] Milestone 3: steps 8 to 10. **Deferred with milestone 2.** What they would do: move the tool contract
+  (the seven tool names and the snapshot query engine) into the domain, prove the swap with a toy domain in
+  the tests, extend the purity test to every core file, and finish the docs.
 
 What milestone 1 leaves for the next ones: five core files are still written for buildings, and
 `tests/test_core_purity.py` names them (`STILL_BUILDING`): `router/rules.py`, `router/route.py`,
