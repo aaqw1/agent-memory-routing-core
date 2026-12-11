@@ -78,6 +78,18 @@ How to read the table:
   headcount of HRUs", where the guard rejects a correct rewrite because it adds no condition and so cannot be
   told from one that merely dropped a word. That is the price of the guard.
 
+## What the table shows, and what it does not
+
+**What it shows:** any planner helps a lot (0 of 17 becomes 11 to 14 of 17). No planner is safe on its own:
+each one answered at least one question that must be refused. The `Read as` line is the defence, and it needs
+a person to read it.
+
+**What it does not show:** which planner is best. The question sets are small and were written by the author
+of the rules. The differences (1 to 3 questions) are too small, and the Claude runs too few, to rank them.
+Jev is the suggested default: it is pick-only by design (unlike a model that writes a free rewrite, it cannot
+invent a condition), and here it was the most conservative (no wrong answer and no trap answered in any run)
+and the fastest. That is not proof that it is more accurate.
+
 ## How Jev is used here
 
 Jev (TypeSafe) is a model that answers typed questions: given a state and a closed list of choices, it returns

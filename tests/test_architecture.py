@@ -179,7 +179,7 @@ class PlannerTest(unittest.TestCase):
             self.assertTrue(any("drops part of the question" in s["title"] for s in r["trace"]), question)
 
     def test_a_written_rewrite_may_carry_the_level_or_the_number_of_the_question(self):
-        # What a planner that only picks a known question cannot do (README, "Connect your own LLM").
+        # What a planner that only picks a known question cannot do (docs/EXTENDING.md, "Connect your own LLM").
         for question, rewrite, shown in (("which machines are offline on L3", "assets on L3 not operating", 3),
                                          ("gear with a score lower than 60", "assets with health under 60", 12)):
             class Writes:

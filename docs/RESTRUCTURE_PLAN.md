@@ -1,10 +1,11 @@
 # Restructure plan: swappable domain, system and planner folders
 
-Status: milestone 1 is done on the branch `restructure/swappable-folders` (pull request 1). Milestones 2 and 3
-are deferred by the owner (2026-12-10): the aim is to keep the potential to swap a domain, not to swap one
-now. The three folders exist and are found by name, the rule for adding to each is in the README, and the
-files that are still written for buildings are named below and in a test. Pick milestones 2 and 3 up when a
-second real domain needs them. Merge by pull request, so the public `master` and the live demo never carry a
+Status: milestone 1 is done (pull request 1, branch `restructure/swappable-folders`). Milestones 2 and 3 are
+not planned: the owner decided on 2026-12-10 that the aim is to keep the potential to swap a domain, not to
+swap one, and that the code runs as it is. The three folders exist and are found by name, the rule for adding
+to each is in `docs/EXTENDING.md`, and the files that are still written for buildings are named below and in a
+test. `domains/aec/` stays: it holds the building handlers today, and it is where the rest would go. Pick
+milestones 2 and 3 up only if a second real domain needs them. Merge by pull request, so the public `master` and the live demo never carry a
 half-done split.
 
 The plan was built from three code-coupling maps, one design pass and one adversarial critique (verdict:
@@ -46,8 +47,8 @@ Tick a line when it lands, with the commit.
   - [x] Step 5 (`e6ad83e`): `domains/aec/handlers.py`, the domain hooks, `tests/test_core_purity.py`.
 - [x] After milestone 1, on the same branch (`9c186f8`): `systems/mcp_server/` connects any MCP server that
   offers the pack's tools, with no adapter; `python -m agent_core.mcp.serve` serves a pack's snapshot over
-  stdio; the README has the folder map and says how to connect an LLM, a system and another domain (this is
-  the part of step 10 that does not depend on steps 6 to 9). The leak scan accepts the merge commit GitHub
+  stdio; the README has the folder map, and `docs/EXTENDING.md` says how to connect an LLM, a system and
+  another domain (this is the part of step 10 that does not depend on steps 6 to 9). The leak scan accepts the merge commit GitHub
   tests a pull request on (`16b9913`).
 - [ ] Milestone 2: steps 6 and 7. **Deferred by the owner (2026-12-10)** until a second real domain needs
   them. What they would do: move the rules that read a question (`router/rules.py`, `router/route.py`), the

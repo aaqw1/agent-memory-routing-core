@@ -687,8 +687,11 @@ connect an LLM, how to connect a system such as Tandem or Revit, and what carrie
   (`skill.md`), so the connector names no building tool.
 - `python -m agent_core.mcp.serve [pack]`: a pack's snapshot as an MCP server over stdio. A live connection
   can now be tried, and tested, without an account.
-- README: a folder map; "Connect your own LLM"; "Connect a system"; "Another site, another language, another
-  domain". `docs/METHOD.md`: the porting checklist names the folders.
+- `docs/EXTENDING.md` (new): "Connect your own LLM", "Connect a system", "Another site, another language,
+  another domain", with the steps and the code. `docs/METHOD.md`: the porting checklist names the folders.
+- README: shorter than before this work (about 1,300 words, from about 1,700). It gained a folder map that
+  says what the core is, and a table "Make it yours" that points to `docs/EXTENDING.md`. The planner results
+  became one paragraph; the table and what it can and cannot show are in `docs/BENCHMARK.md`.
 - `scripts/bench_planner.py` no longer needs a planner to keep a `calls` list.
 - `docs/RESTRUCTURE_PLAN.md`: milestones 2 and 3 marked deferred, with what each would do.
 
@@ -708,11 +711,15 @@ connect an LLM, how to connect a system such as Tandem or Revit, and what carrie
 - The plain connector checks the server against the playbooks before the first question, so a server with
   other tool names fails at once and says which names are missing, instead of failing in the middle of a
   conversation.
-- No live Revit adapter was written. The README says what it would be (a `connect` in `systems/revit/`
+- No live Revit adapter was written. `docs/EXTENDING.md` says what it would be (a `connect` in `systems/revit/`
   around a Revit MCP server, like the Tandem one) and why it is not there: there is no such server here to
   test against, and an adapter for tools nobody has seen would be invented.
-- The README grew from about 1,700 to about 2,700 words. The first screen (the demo link, what this is, what
-  to try) is unchanged; the growth is in the how-to sections further down, which the owner asked for.
+- The how-to text was first written into the README, which grew to about 2,700 words. The owner asked for a
+  README that is simple and not long, so the steps moved to `docs/EXTENDING.md` and the README kept a table
+  of five lines. A stranger reads the README; someone who wants to plug something in follows one link.
+- The domain folder stays although milestone 2 is not done. It is half full, not empty: the building
+  handlers are in it and are loaded through it. Taking it out would move them back into the core and gain
+  nothing.
 
 ### Problems hit on the way
 
@@ -728,9 +735,9 @@ connect an LLM, how to connect a system such as Tandem or Revit, and what carrie
 - The live connection from the terminal: `--live mcp_server` against `python -m agent_core.mcp.serve
   packs/snowdon` answered a question and a follow-up, and the trace showed the two `tools/call` messages.
   With nothing in the environment, and with a command that exits at once, it printed a one-line error.
-- The README's planner instructions, with a throwaway file in `llm_planners/` (removed again): the chat and
-  the benchmark both found it by name and ran it.
-- The README's statement about written rewrites, by running it: a level and a number are carried, a rewrite
+- The planner instructions of `docs/EXTENDING.md`, with a throwaway file in `llm_planners/` (removed again):
+  the chat and the benchmark both found it by name and ran it.
+- Its statement about written rewrites, by running it: a level and a number are carried, a rewrite
   that drops the level is refused. Now a test.
 
 ### QA
@@ -741,8 +748,8 @@ connect an LLM, how to connect a system such as Tandem or Revit, and what carrie
 
 - Still nothing against a live system or a real model: no tandem-mcp server, no Revit server, no model key.
   The plain connector was tested against this repository's own snapshot server and a three-tool stand-in.
-- The PowerShell line in the README (setting the variable with `$env:`) was not run; the same command was
+- The PowerShell line in `docs/EXTENDING.md` (setting the variable with `$env:`) was not run; the same command was
   run from a POSIX shell on Windows.
-- "A field with the same shape is the closest fit" in the README is a judgement, not a test. No second pack
+- "A field with the same shape is the closest fit" in `docs/EXTENDING.md` is a judgement, not a test. No second pack
   for another kind of site exists.
 - Open design question, the owner's direction: a planner that names the handler and its arguments as data.

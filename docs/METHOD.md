@@ -219,7 +219,7 @@ trace is wrong, not the reader.
 5. Add a locale file if your users do not write English or Chinese. Reply language is chosen by script, so two
    languages that share a script need a detector of your own.
 6. Turn the planner on last, when the golden set tells you what the rules cannot reach
-   (`agent_core/llm_planners/`; the README section "Connect your own LLM" says how to add and test one).
+   (`agent_core/llm_planners/`; [EXTENDING.md](EXTENDING.md) says how to add and test one).
 
 ## What this does not solve
 
