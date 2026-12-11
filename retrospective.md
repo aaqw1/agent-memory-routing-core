@@ -554,3 +554,112 @@ recorded only here. Fixing it (score by asset ids, fix the label, equal runs, a 
 - No adapter that combines several live systems; no Maximo adapter.
 - The restructure plan had one adversarial review and one fact-check by agents (eight corrections folded
   in), not an independent model review.
+
+## 2026-12-10, eighth pass: milestone 1 of the split (planners, systems, the first half of the domain)
+
+The aim of this pass: start the restructure plan on a branch and bring it to the end of milestone 1 (steps 0
+to 5) without changing a single reply. The owner settled three things first: the third system named was Revit,
+the planner folder is called `llm_planners/`, and the independent model review the process asks for is waived
+for this work.
+
+### What changed
+
+- Step 0 (`fba86a3`): `scripts/dump_replies.py` writes down every reply: every turn of the golden set, every
+  paraphrase, the memory a planner is given, 1,216 question and rewrite pairs through the rewrite guard, a
+  fixed list of Eval approvals and refusals, and the rules-only bench rows. Clock values are replaced, nothing
+  is sorted. Two runs are byte-identical. The output stays outside the repository.
+- Step 1 (`03164a5`): the demo reads `demo/files.json` instead of a list written by hand.
+  `scripts/build_demo_manifest.py` starts the agent in a clean process and lists what it imported and opened.
+- Step 2 (`be8bc8a`): `agent_core/llm_planners/` holds the `Planner` interface, the loader and the two planners.
+  `injected_memory` moved to `memory/injected.py`. `scripts/bench_planner.py` takes `--planner NAME`
+  (`--model`, `--transport`) in place of `--jev` and `--claude`; `python -m agent_core` takes `--planner`.
+- Step 3 (`25ca8aa`): `agent_core/systems/tandem/` (adapter, `connect`, exporter) and `systems/revit/`
+  (exporter). `tools/` is gone. `python -m agent_core` takes `--live NAME`.
+- Step 4 (`a0cc13a`): `agent_core/domains/` with the `Domain` base class; `pack.json` names its domain; the turn
+  class is built from the domain's handlers.
+- Step 5 (`e6ad83e`): the building handlers, the reading of an answer to an open question, the viewer action,
+  the building session keys, the planner context and the Eval hooks are in `domains/aec/`.
+  `tests/test_core_purity.py` checks the boundary.
+- Old import paths still work: `agent_core.jev`, `agent_core.claude`, `agent_core.llm`, `agent_core.mcp.tandem`,
+  `agent_core.mcp.TandemMcpTools`, `agent_core.router.Handlers`.
+
+### Decisions and why
+
+- A planner, system or domain is found by the name of its file or folder (`registry.py`), not looked up in a
+  list. Adding one then edits nothing that exists, which is the point of the folders. The name must be a plain
+  identifier, so `pack.json` can only name a domain inside `agent_core/domains/`.
+- The root of each folder (`domains/__init__.py` and the two others) holds the interface and the loader and
+  counts as core; what is below it does not. The core may import a root, never a module below one. With that
+  rule the `Planner` interface can live in `llm_planners/`, which the owner wanted, and the core still runs
+  with every planner deleted. A test deletes them and runs it.
+- What a planner is given is memory, not a planner, so `injected_memory` went to `memory/`, and the domain
+  supplies its part (`planner_context`).
+- "Domain" is logic, not memory. The owner asked whether the domain folder is the memory layer. It is not: the
+  four memory parts are generic code in `memory/`, their content is the site's pack, and the domain folder is
+  mostly code (handlers now, reading rules later). The docs call it "domain logic".
+- The planner slot does not make the domain logic optional. A planner only rewrites a question into one the
+  rules can read; the handlers still answer, through tools, and the guard still refuses. With a planner the
+  reading half matters less (the rules answer 0 of 17 new phrasings, a planner 11 to 14); the answering half
+  matters as much as before.
+- `known_gap` is a core handler: it reads one thing from the vocabulary and needs no tool, so every domain
+  can use it.
+- Paths and flags that a step broke were corrected in the docs in that step, so the branch can be merged at
+  the end of any milestone. The README rewrite with the folder map stays in step 10.
+- The demo file list is generated from what the agent imports and opens, not from a list of folders: a
+  planner or an exporter that the page never reaches is not downloaded. The Tandem adapter left the list in
+  step 3 for that reason.
+
+### Problems hit on the way
+
+- Git refused the repository ("dubious ownership": the drive does not record file owners). The work used a
+  per-command setting (`GIT_CONFIG_COUNT`, `safe.directory`) and changed no global configuration.
+- `shlex.split(command, posix=False)`, which the stdio test already used on Windows, keeps the quotes around a
+  quoted path, so a command with a space in its path could not be started. `systems.tandem.split_command`
+  takes them off; a test starts a stand-in server from a folder with a space in its name.
+- The file list changed in every step that added or moved a file. `tests/test_demo_files.py` failed each time
+  until the script was run again, which is what it is for.
+- The local preview configuration (outside this repository) started `python -m http.server` in the repository
+  root, which this file warns against above. It now starts `scripts/serve_demo.py`.
+
+### Verified
+
+- After every step: all unit tests (71 at the start, 91 at the end, 1 skipped), the golden set (157 cases, 0
+  failing), the leak scan (0 hits, also run by the pre-commit hook at each commit), and the reply dump compared
+  with the baseline taken at `ee0a1fa`: no file differs, in any step.
+- The unit tests also pass on Python 3.11 (the oldest version on this machine; CI runs 3.10).
+- `scripts/build_demo_manifest.py` produced exactly the 30 files that were hard-coded in `demo/app.js` before
+  the list was replaced.
+- The demo in a browser (Chromium, `scripts/serve_demo.py`) after steps 1, 3 and 5. At the end: 34 files
+  loaded, an English question (8 assets), a follow-up with "them" (1 of 8), a clarifying question and its
+  answer (5 assets), a refusal that names "heaviest", a Chinese example (8 assets), the 3D view highlighting
+  each answer, 1 question waiting in Eval, no console errors.
+- Each check of `tests/test_core_purity.py` was seen to fail on a planted violation (an import of a concrete
+  domain, a lazy import of a system, an import of an old path, a building name in `agent.py`).
+- `python -m agent_core` with `--trace`, with an unknown planner, a planner name with a path in it, a missing
+  key, `--live revit` and `--live tandem` with nothing in the environment: each printed the expected answer or
+  error.
+
+### QA
+
+- The owner waived the independent model review for this work on 2026-12-10. No other reviewer read the code
+  of this pass either. What stands in for a review is mechanical: the byte-identical reply dump, the tests,
+  and the browser check.
+
+### Not verified / open
+
+- Nothing was run against a live system or a real model: the stdio test against tandem-mcp is still skipped
+  (no server configured), the Tandem exporter was not run after its move (it needs `tandem_mcp`), the Revit
+  exporter only printed its help (there is no export file here), and no planner called its model.
+- The domain is not swappable yet. Five core files are still written for buildings (`router/rules.py`,
+  `router/route.py`, `memory/semantic.py`, `pack.py`, `mcp/snapshot.py`), and so are the words in
+  `agent_core/locale/`. A second domain can change how questions are answered, not how they are read.
+- The `Domain` interface was drawn from the one domain that exists. Treat it as provisional until a second
+  real domain has used it; the toy domain of step 9 proves the mechanism, not the fit.
+- `agent_core.new_session()` now returns only the keys every domain has (`turn`, `last_intent`, `pending`).
+  A caller that built a session with it and read `last_assets` from the result before the first turn gets a
+  `KeyError` where it got `None`. Nothing in this repository does that.
+- `eval/golden.py` still reads a reply in building terms (how many assets the viewer shows). The word list of
+  the purity test does not catch that; step 9 should.
+- Milestone 2 (steps 6 and 7) is the risky part: it cuts `rules.py`, `route.py`, `semantic.py` and the locale
+  files. A second reader for that milestone is still worth having, whoever it is.
+- The wheel was not built, and the demo was checked in one browser only.

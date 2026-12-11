@@ -10,10 +10,16 @@ sound with fixes; the fixes are folded in below). The owner waived the independe
 ## Start here
 
 - Read this file, then the README section "Use it for your own systems or domain".
-- Record the baseline before changing anything:
-  - `python -m unittest discover -s tests`: 71 tests, 1 skipped.
+- The baseline, recorded before anything changed (`ee0a1fa`):
+  - `python -m unittest discover -s tests`: 71 tests, 1 skipped (91 after milestone 1).
   - `python -m agent_core.eval packs/snowdon`: 157 cases, 0 failing turns.
   - `python scripts/check_leaks.py`: 0 hits.
+- Before a step, write the reply dump of the commit you start from, outside the repository; after the step,
+  write it again and compare. Every step so far ended with "no file differs":
+  `python scripts/dump_replies.py packs/snowdon <folder>` and
+  `python scripts/dump_replies.py --compare <before> <after>`.
+- After a step that adds, moves or stops importing a file: `python scripts/build_demo_manifest.py`
+  (`tests/test_demo_files.py` fails until it is run).
 - Code and docs must stay ASCII (`tests/test_guards.py`); non-ASCII is allowed only in data files such as
   `agent_core/locale/*.json`.
 - Settled with the owner on 2026-12-10: the systems named are Tandem, Revit and Maximo.
@@ -27,10 +33,22 @@ Tick a line when it lands, with the commit.
 
 - [x] Before the split: simpler README, live demo, CI (`6de8508`, `b1657f1`, both workflows green, live demo
   checked in a browser on 2026-12-10).
-- [ ] Step 0: baseline and reply dump.
-- [ ] Milestone 1: steps 1 to 5.
-- [ ] Milestone 2: steps 6 and 7, with their own independent review.
+- [x] Step 0: baseline and reply dump (`fba86a3`): `scripts/dump_replies.py`.
+- [x] Milestone 1: steps 1 to 5. Each step: all tests pass, golden set 157/0, reply dump byte-identical to the
+  baseline; the demo was opened in a browser after steps 1, 3 and 5.
+  - [x] Step 1 (`03164a5`): `demo/files.json`, `scripts/build_demo_manifest.py`, `tests/test_demo_files.py`.
+  - [x] Step 2 (`be8bc8a`): `llm_planners/`, `registry.py`, `memory/injected.py`, `--planner`.
+  - [x] Step 3 (`25ca8aa`): `systems/tandem/`, `systems/revit/`, `--live`; `tools/` is gone.
+  - [x] Step 4 (`a0cc13a`): `domains/`, `"domain": "aec"` in `pack.json`, the turn class built from the domain.
+  - [x] Step 5 (`e6ad83e`): `domains/aec/handlers.py`, the domain hooks, `tests/test_core_purity.py`.
+- [ ] Milestone 2: steps 6 and 7. The plan asked for an independent review of this milestone; the owner waived
+  the independent model review on 2026-12-10, so the check is the byte-identical reply dump and the tests.
 - [ ] Milestone 3: steps 8 to 10.
+
+What milestone 1 leaves for the next ones: five core files are still written for buildings, and
+`tests/test_core_purity.py` names them (`STILL_BUILDING`): `router/rules.py`, `router/route.py`,
+`memory/semantic.py`, `pack.py` (step 6) and `mcp/snapshot.py` (step 8). Take a file off that list in the step
+that cleans it. The building words and messages are still in `agent_core/locale/` (step 7).
 
 ## Goal
 
@@ -93,25 +111,33 @@ and a test proves the core imports no concrete domain, system or planner (see De
 
 ```python
 class Domain:                      # agent_core/domains/__init__.py
+    # built in milestone 1
     name: str
-    locale: Path | None            # overlay merged over core locale (lists concatenated, core first)
-    handlers: type                 # mixin with do_<intent>(p); default CoreHandlers
-    parse_steps: tuple             # core step names and domain callables, in order
-    uses: dict[str, set[str]]      # intent -> slots it consumes
-    referent: str | None           # session key for "it/them"; None = pronouns refused (documented)
-    def new_parsed(self, norm): ...
-    def pick(self, p, session): ...              # -> (intent, reason)
+    handlers: type                 # mixin with do_<intent>(p); default CoreHandlers. It also carries
+                                   # answer_to(pending, norm), trace_references(p, intent) and
+                                   # viewer_action(**shown); the core defaults do nothing
+    referent: str | None           # session key for "it/them"; None = no pronouns (finish() uses it;
+                                   # rules.decide still names last_assets until step 6)
+    clarifies: frozenset           # intents that only ask back; Eval teaches no route to one
+    alias_sections: tuple          # vocabulary sections Eval may add an alias to
     def new_session(self): ...                   # AEC keeps last_assets / last_room / last_level
+    def apply_answer(self, parsed, answer): ...  # the answer to an open question, into the reading
     def planner_context(self, pack, session): ...# core always emits "vocabulary" (default {})
-    def snapshot_tools(self, facility): ...      # default tools for offline and demo use
-    # clarification (answer_to / apply_answer) is domain-only; the core default returns None
+    def taught_terms(self, pack): ...            # section -> terms a word may be taught for
+    def alias_list(self, pack, section, term): ...
+    # still to come
+    locale: Path | None            # step 7: overlay merged over core locale (lists concatenated, core first)
+    parse_steps: tuple             # step 6: core step names and domain callables, in order
+    uses: dict[str, set[str]]      # step 6: intent -> slots it consumes
+    def new_parsed(self, norm): ...              # step 6
+    def pick(self, p, session): ...              # step 6: -> (intent, reason)
+    def snapshot_tools(self, facility): ...      # step 8: default tools for offline and demo use
 
 class Planner(Protocol):           # agent_core/llm_planners/__init__.py; otherwise unchanged
     def plan(self, question: str, memory: dict) -> str | None: ...
 
-# systems/<name>/: connect(pack, env) -> tools object with call(name, args)
-#   exporters stay command-line entry points (today `python tools/build_pack.py` and
-#   `python tools/export_from_tandem.py`; after the move `python -m agent_core.systems.<name>.export`)
+# systems/<name>/: connect(pack, env) -> tools object with call(name, args)      (built: systems.connect)
+#   exporters are command-line entry points: `python -m agent_core.systems.<name>.export`
 # mcp/composite.py (CompositeTools): only when a second live system exists
 ```
 
