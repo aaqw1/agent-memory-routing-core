@@ -4,7 +4,7 @@ The worked example is a facility agent on Tandem MCP; the building lives in a
 pack (``packs/``), the languages in ``locale/``, and neither is in this code.
 """
 from .agent import Agent
-from .llm import Planner
+from .llm_planners import Planner
 from .memory import new_session
 from .pack import Pack
 

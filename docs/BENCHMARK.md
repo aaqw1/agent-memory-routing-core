@@ -8,8 +8,8 @@ Everything here can be rerun:
 
 ```
 python scripts/bench_planner.py packs/snowdon                    # rules only
-python scripts/bench_planner.py packs/snowdon --jev --runs 5     # rules + Jev; needs TYPESAFE_API_KEY
-python scripts/bench_planner.py packs/snowdon --claude claude-sonnet-5-5 --claude-transport cli
+python scripts/bench_planner.py packs/snowdon --planner jev --runs 5     # rules + Jev; needs TYPESAFE_API_KEY
+python scripts/bench_planner.py packs/snowdon --planner claude --model claude-sonnet-5-5 --transport cli
 ```
 
 ## The two sets
@@ -78,18 +78,30 @@ How to read the table:
   headcount of HRUs", where the guard rejects a correct rewrite because it adds no condition and so cannot be
   told from one that merely dropped a word. That is the price of the guard.
 
+## What the table shows, and what it does not
+
+**What it shows:** any planner helps a lot (0 of 17 becomes 11 to 14 of 17). No planner is safe on its own:
+each one answered at least one question that must be refused. The `Read as` line is the defence, and it needs
+a person to read it.
+
+**What it does not show:** which planner is best. The question sets are small and were written by the author
+of the rules. The differences (1 to 3 questions) are too small, and the Claude runs too few, to rank them.
+Jev is the suggested default: it is pick-only by design (unlike a model that writes a free rewrite, it cannot
+invent a condition), and here it was the most conservative (no wrong answer and no trap answered in any run)
+and the fastest. That is not proof that it is more accurate.
+
 ## How Jev is used here
 
 Jev (TypeSafe) is a model that answers typed questions: given a state and a closed list of choices, it returns
-one of them. It does not write text. `agent_core/jev.py` asks it one thing: which of the questions the agent
+one of them. It does not write text. `agent_core/llm_planners/jev.py` asks it one thing: which of the questions the agent
 already knows means the same as this one, or none. It cannot invent a condition, because it can only pick from
 the list, and what it picks still passes every check a rewrite passes (`route.rewrite_fault`).
 
 The limit is the same property: a choice is a whole question, so Jev cannot carry a new level, room or number
 into it. "which machines are offline on L3" stays refused, which is correct here and is also a ceiling.
 
-`agent_core/claude.py` gives a Claude model the same task, which is what makes the rows above comparable. Any
-model fits the slot: implement `plan(question, memory)` and return one question or `None` (`agent_core/llm.py`).
+`agent_core/llm_planners/claude.py` gives a Claude model the same task, which is what makes the rows above comparable. Any
+model fits the slot: implement `plan(question, memory)` and return one question or `None` (`agent_core/llm_planners/`).
 A model that writes a free rewrite can carry levels and numbers, and needs the guard more; that use was not
 measured.
 
@@ -106,7 +118,7 @@ Here the rules route, and the model is asked only when they cannot.
 ## Not measured
 
 - Gemini. A comparison was planned; the key available for this work had expired.
-- The Claude models through the API (`transport="sdk"` in `agent_core/claude.py`). That path is written against
+- The Claude models through the API (`transport="sdk"` in `agent_core/llm_planners/claude.py`). That path is written against
   the official SDK and was not run here, for lack of a key.
 - More than one run of the Claude models.
 - Cost per call, and behaviour under load or rate limits.

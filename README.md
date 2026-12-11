@@ -50,55 +50,32 @@ Eval: a person says what it means -> replayed against the golden set -> learned
 
 The design rules (memory, router, eval), each with its limits, are in [docs/METHOD.md](docs/METHOD.md).
 
-## Adding a planner model: test results
+## Where things are
 
-Without a planner, any phrasing outside the word lists is refused. A planner can widen that. It gets the refused
-question and picks one question the agent already knows that means the same, or "none". The rules then check
-that pick again, and the answer shows `Read as: "..."` so you can see how the question was read.
-
-Three planners were tested on three groups of questions:
-
-- **17 new phrasings** the rules cannot read, each meaning a known question. Good result: answered right.
-- **12 traps** that look like a known question but ask for something else. Good result: refused.
-- **53 must-refuse questions** from the golden set. Good result: refused.
-
-In "answered right", higher is better. In the next three columns, lower is better.
-
-| Planner | Runs | New phrasings answered right (of 17) | New phrasings answered wrong | Traps answered (of 12) | Must-refuse answered (of 53) | Median time per call |
-|---|---|---|---|---|---|---|
-| None (the demo) | 1 | 0 | 0 | 0 | 0 | none |
-| Jev (TypeSafe) | 5 | 12 in every run | 0 | 0 | 0 in four runs, 1 in one run | 0.14 s |
-| Claude Sonnet 5.5 | 1 | 11 | 1 | 1 (note 1) | 1 | 0.70 s (note 2) |
-| Claude Opus 5.5 | 1 | 14 | 0 | 1 (note 1) | 2 (note 3) | 1.13 s (note 2) |
-
-1. Both Claude models read the trap "which machines are not humming" as "assets not operating". A person
-   would likely accept that, so this trap is probably labelled wrongly.
-2. The Claude models were run through the `claude` command, not the API. Their time is the model time that
-   command reports; Jev's time is the full HTTP call. Compare the times only roughly.
-3. One of the two is a correct answer: "which units are on the highest floor" was read as level L5. The golden
-   set expects a refusal only because the rules cannot read "highest floor".
-
-**What it shows:** any planner helps a lot (0 of 17 becomes 11 to 14 of 17). No planner is safe on its own:
-each one answered at least one question that must be refused. The `Read as` line is the defence, and it needs
-a person to read it.
-
-**What it does not show:** which planner is best. The question sets are small and were written by the author
-of the rules. The differences (1 to 3 questions) are too small, and the Claude runs too few, to rank them.
-Jev is the suggested default: it is pick-only by design (unlike a model that writes a free rewrite, it cannot
-invent a condition), and here it was the most conservative (no wrong answer and no trap answered in any run)
-and the fastest. That is not proof that it is more accurate. Full details and raw data:
-[docs/BENCHMARK.md](docs/BENCHMARK.md).
-
-Any model fits the slot: implement `plan(question, memory)` and return one question or `None`
-(`agent_core/llm.py`). Keys are read from the environment (`TYPESAFE_API_KEY`, or the Anthropic SDK's own
-credentials), never from a file in this repository.
-
-```python
-from agent_core import Agent, Pack
-from agent_core.jev import JevPlanner          # reads TYPESAFE_API_KEY; the key never goes in the repo
-
-agent = Agent(Pack.load("packs/snowdon"), planner=JevPlanner())
 ```
+agent_core/
+  memory/  router/  eval/  mcp/  locale/   the core: the same for every site and every domain
+  llm_planners/    which model helps when the rules refuse (jev.py, claude.py)
+  systems/         which system the facts come from (mcp_server/, tandem/, revit/)
+  domains/         which field of work (aec/: buildings)
+packs/snowdon/     one site: its playbooks, word list, learned phrasings, tests and data
+demo/              the browser demo
+```
+
+`llm_planners/`, `systems/` and `domains/` are made to be swapped. Each finds what is in it by name, so adding
+a planner, a system or a domain is adding a file or a folder. A pack is one site. Memory is two things: how
+things are remembered is core code (`memory/`); what is remembered is data in the pack.
+
+## Does a model help?
+
+Yes, and it still needs the rules. Without a planner, a phrasing outside the word lists is refused. With one,
+the refused question goes to a model. The model may offer one question the rules can read; it never answers
+and never calls a tool. The rules check its offer, and the answer shows `Read as: "..."`.
+
+In a small test the rules alone answered 0 of 17 new phrasings; with Jev, Claude Sonnet 5.5 or Claude Opus 5.5
+in the slot, 11 to 14. Each planner also answered at least one question it should have refused, so the
+`Read as` line still needs a person to read it. The test is too small to say which planner is best. The table,
+the raw data and the caveats are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ## Run it on your computer
 
@@ -131,36 +108,23 @@ r = agent.turn("which unit is the heaviest")
 print(r["reply"]["not_understood"])          # ['heaviest'], and the question now waits in agent.candidates
 ```
 
-## Use it for your own systems or domain
+## Make it yours
 
-- **Tools**: connect [tandem-mcp](https://github.com/wallabyway/tandem-mcp) over stdio, or any MCP server with an
-  adapter in `agent_core/mcp/`. Credentials stay in the tool server's own environment; this package never
-  reads them.
-- **Pack**: make your own folder like `packs/snowdon/`, kept in your own repository.
-  `tools/export_from_tandem.py` builds `facility.json` from a live Tandem facility. That is your real building
-  data; keep such a pack private.
-- **Viewer**: any viewer with an adapter that has `apply(action)` and `reset()` (the demo uses
-  `demo/viewer.js`, three.js).
-- **Language**: one more JSON file in `agent_core/locale/`.
-- **Several systems**: the agent takes one tools object with `call(name, args)`. To reach several systems at
-  once (the production version reaches BIM, GIS, an asset management system and a digital twin), pass an
-  object that sends each tool name to the right MCP server. Such an adapter is not included here.
-- **Another domain**: memory, learned routes, Eval, the trace and the planner slot are the reusable skeleton.
-  The handlers (`agent_core/router/handlers.py`) and the parts of the rules that read levels, rooms and
-  equipment are the building example; another domain keeps the skeleton and writes its own handlers, rules
-  and pack.
+| You want | What to do |
+|---|---|
+| Your own LLM | A file in `agent_core/llm_planners/` with a class that has `plan(question, memory)` and the line `PLANNER = YourClass`. Then `python -m agent_core --planner <name>` |
+| A live system | An MCP server that already offers the tools your playbooks name needs no code: `--live mcp_server`. A server with its own names or shapes needs an adapter; `agent_core/systems/tandem/` is the example |
+| Another site | A new pack: a folder like `packs/snowdon/`. No code |
+| Another language | One more JSON file in `agent_core/locale/` |
+| Another domain | A folder in `agent_core/domains/` and a pack that names it. Not a drop-in yet: the rules that read a question are still written for buildings |
 
-```python
-from agent_core import Agent, Pack
-from agent_core.mcp import McpClient, TandemMcpTools
-from agent_core.mcp.stdio import StdioTransport
+Try a live connection without an account. This serves the demo pack as a real MCP server and connects to it:
 
-client = McpClient(StdioTransport(["uv", "run", "--directory", "path/to/tandem-mcp", "python", "run_server.py"]))
-agent = Agent(Pack.load("packs/yours"), tools=TandemMcpTools(client, "<facility urn>"))
+```
+MCP_SERVER_COMMAND="python -m agent_core.mcp.serve packs/snowdon" python -m agent_core --live mcp_server --trace
 ```
 
-`tests/test_architecture.py` also checks that the agent gives identical answers through a real tandem-mcp server
-over stdio; set `TANDEM_MCP_COMMAND` and `TANDEM_FACILITY_ID` to run it.
+Steps, code and what to test: [docs/EXTENDING.md](docs/EXTENDING.md).
 
 ## Limits
 
@@ -176,8 +140,9 @@ Full list: [docs/METHOD.md](docs/METHOD.md#known-limits-of-this-implementation).
 ## Data, license, background
 
 - The building comes from one offline Revit 2024 export of Autodesk's public Snowdon Towers sample models. Every
-  asset property (status, remaining life, manufacturer, and so on) is invented by `tools/build_pack.py` and
-  describes no real equipment. The sample models remain Autodesk's. Details:
+  asset property (status, remaining life, manufacturer, and so on) is invented by the Revit exporter
+  (`agent_core/systems/revit/export.py`) and describes no real equipment. The sample models remain Autodesk's.
+  Details:
   [docs/METHOD.md](docs/METHOD.md#the-snowdon-pack).
 - MIT license for the code. See `LICENSE`.
 - Before publishing a fork: [docs/PUBLISHING.md](docs/PUBLISHING.md).

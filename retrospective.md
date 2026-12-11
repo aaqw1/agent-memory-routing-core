@@ -554,3 +554,202 @@ recorded only here. Fixing it (score by asset ids, fix the label, equal runs, a 
 - No adapter that combines several live systems; no Maximo adapter.
 - The restructure plan had one adversarial review and one fact-check by agents (eight corrections folded
   in), not an independent model review.
+
+## 2026-12-10, eighth pass: milestone 1 of the split (planners, systems, the first half of the domain)
+
+The aim of this pass: start the restructure plan on a branch and bring it to the end of milestone 1 (steps 0
+to 5) without changing a single reply. The owner settled three things first: the third system named was Revit,
+the planner folder is called `llm_planners/`, and the independent model review the process asks for is waived
+for this work.
+
+### What changed
+
+- Step 0 (`fba86a3`): `scripts/dump_replies.py` writes down every reply: every turn of the golden set, every
+  paraphrase, the memory a planner is given, 1,216 question and rewrite pairs through the rewrite guard, a
+  fixed list of Eval approvals and refusals, and the rules-only bench rows. Clock values are replaced, nothing
+  is sorted. Two runs are byte-identical. The output stays outside the repository.
+- Step 1 (`03164a5`): the demo reads `demo/files.json` instead of a list written by hand.
+  `scripts/build_demo_manifest.py` starts the agent in a clean process and lists what it imported and opened.
+- Step 2 (`be8bc8a`): `agent_core/llm_planners/` holds the `Planner` interface, the loader and the two planners.
+  `injected_memory` moved to `memory/injected.py`. `scripts/bench_planner.py` takes `--planner NAME`
+  (`--model`, `--transport`) in place of `--jev` and `--claude`; `python -m agent_core` takes `--planner`.
+- Step 3 (`25ca8aa`): `agent_core/systems/tandem/` (adapter, `connect`, exporter) and `systems/revit/`
+  (exporter). `tools/` is gone. `python -m agent_core` takes `--live NAME`.
+- Step 4 (`a0cc13a`): `agent_core/domains/` with the `Domain` base class; `pack.json` names its domain; the turn
+  class is built from the domain's handlers.
+- Step 5 (`e6ad83e`): the building handlers, the reading of an answer to an open question, the viewer action,
+  the building session keys, the planner context and the Eval hooks are in `domains/aec/`.
+  `tests/test_core_purity.py` checks the boundary.
+- Old import paths still work: `agent_core.jev`, `agent_core.claude`, `agent_core.llm`, `agent_core.mcp.tandem`,
+  `agent_core.mcp.TandemMcpTools`, `agent_core.router.Handlers`.
+
+### Decisions and why
+
+- A planner, system or domain is found by the name of its file or folder (`registry.py`), not looked up in a
+  list. Adding one then edits nothing that exists, which is the point of the folders. The name must be a plain
+  identifier, so `pack.json` can only name a domain inside `agent_core/domains/`.
+- The root of each folder (`domains/__init__.py` and the two others) holds the interface and the loader and
+  counts as core; what is below it does not. The core may import a root, never a module below one. With that
+  rule the `Planner` interface can live in `llm_planners/`, which the owner wanted, and the core still runs
+  with every planner deleted. A test deletes them and runs it.
+- What a planner is given is memory, not a planner, so `injected_memory` went to `memory/`, and the domain
+  supplies its part (`planner_context`).
+- "Domain" is logic, not memory. The owner asked whether the domain folder is the memory layer. It is not: the
+  four memory parts are generic code in `memory/`, their content is the site's pack, and the domain folder is
+  mostly code (handlers now, reading rules later). The docs call it "domain logic".
+- The planner slot does not make the domain logic optional. A planner only rewrites a question into one the
+  rules can read; the handlers still answer, through tools, and the guard still refuses. With a planner the
+  reading half matters less (the rules answer 0 of 17 new phrasings, a planner 11 to 14); the answering half
+  matters as much as before.
+- `known_gap` is a core handler: it reads one thing from the vocabulary and needs no tool, so every domain
+  can use it.
+- Paths and flags that a step broke were corrected in the docs in that step, so the branch can be merged at
+  the end of any milestone. The README rewrite with the folder map stays in step 10.
+- The demo file list is generated from what the agent imports and opens, not from a list of folders: a
+  planner or an exporter that the page never reaches is not downloaded. The Tandem adapter left the list in
+  step 3 for that reason.
+
+### Problems hit on the way
+
+- Git refused the repository ("dubious ownership": the drive does not record file owners). The work used a
+  per-command setting (`GIT_CONFIG_COUNT`, `safe.directory`) and changed no global configuration.
+- `shlex.split(command, posix=False)`, which the stdio test already used on Windows, keeps the quotes around a
+  quoted path, so a command with a space in its path could not be started. `systems.tandem.split_command`
+  takes them off; a test starts a stand-in server from a folder with a space in its name.
+- The file list changed in every step that added or moved a file. `tests/test_demo_files.py` failed each time
+  until the script was run again, which is what it is for.
+- The local preview configuration (outside this repository) started `python -m http.server` in the repository
+  root, which this file warns against above. It now starts `scripts/serve_demo.py`.
+- The first pull request of this repository failed its own leak scan, on the same commit that passed as a
+  push. GitHub tests a pull request on a merge commit whose message is "Merge <commit> into <commit>", and
+  forty hex characters match the "hex secret" pattern. `scripts/check_leaks.py` now leaves that one line out
+  when both ids are commits of the repository, and still reports the same shape with anything else in it.
+  Every pull request would have failed until then.
+
+### Verified
+
+- After every step: all unit tests (71 at the start, 92 at the end, 1 skipped), the golden set (157 cases, 0
+  failing), the leak scan (0 hits, also run by the pre-commit hook at each commit), and the reply dump compared
+  with the baseline taken at `ee0a1fa`: no file differs, in any step.
+- The unit tests also pass on Python 3.11 locally, and on 3.10 in CI (the unit tests and the golden set
+  passed there in both runs; only the leak scan step of the pull request run failed, see above).
+- The leak scan fix, with a merge commit made by hand in a throwaway ref: named after two real commits it
+  gives 0 hits; with two made-up ids in the same shape it gives 1 hit.
+- `scripts/build_demo_manifest.py` produced exactly the 30 files that were hard-coded in `demo/app.js` before
+  the list was replaced.
+- The demo in a browser (Chromium, `scripts/serve_demo.py`) after steps 1, 3 and 5. At the end: 34 files
+  loaded, an English question (8 assets), a follow-up with "them" (1 of 8), a clarifying question and its
+  answer (5 assets), a refusal that names "heaviest", a Chinese example (8 assets), the 3D view highlighting
+  each answer, 1 question waiting in Eval, no console errors.
+- Each check of `tests/test_core_purity.py` was seen to fail on a planted violation (an import of a concrete
+  domain, a lazy import of a system, an import of an old path, a building name in `agent.py`).
+- `python -m agent_core` with `--trace`, with an unknown planner, a planner name with a path in it, a missing
+  key, `--live revit` and `--live tandem` with nothing in the environment: each printed the expected answer or
+  error.
+
+### QA
+
+- The owner waived the independent model review for this work on 2026-12-10. No other reviewer read the code
+  of this pass either. What stands in for a review is mechanical: the byte-identical reply dump, the tests,
+  and the browser check.
+
+### Not verified / open
+
+- Nothing was run against a live system or a real model: the stdio test against tandem-mcp is still skipped
+  (no server configured), the Tandem exporter was not run after its move (it needs `tandem_mcp`), the Revit
+  exporter only printed its help (there is no export file here), and no planner called its model.
+- The domain is not swappable yet. Five core files are still written for buildings (`router/rules.py`,
+  `router/route.py`, `memory/semantic.py`, `pack.py`, `mcp/snapshot.py`), and so are the words in
+  `agent_core/locale/`. A second domain can change how questions are answered, not how they are read.
+- The `Domain` interface was drawn from the one domain that exists. Treat it as provisional until a second
+  real domain has used it; the toy domain of step 9 proves the mechanism, not the fit.
+- `agent_core.new_session()` now returns only the keys every domain has (`turn`, `last_intent`, `pending`).
+  A caller that built a session with it and read `last_assets` from the result before the first turn gets a
+  `KeyError` where it got `None`. Nothing in this repository does that.
+- `eval/golden.py` still reads a reply in building terms (how many assets the viewer shows). The word list of
+  the purity test does not catch that; step 9 should.
+- Milestone 2 (steps 6 and 7) is the risky part: it cuts `rules.py`, `route.py`, `semantic.py` and the locale
+  files. A second reader for that milestone is still worth having, whoever it is.
+- The wheel was not built, and the demo was checked in one browser only.
+
+## 2026-12-10, ninth pass: keep the potential, and say how to plug things in
+
+The owner read the result of milestone 1 and changed the aim: a second domain does not have to be swapped in
+now; the structure only has to keep that possible, and the rule for adding to each folder has to be written
+down. Milestones 2 and 3 of the restructure plan are deferred. The README should teach three things: how to
+connect an LLM, how to connect a system such as Tandem or Revit, and what carries over to another industry.
+
+### What changed
+
+- `agent_core/systems/mcp_server/` (`9c186f8`): `connect(pack, env)` starts the server named by
+  `MCP_SERVER_COMMAND`, adds the fixed arguments of `MCP_SERVER_ARGS` to every call, and refuses a server
+  that does not offer every tool the pack's playbooks call. The list of tools comes from the skill memory
+  (`skill.md`), so the connector names no building tool.
+- `python -m agent_core.mcp.serve [pack]`: a pack's snapshot as an MCP server over stdio. A live connection
+  can now be tried, and tested, without an account.
+- `docs/EXTENDING.md` (new): "Connect your own LLM", "Connect a system", "Another site, another language,
+  another domain", with the steps and the code. `docs/METHOD.md`: the porting checklist names the folders.
+- README: shorter than before this work (about 1,300 words, from about 1,700). It gained a folder map that
+  says what the core is, and a table "Make it yours" that points to `docs/EXTENDING.md`. The planner results
+  became one paragraph; the table and what it can and cannot show are in `docs/BENCHMARK.md`.
+- `scripts/bench_planner.py` no longer needs a planner to keep a `calls` list.
+- `docs/RESTRUCTURE_PLAN.md`: milestones 2 and 3 marked deferred, with what each would do.
+
+### Decisions and why
+
+- Deferring milestones 2 and 3 is the cheaper and the safer choice. Their value only appears when a second
+  domain exists, they are 2 to 3 days of work, and they touch how every question is read. What is left
+  undone is written down where the next person will find it: five files in `tests/test_core_purity.py`, the
+  locale words, and the steps in the plan.
+- The owner wants the LLM to read the injected memory, match a handler and so reach the right tool, not to
+  call tools freely; and the version without a model has to stay, because the public demo has no API key.
+  The slot already allows the first: a planner may write a question in the agent's own words instead of
+  picking a known one, and such a rewrite can carry a level or a number ("assets on L3 not operating") past
+  the guard. A test pins that. The two planners in the repository only pick, by choice. A planner that
+  returns a handler name and its arguments as data, rather than a sentence, would be a change to the slot
+  and to routing; it is not started, and would need a run with a real model before it is trusted.
+- The plain connector checks the server against the playbooks before the first question, so a server with
+  other tool names fails at once and says which names are missing, instead of failing in the middle of a
+  conversation.
+- No live Revit adapter was written. `docs/EXTENDING.md` says what it would be (a `connect` in `systems/revit/`
+  around a Revit MCP server, like the Tandem one) and why it is not there: there is no such server here to
+  test against, and an adapter for tools nobody has seen would be invented.
+- The how-to text was first written into the README, which grew to about 2,700 words. The owner asked for a
+  README that is simple and not long, so the steps moved to `docs/EXTENDING.md` and the README kept a table
+  of five lines. A stranger reads the README; someone who wants to plug something in follows one link.
+- The domain folder stays although milestone 2 is not done. It is half full, not empty: the building
+  handlers are in it and are loaded through it. Taking it out would move them back into the core and gain
+  nothing.
+
+### Problems hit on the way
+
+- The README first said the building example calls seven tool names. The snapshot server offers seven; the
+  playbooks call six (`get_asset_detail` is offered and never called). Counted from the pack, then corrected.
+- A first version of the connector test expected an MCP call in every turn. A repeated call is answered from
+  tool-call memory, so one turn had none. The test now counts the calls of the whole conversation.
+
+### Verified
+
+- 95 unit tests (1 skipped), also on Python 3.11; the golden set (157 cases, 0 failing); the leak scan (0
+  hits); the reply dump still byte-identical to the baseline of `ee0a1fa`.
+- The live connection from the terminal: `--live mcp_server` against `python -m agent_core.mcp.serve
+  packs/snowdon` answered a question and a follow-up, and the trace showed the two `tools/call` messages.
+  With nothing in the environment, and with a command that exits at once, it printed a one-line error.
+- The planner instructions of `docs/EXTENDING.md`, with a throwaway file in `llm_planners/` (removed again):
+  the chat and the benchmark both found it by name and ran it.
+- Its statement about written rewrites, by running it: a level and a number are carried, a rewrite
+  that drops the level is refused. Now a test.
+
+### QA
+
+- No reviewer read this pass (the owner waived the independent model review for this work).
+
+### Not verified / open
+
+- Still nothing against a live system or a real model: no tandem-mcp server, no Revit server, no model key.
+  The plain connector was tested against this repository's own snapshot server and a three-tool stand-in.
+- The PowerShell line in `docs/EXTENDING.md` (setting the variable with `$env:`) was not run; the same command was
+  run from a POSIX shell on Windows.
+- "A field with the same shape is the closest fit" in `docs/EXTENDING.md` is a judgement, not a test. No second pack
+  for another kind of site exists.
+- Open design question, the owner's direction: a planner that names the handler and its arguments as data.

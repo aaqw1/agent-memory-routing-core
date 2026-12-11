@@ -21,7 +21,7 @@ describe no real equipment. Only part of the geometry is kept (walls, slabs,
 roofs, glass, columns, the units) so the scene stays small enough for a web
 page. Coordinates become glTF's y-up: (x, y, z) -> (x, z, -y).
 
-    python tools/build_pack.py export.json geometry.bin packs/snowdon --asset-family HeatRecoveryUnit
+    python -m agent_core.systems.revit.export export.json geometry.bin packs/snowdon --asset-family HeatRecoveryUnit
 """
 from __future__ import annotations
 
@@ -181,7 +181,7 @@ class Glb:
 
     def write(self, path: Path) -> None:
         doc = {
-            "asset": {"version": "2.0", "generator": "agent-memory-routing-core tools/build_pack.py"},
+            "asset": {"version": "2.0", "generator": "agent-memory-routing-core agent_core.systems.revit.export"},
             "scene": 0, "scenes": [{"nodes": list(range(len(self.nodes)))}],
             "nodes": self.nodes, "meshes": self.meshes, "accessors": self.accessors,
             "bufferViews": self.views, "buffers": [{"byteLength": len(self.bin)}],

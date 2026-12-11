@@ -178,6 +178,27 @@ class PlannerTest(unittest.TestCase):
             self.assertEqual([], r["tool_calls"], question)
             self.assertTrue(any("drops part of the question" in s["title"] for s in r["trace"]), question)
 
+    def test_a_written_rewrite_may_carry_the_level_or_the_number_of_the_question(self):
+        # What a planner that only picks a known question cannot do (docs/EXTENDING.md, "Connect your own LLM").
+        for question, rewrite, shown in (("which machines are offline on L3", "assets on L3 not operating", 3),
+                                         ("gear with a score lower than 60", "assets with health under 60", 12)):
+            class Writes:
+                def plan(self, q, memory, rewrite=rewrite):
+                    return rewrite
+
+            r = Agent(Pack.load(PACK), planner=Writes()).turn(question)
+            self.assertEqual("asset_filter", r["reply"]["intent"], question)
+            self.assertEqual(rewrite, r["reply"]["read_as"], question)
+            self.assertEqual(shown, len(r["reply"]["viewer_action"]["assets"]), question)
+
+        class DropsTheLevel:
+            def plan(self, q, memory):
+                return "assets not operating"
+
+        r = Agent(Pack.load(PACK), planner=DropsTheLevel()).turn("which machines are offline on L3")
+        self.assertEqual("fallback", r["reply"]["intent"])
+        self.assertEqual([], r["tool_calls"])
+
     def test_a_used_rewrite_is_shown_with_the_answer(self):
         class Helpful:
             def plan(self, question, memory):

@@ -17,13 +17,13 @@ from pathlib import Path
 from typing import Any
 
 from . import eval as review
-from .llm import Planner, injected_memory
+from .llm_planners import Planner
 from .mcp import snapshot_client
-from .memory import ToolCallMemory, new_session
+from .memory import ToolCallMemory, injected_memory
 from .pack import Pack
-from .router import Handlers, Parsed, Reading, option_reply, read
+from .router import Parsed, Reading, read
 from .router.route import rewrite_fault
-from .text import Cover, fold, normalize
+from .text import normalize
 
 
 class SkillRefusal(Exception):
@@ -39,7 +39,7 @@ class Agent:
                  tool_memory: ToolCallMemory | None = None, candidate_log: str | Path | None = None):
         if tools is None:
             if not pack.facility:
-                raise ValueError("pack has no facility.json; pass tools= (an MCP client or TandemMcpTools)")
+                raise ValueError("pack has no facility.json; pass tools= (an MCP client, or systems.connect(name, pack))")
             tools = snapshot_client(pack.facility)
         self.pack = pack
         self.tools = tools
@@ -52,7 +52,8 @@ class Agent:
         self.candidate_log = Path(candidate_log) if candidate_log else None
 
     def turn(self, text: str, session: dict[str, Any] | None = None) -> dict[str, Any]:
-        return _Turn(self, text, copy.deepcopy(session) if session else new_session()).run()
+        domain = self.pack.domain
+        return turn_class(domain.handlers)(self, text, copy.deepcopy(session) if session else domain.new_session()).run()
 
     def add_candidate(self, text: str, turn: int, unknown: list[str], partial: str, reason: str = "") -> None:
         """``reason``: "unknown" (words nothing explains), "unused" (understood, but no handler combines them), or ""."""
@@ -110,7 +111,10 @@ class Agent:
         }, ensure_ascii=False)
 
 
-class _Turn(Handlers):
+class Turn:
+    """One turn. The domain's handlers are mixed in behind it (see ``turn_class``), and supply
+    ``do_<intent>``, ``answer_to``, ``trace_references`` and ``viewer_action``."""
+
     def __init__(self, agent: Agent, text: str, session: dict[str, Any]):
         self.agent = agent
         self.pack = agent.pack
@@ -161,7 +165,7 @@ class _Turn(Handlers):
             self.step("mcp", "tools/call", f"{asked} -> {_rows(res)} rows" + (f", {record['ms']} ms" if asked == name else ""),
                       {"request": json.dumps(req, ensure_ascii=False), "response": _summarize_response(res)})
         if not any((ex["request"].get("params") or {}).get("name") == name for ex in sent):
-            # An adapter answered this tool name from broader reads of its own (see mcp/tandem.py).
+            # An adapter answered this tool name from broader reads of its own (see systems/tandem/adapter.py).
             # Say so: no MCP message with this name went out.
             record["derived"] = True
             self.step("mcp", "adapter", f"{call} -> {record['rows']} rows, derived by the tool adapter",
@@ -194,7 +198,7 @@ class _Turn(Handlers):
         if intent == "fallback":
             intent = self.ask_planner()
         p = self.reading.parsed
-        self.trace_session_refs(p, intent)
+        self.trace_references(p, intent)
 
         self.playbook = self.pack.skill.playbook(intent)
         if self.playbook is None:
@@ -211,50 +215,6 @@ class _Turn(Handlers):
             s["pending"], self.failed = None, True
             reply = {"text": self.say("tool_failed", error=str(exc))}
         return self.finish(intent, p, **reply)
-
-    def answer_to(self, pending: dict[str, Any], norm: str) -> dict[str, Any] | None:
-        """Read this message as the answer to the open question, or return None.
-
-        It is an answer only if it IS one: an option (or, for levels, a level
-        or "all"), with nothing but fillers around it. "not block 37", or a
-        whole new question that happens to mention L4, is not.
-        """
-        options, langs, slot = pending["options"], self.pack.languages, pending.get("slot")
-        chosen: list[str] = []
-        if slot == "asset":
-            named = (pending.get("names") or {}).get(fold(norm).replace(" ", ""))
-            chosen = [named] if named else []
-        else:
-            text = f"level {norm}" if norm.isdigit() else norm       # "4" answers "which level?" with level 4
-            cover = Cover(text)
-            named, groups, other = [], [], False
-            for item in self.pack.semantic.find_levels(text, langs):
-                cover.span(*item["span"])
-                if item["kind"] == "name":
-                    named.append(item["name"])
-                elif item["kind"] == "group":
-                    groups.append(set(item["members"]))
-                else:
-                    other = True
-            chosen = [name for name in dict.fromkeys(named) if name in options]
-            # "L1 block 37": the group only says where block 37 is. A group on its own is the very thing
-            # that was ambiguous, and a level that is not an option is something else being asked.
-            if other or len(chosen) != len(set(named)) or any(not (group & set(chosen)) for group in groups) \
-                    or langs.unknown_words(cover.rest().replace("-", " ")):
-                chosen = []
-        if not chosen:
-            reply = option_reply(norm, options, langs.phrases("all_replies"))
-            if reply == "*" and slot != "asset":
-                chosen = list(options)
-            elif reply and reply != "*":
-                chosen = [reply]
-        if not chosen:
-            return None
-        self.step("memory", "session", "answers the open question",
-                  {"asked": pending["question"], "chose": chosen if len(chosen) <= 4 else f"{len(chosen)} options"})
-        if slot == "asset":
-            return {"ids": [(self.fields["id"], chosen[0])]}
-        return {"levels": list(dict.fromkeys(list(pending.get("keep") or []) + chosen))}
 
     def read(self, norm: str, forced: dict[str, Any] | None, after: str = "") -> Reading:
         reading = read(self.pack, norm, self.session, forced)
@@ -312,25 +272,20 @@ class _Turn(Handlers):
         self.reading, self.read_as = second, rewrite
         return second.intent
 
-    def trace_session_refs(self, p: Parsed, intent: str) -> None:
-        last = self.session.get("last_assets") or []
-        if intent in ("asset_lookup", "asset_param", "asset_location") and not p.ids and last:
-            self.step("memory", "session", f'"it" -> the last answer ({len(last)} asset{"s" * (len(last) != 1)})')
-        if intent in ("asset_filter", "set_param") and "set" in p.flags and last:
-            self.step("memory", "session", f'"them" -> the {len(last)} assets from the last answer')
-
     def finish(self, intent: str, p: Parsed, text: str, items: list | None = None, options: list | None = None,
-               focus: list | None = None, focus_rooms: list | None = None, focus_levels: list | None = None,
-               remember: dict | None = None, keep: bool = True) -> dict[str, Any]:
+               remember: dict | None = None, keep: bool = True, **shown: Any) -> dict[str, Any]:
+        """End the turn. ``shown`` is whatever else the handler returned: it goes to ``viewer_action``."""
         s = self.session
         if remember:
             s.update(remember)
             self.step("memory", "session", "remembered for the next turn",
                       {k: (v if not isinstance(v, list) else f"{len(v)} items") for k, v in remember.items()})
-        if intent != "fallback" and "last_assets" not in (remember or {}) and not s.get("pending") and not self.failed:
-            # This answer listed no assets (rooms, a count, help), so "them" and "it" have nothing to
-            # point at any more. A refusal or a clarifying question leaves the earlier list in place.
-            s["last_assets"] = None
+        referent = self.pack.domain.referent
+        if referent and intent != "fallback" and referent not in (remember or {}) and not s.get("pending") \
+                and not self.failed:
+            # This answer listed nothing a pronoun can point at (rooms, a count, help), so "them" and "it"
+            # have no referent any more. A refusal or a clarifying question leaves the earlier list in place.
+            s[referent] = None
         if intent == "fallback":
             if keep and p.blocked != "referent":
                 self.agent.add_candidate(self.text, s["turn"], list(p.unknown) or list(p.unused), p.partial,
@@ -340,16 +295,7 @@ class _Turn(Handlers):
             s["last_intent"] = intent
         if self.read_as:
             text = self.say("read_as", question=self.read_as) + "\n" + text
-        viewer = None
-        if focus or focus_rooms or focus_levels:
-            viewer = {"type": "search-focus", "isolate": True, "zoomMode": "fit", "assets": focus or [],
-                      "rooms": [{"number": r.get("number", ""), "name": r.get("name", ""), "level": r.get("level", "")}
-                                for r in (focus_rooms or [])],
-                      "levels": focus_levels or []}
-            parts = [f"{len(focus)} asset{'s' * (len(focus) != 1)}" if focus else "",
-                     f"{len(focus_rooms)} room{'s' * (len(focus_rooms) != 1)}" if focus_rooms else "",
-                     f"level {', '.join(focus_levels)}" if focus_levels else ""]
-            self.step("answer", "viewer", "viewer action: isolate and fit " + ", ".join(x for x in parts if x))
+        viewer = self.viewer_action(**shown)
         return {
             "reply": {"text": text, "items": items or [], "options": options or [], "viewer_action": viewer,
                       "intent": intent, "language": self.lang, "not_understood": list(p.unknown),
@@ -361,6 +307,20 @@ class _Turn(Handlers):
                                       "calls": self.agent.tool_memory.calls, "hits": self.agent.tool_memory.hits}},
             "eval": {"waiting": len(self.agent.candidates)},
         }
+
+
+_TURNS: dict[type, type] = {}
+
+
+def turn_class(handlers: type) -> type:
+    """The turn with a domain's handlers mixed in.
+
+    ``Turn`` comes first, so handlers add to a turn and cannot replace a part
+    of it: a handlers class that defines ``tool`` or ``finish`` changes nothing.
+    """
+    if handlers not in _TURNS:
+        _TURNS[handlers] = type(f"Turn[{handlers.__name__}]", (Turn, handlers), {})
+    return _TURNS[handlers]
 
 
 def _exchange_log(tools) -> list | None:

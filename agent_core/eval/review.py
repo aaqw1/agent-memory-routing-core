@@ -29,18 +29,20 @@ import re
 import time
 from typing import Any
 
-from ..memory.session import new_session
 from ..router.route import Reading, read
 from ..router.rules import parse
 from ..text import CJK, normalize, tokens
 
-NOT_A_HANDLER = {"fallback", "help", "clarify_level"}
-ALIAS_SECTIONS = ("asset_classes", "parameters", "status_values", "manufacturers", "level_aliases")
+NOT_A_HANDLER = {"fallback", "help"}        # and the intents of the domain that only ask a question back
+
+
+def _answers(pack, intent: str) -> bool:
+    return intent not in NOT_A_HANDLER and intent not in pack.domain.clarifies
 
 
 def reading(pack, question: str) -> Reading:
     """How a question is read on its own: empty session, no tools, no side effects."""
-    return read(pack, normalize(question), new_session())
+    return read(pack, normalize(question), pack.domain.new_session())
 
 
 def dry_route(pack, question: str) -> str:
@@ -48,7 +50,7 @@ def dry_route(pack, question: str) -> str:
 
 
 def now_answered(pack, question: str) -> bool:
-    return reading(pack, question).intent not in NOT_A_HANDLER
+    return _answers(pack, reading(pack, question).intent)
 
 
 def golden_questions(pack) -> list[str]:
@@ -87,14 +89,14 @@ def approve_route(pack, phrase: str, canonical: str, reviewer: str = "") -> dict
     if not phrase or not canonical:
         raise ValueError("both the phrasing and its meaning are needed")
     target = reading(pack, canonical)
-    if target.intent in NOT_A_HANDLER:
+    if not _answers(pack, target.intent):
         why = f'not understood: {", ".join(target.parsed.unknown)}' if target.parsed.unknown else f"it routes to {target.intent}"
         raise ValueError(f'"{canonical}" does not reach a handler ({why}); rephrase the meaning')
     current = reading(pack, phrase)
-    if current.intent not in NOT_A_HANDLER and current.signature() != target.signature():
+    if _answers(pack, current.intent) and current.signature() != target.signature():
         raise ValueError(f'"{phrase}" is already answered (as {current.intent}); a route may only teach a question '
                          "the agent cannot answer yet")
-    if current.intent in NOT_A_HANDLER and not current.parsed.unknown:
+    if not _answers(pack, current.intent) and not current.parsed.unknown:
         # Nothing in it is new: it is refused today for another reason (a condition that cannot be
         # combined, a pronoun with nothing to point at). A route would hide that reason, and would
         # then rewrite these known words inside every other question that contains them.
@@ -134,7 +136,7 @@ def approve_route(pack, phrase: str, canonical: str, reviewer: str = "") -> dict
 def approve_alias(pack, section: str, canonical: str, alias: str, reviewer: str = "") -> dict[str, Any]:
     alias = normalize(alias)
     vocab, langs = pack.semantic.vocab, pack.languages
-    if section not in ALIAS_SECTIONS:
+    if section not in pack.domain.taught_terms(pack):
         raise ValueError(f"unknown vocabulary section {section}")
     if not alias:
         raise ValueError("the word is empty")
@@ -158,17 +160,7 @@ def approve_alias(pack, section: str, canonical: str, alias: str, reviewer: str 
     if not as_read.unknown:
         raise ValueError(f'every word of "{alias}" is already understood; there is nothing new to teach')
     snapshot = copy.deepcopy(vocab)
-    if section == "level_aliases":
-        if canonical not in pack.semantic.level_names:
-            raise ValueError(f"no level named {canonical}")
-        target = vocab.setdefault("level_aliases", {}).setdefault(canonical, [])
-        path = ["level_aliases", canonical]
-    else:
-        entry = (vocab.get(section) or {}).get(canonical)
-        if entry is None:
-            raise ValueError(f"no {section} term named {canonical}")
-        target = entry.setdefault("aliases", [])
-        path = [section, canonical, "aliases"]
+    target, path = pack.domain.alias_list(pack, section, canonical)      # refuses a term that does not exist
     try:
         before = _readings(pack)
         target.append(alias)
@@ -184,7 +176,5 @@ def approve_alias(pack, section: str, canonical: str, alias: str, reviewer: str 
 
 
 def vocabulary_terms(pack) -> dict[str, list[str]]:
-    vocab = pack.semantic.vocab
-    terms = {s: sorted(vocab.get(s) or {}) for s in ALIAS_SECTIONS if s != "level_aliases"}
-    terms["level_aliases"] = list(pack.semantic.level_names)
-    return terms
+    """Every term a word can be taught for, by vocabulary section."""
+    return pack.domain.taught_terms(pack)
