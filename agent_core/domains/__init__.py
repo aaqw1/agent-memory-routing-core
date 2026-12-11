@@ -4,8 +4,12 @@ The core reads a question word by word, remembers, learns a reviewed route,
 calls tools and refuses rather than guess. It does not know what a level, a
 room or a unit is. A domain supplies that:
 
-- ``handlers``     one ``do_<intent>(p)`` method per kind of question it answers
-- ``new_session``  what a conversation remembers between turns
+- ``handlers``         one ``do_<intent>(p)`` method per kind of question it answers; also how an open
+                       question is answered, and what a viewer is told to show
+- ``new_session``      what a conversation remembers between turns, and ``referent``, the key that
+                       "it" and "them" point at
+- ``planner_context``  the part of memory an LLM planner is given
+- ``taught_terms``     the vocabulary terms Eval may teach a new word for
 
 This is logic, not memory: what the words of one site mean, its playbooks and
 its learned routes are data, and live in that site's pack (``packs/<site>/``).
@@ -42,10 +46,43 @@ class Domain:
 
     name: str = ""
     handlers: type = CoreHandlers       # mixed into the turn: one ``do_<intent>(p)`` per intent
+    referent: str | None = None         # the session key "it" and "them" point at; None: no pronouns here
+    clarifies: frozenset = frozenset()  # intents that only ask a question back: Eval teaches no route to one
+    alias_sections: tuple = ()          # vocabulary sections shaped {term: {"aliases": [...]}}
 
+    # ---------------------------------------------------------------- session
     def new_session(self) -> dict[str, Any]:
         """A fresh conversation. Plain JSON, so any transport (web page, HTTP, CLI) can carry it."""
         return new_session()
+
+    def apply_answer(self, parsed, answer: dict[str, Any]) -> None:
+        """Put the answer to an open question (what the handlers' ``answer_to`` returned) into the reading."""
+
+    # ---------------------------------------------------------------- planner
+    def planner_context(self, pack, session: dict[str, Any]) -> dict[str, Any]:
+        """What a planner is given besides the playbooks and the learned routes.
+
+        ``vocabulary`` (terms by section) and ``session`` (what the conversation
+        is about) are merged into the core's keys of those names; any other
+        key is passed on as it is. Words and rules only, never facts.
+        """
+        return {}
+
+    # ------------------------------------------------------------------- eval
+    def taught_terms(self, pack) -> dict[str, list[str]]:
+        """Every term a reviewer may teach a new word for, by vocabulary section."""
+        vocab = pack.semantic.vocab
+        return {section: sorted(vocab.get(section) or {}) for section in self.alias_sections}
+
+    def alias_list(self, pack, section: str, term: str) -> tuple[list[str], list[str]]:
+        """The list a new word for ``term`` is added to, and where that list is in vocabulary.json.
+
+        Raises ValueError when the term does not exist: nothing is created for it.
+        """
+        entry = (pack.semantic.vocab.get(section) or {}).get(term)
+        if entry is None:
+            raise ValueError(f"no {section} term named {term}")
+        return entry.setdefault("aliases", []), [section, term, "aliases"]
 
 
 def names() -> list[str]:

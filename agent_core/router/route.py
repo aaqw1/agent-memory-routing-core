@@ -76,7 +76,7 @@ def rewrite_fault(pack, first: Reading, second: Reading) -> str:
 
 
 def read(pack, norm: str, session: dict[str, Any], forced: dict[str, Any] | None = None) -> Reading:
-    """``forced`` carries the answer to an open question: {"levels": [...]} or {"ids": [...]}.
+    """``forced`` carries the answer to an open question, as the domain's ``answer_to`` returned it.
 
     A forced reading skips learned routes: ``norm`` is then the text that was
     already routed when the question was asked.
@@ -106,12 +106,7 @@ def read(pack, norm: str, session: dict[str, Any], forced: dict[str, Any] | None
             norm = rewritten
             break
     parsed = parse(norm, pack)
-    if forced and forced.get("levels") is not None:
-        parsed.levels, parsed.level_group, parsed.level_unknown = list(forced["levels"]), None, None
-        parsed.hits.append({"kind": "level", "said": "(your choice)", "means": ", ".join(forced["levels"])})
-    if forced and forced.get("ids"):
-        parsed.ids = [tuple(pair) for pair in forced["ids"]]
-        parsed.hits.append({"kind": "identifier", "said": "(your choice)",
-                            "means": ", ".join(f"{name} {value}" for name, value in parsed.ids)})
+    if forced:
+        pack.domain.apply_answer(parsed, forced)
     intent, reason = decide(parsed, session)
     return Reading(norm=norm, parsed=parsed, intent=intent, reason=reason, route=route, notes=notes)

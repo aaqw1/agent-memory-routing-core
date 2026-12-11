@@ -146,9 +146,11 @@ print(r["reply"]["not_understood"])          # ['heaviest'], and the question no
   once (the production version reaches BIM, GIS, an asset management system and a digital twin), pass an
   object that sends each tool name to the right MCP server. Such an adapter is not included here.
 - **Another domain**: memory, learned routes, Eval, the trace and the planner slot are the reusable skeleton.
-  The handlers (`agent_core/router/handlers.py`) and the parts of the rules that read levels, rooms and
-  equipment are the building example; another domain keeps the skeleton and writes its own handlers, rules
-  and pack.
+  A domain is a folder in `agent_core/domains/`, and a pack names the one it uses (`"domain": "aec"` in
+  `pack.json`). The building example is `agent_core/domains/aec/`: its handlers, what a conversation
+  remembers, and what the viewer is told to show. The rules that read levels, rooms and equipment are still
+  in the core, so a second domain is not a drop-in yet; [docs/RESTRUCTURE_PLAN.md](docs/RESTRUCTURE_PLAN.md)
+  tracks that work.
 
 ```python
 from agent_core import Agent, Pack

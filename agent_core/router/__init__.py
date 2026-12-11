@@ -5,14 +5,22 @@
 - ``learned``  phrasings solved before (approved through Eval) rewrite a question
                into a command the rules already understand
 - ``route``    learned routes, then rules: one pure function the agent and Eval share
-- ``handlers`` one handler per intent; each answers only through MCP tool calls
+- ``handlers`` the answers every domain needs (help, a known gap, "can't answer") and the hooks a
+               domain fills; its own handlers, one per intent, are in ``domains/<name>/handlers.py``
 
 When no rule matches, the question goes to the optional LLM planner (off in the
 demo), and otherwise to an explicit "can't answer" that Eval keeps for review.
 """
-from .handlers import CoreHandlers, Handlers
+from .handlers import CoreHandlers
 from .learned import LearnedRoutes
 from .route import Reading, read
 from .rules import Parsed, decide, option_reply, parse
+
+def __getattr__(name: str):
+    if name == "Handlers":      # the building handlers moved to domains/aec; loaded only when asked for here
+        from ..domains.aec.handlers import Handlers
+        return Handlers
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = ["CoreHandlers", "Handlers", "LearnedRoutes", "Parsed", "Reading", "decide", "option_reply", "parse", "read"]

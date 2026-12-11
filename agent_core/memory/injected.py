@@ -8,15 +8,16 @@ from __future__ import annotations
 
 from typing import Any
 
+CORE_KEYS = ("handlers", "vocabulary", "learned_routes", "known_questions", "session")
+
 
 def injected_memory(pack, session: dict[str, Any]) -> dict[str, Any]:
     """What a planner would see. Vocabulary terms and rules, never facility facts."""
-    vocab = pack.semantic.vocab
+    context = pack.domain.planner_context(pack, session)     # the domain's part: its vocabulary, its session keys
     return {
         "handlers": {name: (pb["rules"][0] if pb["rules"] else "") for name, pb in pack.skill.playbooks.items()},
-        "vocabulary": {section: sorted(vocab[section]) for section in
-                       ("asset_classes", "parameters", "status_values", "manufacturers") if vocab.get(section)},
-        "levels": list(pack.semantic.level_names),
+        "vocabulary": context.get("vocabulary", {}),
+        **{key: value for key, value in context.items() if key not in CORE_KEYS},
         "learned_routes": [e["rewrite"] for e in pack.routes.episodes],
         # Questions the rules are known to read: what a planner may map a new phrasing onto.
         "known_questions": list(dict.fromkeys(
@@ -24,6 +25,5 @@ def injected_memory(pack, session: dict[str, Any]) -> dict[str, Any]:
             + [q for lang in sorted(pack.meta.get("examples", {})) for q in pack.meta["examples"][lang]]
             + list(pack.meta.get("canonical_questions", []))),
         ),
-        "session": {k: session.get(k) for k in ("last_intent", "last_level") if session.get(k)}
-                   | {"last_assets": len(session.get("last_assets") or [])},
+        "session": {k: session.get(k) for k in ("last_intent",) if session.get(k)} | context.get("session", {}),
     }
