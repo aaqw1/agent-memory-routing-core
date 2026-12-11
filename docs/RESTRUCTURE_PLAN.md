@@ -11,7 +11,7 @@ sound with fixes; the fixes are folded in below). The owner waived the independe
 
 - Read this file, then the README section "Use it for your own systems or domain".
 - The baseline, recorded before anything changed (`ee0a1fa`):
-  - `python -m unittest discover -s tests`: 71 tests, 1 skipped (91 after milestone 1).
+  - `python -m unittest discover -s tests`: 71 tests, 1 skipped (92 after milestone 1).
   - `python -m agent_core.eval packs/snowdon`: 157 cases, 0 failing turns.
   - `python scripts/check_leaks.py`: 0 hits.
 - Before a step, write the reply dump of the commit you start from, outside the repository; after the step,

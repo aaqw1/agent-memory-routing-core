@@ -347,6 +347,16 @@ class LeakScanTest(unittest.TestCase):
         for line, name in ((web_token, "web token"), (pat, "known key prefix"), (link, "secret in a link")):
             self.assertIn(name, self.leaks.scan_line(line, []), name)
 
+    def test_a_pull_request_test_merge_is_not_a_secret_but_only_when_both_are_commits(self):
+        # A host tests a pull request on a merge commit named after the two commits it joins. Their ids
+        # are forty hex characters, which is also what a secret looks like.
+        line = "Merge " + "0a1b2c3d4e" * 4 + " into " + "f9e8d7c6b5" * 4
+        self.assertEqual(["hex secret"], self.leaks.scan_line(line, []))
+        self.assertTrue(self.leaks.is_test_merge(line, known=lambda name: True))
+        self.assertFalse(self.leaks.is_test_merge(line, known=lambda name: False))        # not commits: reported
+        self.assertFalse(self.leaks.is_test_merge(line + " and more", known=lambda name: True))
+        self.assertFalse(self.leaks.is_test_merge(line))                                  # asks git: no such commits
+
     def test_a_glb_is_read_by_its_text_not_by_its_numbers(self):
         def glb(document, binary):
             body = json.dumps(document).encode()

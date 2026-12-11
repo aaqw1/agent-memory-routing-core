@@ -197,10 +197,33 @@ def commit_emails() -> set[str]:
     return {e for e in emails if e and not ALLOWED_EMAIL.search(e)}
 
 
+TEST_MERGE = re.compile(r"Merge ([0-9a-f]{40}) into ([0-9a-f]{40})\Z")
+
+
+def is_commit(name: str) -> bool:
+    try:
+        git("cat-file", "-e", name + "^{commit}")
+    except subprocess.CalledProcessError:
+        return False
+    return True
+
+
+def is_test_merge(line: str, known=is_commit) -> bool:
+    """The message of the merge commit a host makes to test a pull request: "Merge <commit> into <commit>".
+
+    Forty hex characters look like a secret to the patterns above. These are
+    not one when both are commits of this repository: a commit id is public,
+    and it is what a push publishes anyway. Anything else in that shape is
+    still reported.
+    """
+    match = TEST_MERGE.match(line)
+    return bool(match) and all(known(name) for name in match.groups())
+
+
 def commit_text_hits(words: Words) -> list[str]:
     """What the names and messages of the commits give away (a push publishes them with the files)."""
     try:
-        lines = git("log", "--all", "--format=%an%n%cn%n%B").splitlines()
+        lines = [line for line in git("log", "--all", "--format=%an%n%cn%n%B").splitlines() if not is_test_merge(line)]
     except subprocess.CalledProcessError:
         return []
     allowed = lambda m: "" if ALLOWED_EMAIL.search(m.group(0)) else m.group(0)

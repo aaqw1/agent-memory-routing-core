@@ -620,13 +620,21 @@ for this work.
   until the script was run again, which is what it is for.
 - The local preview configuration (outside this repository) started `python -m http.server` in the repository
   root, which this file warns against above. It now starts `scripts/serve_demo.py`.
+- The first pull request of this repository failed its own leak scan, on the same commit that passed as a
+  push. GitHub tests a pull request on a merge commit whose message is "Merge <commit> into <commit>", and
+  forty hex characters match the "hex secret" pattern. `scripts/check_leaks.py` now leaves that one line out
+  when both ids are commits of the repository, and still reports the same shape with anything else in it.
+  Every pull request would have failed until then.
 
 ### Verified
 
-- After every step: all unit tests (71 at the start, 91 at the end, 1 skipped), the golden set (157 cases, 0
+- After every step: all unit tests (71 at the start, 92 at the end, 1 skipped), the golden set (157 cases, 0
   failing), the leak scan (0 hits, also run by the pre-commit hook at each commit), and the reply dump compared
   with the baseline taken at `ee0a1fa`: no file differs, in any step.
-- The unit tests also pass on Python 3.11 (the oldest version on this machine; CI runs 3.10).
+- The unit tests also pass on Python 3.11 locally, and on 3.10 in CI (the unit tests and the golden set
+  passed there in both runs; only the leak scan step of the pull request run failed, see above).
+- The leak scan fix, with a merge commit made by hand in a throwaway ref: named after two real commits it
+  gives 0 hits; with two made-up ids in the same shape it gives 1 hit.
 - `scripts/build_demo_manifest.py` produced exactly the 30 files that were hard-coded in `demo/app.js` before
   the list was replaced.
 - The demo in a browser (Chromium, `scripts/serve_demo.py`) after steps 1, 3 and 5. At the end: 34 files
