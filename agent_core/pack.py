@@ -1,7 +1,7 @@
 """A facility pack: everything facility-specific, kept out of the engine.
 
     packs/<name>/
-      pack.json         name, identifier patterns, which property is the id / tag / status
+      pack.json         name, domain, identifier patterns, which property is the id / tag / status
       skill.md          Memory / skill: playbook per intent
       vocabulary.json   Memory / semantic: aliases, value names, rankings, known gaps
       routes.jsonl      Router / learned routes: approved phrasing -> canonical question
@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import lang
+from . import domains, lang
 from .memory import SemanticMemory, SkillMemory
 from .router.learned import LearnedRoutes
 
@@ -41,9 +41,15 @@ class Pack:
     facility: dict[str, Any] | None
     languages: lang.Languages = field(default_factory=lang.load)
     evals: list[dict[str, Any]] = field(default_factory=list)
+    domain: Any = None          # the domain logic (see domains/); found by the name in pack.json when not given
+
+    def __post_init__(self) -> None:
+        if self.domain is None or isinstance(self.domain, str):
+            self.domain = domains.load(self.domain or self.meta.get("domain"))
 
     @classmethod
-    def load(cls, folder: str | Path) -> "Pack":
+    def load(cls, folder: str | Path, domain: Any = None) -> "Pack":
+        """``domain``: a Domain object from your own code, or a name; left out, ``pack.json`` names it."""
         folder = Path(folder)
         meta = json.loads((folder / "pack.json").read_text(encoding="utf-8"))
         facility_path = folder / "facility.json"
@@ -60,6 +66,7 @@ class Pack:
             facility=facility,
             languages=languages,
             evals=_jsonl(folder / "evals.jsonl"),
+            domain=domain,
         )
 
     def describe(self) -> dict[str, Any]:

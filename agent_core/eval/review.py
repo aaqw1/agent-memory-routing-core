@@ -29,7 +29,6 @@ import re
 import time
 from typing import Any
 
-from ..memory.session import new_session
 from ..router.route import Reading, read
 from ..router.rules import parse
 from ..text import CJK, normalize, tokens
@@ -40,7 +39,7 @@ ALIAS_SECTIONS = ("asset_classes", "parameters", "status_values", "manufacturers
 
 def reading(pack, question: str) -> Reading:
     """How a question is read on its own: empty session, no tools, no side effects."""
-    return read(pack, normalize(question), new_session())
+    return read(pack, normalize(question), pack.domain.new_session())
 
 
 def dry_route(pack, question: str) -> str:

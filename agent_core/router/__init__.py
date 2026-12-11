@@ -10,9 +10,9 @@
 When no rule matches, the question goes to the optional LLM planner (off in the
 demo), and otherwise to an explicit "can't answer" that Eval keeps for review.
 """
-from .handlers import Handlers
+from .handlers import CoreHandlers, Handlers
 from .learned import LearnedRoutes
 from .route import Reading, read
 from .rules import Parsed, decide, option_reply, parse
 
-__all__ = ["Handlers", "LearnedRoutes", "Parsed", "Reading", "decide", "option_reply", "parse", "read"]
+__all__ = ["CoreHandlers", "Handlers", "LearnedRoutes", "Parsed", "Reading", "decide", "option_reply", "parse", "read"]

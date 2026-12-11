@@ -3,6 +3,8 @@
  "files": [
   "agent_core/__init__.py",
   "agent_core/agent.py",
+  "agent_core/domains/__init__.py",
+  "agent_core/domains/aec/__init__.py",
   "agent_core/eval/__init__.py",
   "agent_core/eval/review.py",
   "agent_core/lang.py",

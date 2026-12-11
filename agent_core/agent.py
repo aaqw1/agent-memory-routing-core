@@ -19,9 +19,9 @@ from typing import Any
 from . import eval as review
 from .llm_planners import Planner
 from .mcp import snapshot_client
-from .memory import ToolCallMemory, injected_memory, new_session
+from .memory import ToolCallMemory, injected_memory
 from .pack import Pack
-from .router import Handlers, Parsed, Reading, option_reply, read
+from .router import Parsed, Reading, option_reply, read
 from .router.route import rewrite_fault
 from .text import Cover, fold, normalize
 
@@ -52,7 +52,8 @@ class Agent:
         self.candidate_log = Path(candidate_log) if candidate_log else None
 
     def turn(self, text: str, session: dict[str, Any] | None = None) -> dict[str, Any]:
-        return _Turn(self, text, copy.deepcopy(session) if session else new_session()).run()
+        domain = self.pack.domain
+        return turn_class(domain.handlers)(self, text, copy.deepcopy(session) if session else domain.new_session()).run()
 
     def add_candidate(self, text: str, turn: int, unknown: list[str], partial: str, reason: str = "") -> None:
         """``reason``: "unknown" (words nothing explains), "unused" (understood, but no handler combines them), or ""."""
@@ -110,7 +111,9 @@ class Agent:
         }, ensure_ascii=False)
 
 
-class _Turn(Handlers):
+class Turn:
+    """One turn. The domain's handlers are mixed in behind it (see ``turn_class``)."""
+
     def __init__(self, agent: Agent, text: str, session: dict[str, Any]):
         self.agent = agent
         self.pack = agent.pack
@@ -361,6 +364,20 @@ class _Turn(Handlers):
                                       "calls": self.agent.tool_memory.calls, "hits": self.agent.tool_memory.hits}},
             "eval": {"waiting": len(self.agent.candidates)},
         }
+
+
+_TURNS: dict[type, type] = {}
+
+
+def turn_class(handlers: type) -> type:
+    """The turn with a domain's handlers mixed in.
+
+    ``Turn`` comes first, so handlers add to a turn and cannot replace a part
+    of it: a handlers class that defines ``tool`` or ``finish`` changes nothing.
+    """
+    if handlers not in _TURNS:
+        _TURNS[handlers] = type(f"Turn[{handlers.__name__}]", (Turn, handlers), {})
+    return _TURNS[handlers]
 
 
 def _exchange_log(tools) -> list | None:

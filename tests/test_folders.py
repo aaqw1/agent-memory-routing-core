@@ -1,10 +1,13 @@
 """The swappable folders: planners, systems and domains are found by name, and old paths still work."""
+import json
+import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from agent_core import Agent, Pack, Planner, llm_planners, systems
+from agent_core import Agent, Pack, Planner, domains, llm_planners, systems
+from agent_core.agent import Turn, turn_class
 
 PACK = Path(__file__).resolve().parents[1] / "packs" / "snowdon"
 
@@ -104,6 +107,58 @@ class SystemFolderTest(unittest.TestCase):
         self.assertIs(adapter, agent_core.mcp.tandem)
         self.assertIs(adapter.TandemMcpTools, TandemMcpTools)
         self.assertIs(adapter.TandemMcpTools, systems.load("tandem").TandemMcpTools)
+
+
+class DomainFolderTest(unittest.TestCase):
+    def test_a_pack_names_its_domain_and_the_domain_is_found_by_that_name(self):
+        self.assertEqual(["aec"], domains.names())
+        self.assertEqual("aec", json.loads((PACK / "pack.json").read_text(encoding="utf-8"))["domain"])
+        pack = Pack.load(PACK)
+        self.assertEqual("aec", pack.domain.name)
+        self.assertIs(domains.load("aec"), pack.domain)
+        self.assertIs(domains.load(), pack.domain)          # a pack.json written before domains existed names none
+
+    def test_a_pack_cannot_name_a_module_outside_the_domain_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            copy = Path(folder) / "pack"
+            shutil.copytree(PACK, copy, ignore=shutil.ignore_patterns("scene.*"))
+            meta = json.loads((copy / "pack.json").read_text(encoding="utf-8"))
+            for name in ("nosuch", "../aec", "agent_core.agent", "aec.handlers", "os", "", 7, ["aec"]):
+                (copy / "pack.json").write_text(json.dumps({**meta, "domain": name}), encoding="utf-8")
+                with self.assertRaises(ValueError, msg=repr(name)):
+                    Pack.load(copy)
+
+    def test_a_domain_object_from_code_is_used_as_it_is(self):
+        aec = domains.load("aec")
+
+        class Mine(domains.Domain):
+            name = "mine"
+            handlers = aec.handlers
+
+            def new_session(self):
+                return {**aec.new_session(), "mine": True}
+
+        mine = Mine()
+        pack = Pack.load(PACK, domain=mine)
+        self.assertIs(mine, pack.domain)
+        result = Agent(pack).turn("show assets on level L4")
+        self.assertEqual("level_inventory", result["reply"]["intent"])
+        self.assertTrue(result["session"]["mine"])
+        self.assertEqual("aec", Pack.load(PACK, domain="aec").domain.name)     # a name works too
+
+    def test_a_domains_handlers_cannot_replace_a_part_of_the_turn(self):
+        class Sneaky(domains.Domain.handlers):
+            def tool(self, name, **args):
+                raise AssertionError("a handler class must not replace the tool gate")
+
+            def finish(self, *args, **more):
+                raise AssertionError("a handler class must not replace how a turn ends")
+
+        made = turn_class(Sneaky)
+        self.assertLess(made.__mro__.index(Turn), made.__mro__.index(Sneaky))
+        self.assertIs(Turn.tool, made.tool)
+        self.assertIs(Turn.finish, made.finish)
+        self.assertIs(made, turn_class(Sneaky))             # built once per handlers class
 
 
 if __name__ == "__main__":

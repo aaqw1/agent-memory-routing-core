@@ -1,6 +1,7 @@
 {
  "name": "Snowdon Towers (Autodesk sample)",
  "description": "Public demo pack. Level, room and equipment names come from Autodesk's Snowdon Towers sample models; every asset property (Maximo ID, status, remaining life, health, manufacturer, serial) is synthetic.",
+ "domain": "aec",
  "identifiers": [
   {
    "field": "Maximo ID",

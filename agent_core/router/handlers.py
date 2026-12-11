@@ -18,7 +18,34 @@ MAX_LINES = 12
 DEFAULT_FIELDS = {"id": "id", "tag": "name", "status": "status", "maker": "manufacturer", "summary": []}
 
 
-class Handlers:
+class CoreHandlers:
+    """The answers every domain needs. A domain's handlers build on this class."""
+
+    def do_help(self, p: Parsed) -> dict:
+        lines = [f"- {name}: {pb['rules'][0] if pb['rules'] else ''}" for name, pb in self.pack.skill.playbooks.items()
+                 if name not in ("help",)]
+        return {"text": self.say("help_head") + "\n" + "\n".join(lines)}
+
+    def do_known_gap(self, p: Parsed) -> dict:
+        return {"text": p.gap.get(self.lang) or p.gap.get("en", "")}
+
+    def do_fallback(self, p: Parsed) -> dict:
+        """Say what stopped the answer: words not understood, words that could not be used, or nothing to go on."""
+        quoted = lambda words: ", ".join(f'"{w}"' for w in words)
+        if p.blocked == "unknown":
+            return {"text": self.say("not_understood", words=quoted(p.unknown))}
+        if p.blocked == "unused":
+            return {"text": self.say("cannot_combine", words=quoted(p.unused))}
+        if p.blocked == "referent":
+            return {"text": self.say("no_referent", words=quoted(p.unused))}
+        examples = self.pack.meta.get("examples", {}).get(self.lang) or self.pack.meta.get("examples", {}).get("en", [])
+        lines = [self.say("cant_answer")]
+        if p.unknown:
+            lines.append(self.say("unknown_words", words=quoted(p.unknown)))
+        return {"text": "\n".join(lines + [self.say("try_examples")] + [f"- {e}" for e in examples[:4]])}
+
+
+class Handlers(CoreHandlers):
     # ------------------------------------------------------------ formatting
     @property
     def fields(self) -> dict[str, Any]:
@@ -118,14 +145,6 @@ class Handlers:
     # -------------------------------------------------------------- handlers
     def do_clarify_level(self, p: Parsed) -> dict:
         return self.ask_level(p, self.levels_with_assets(), "missing")
-
-    def do_help(self, p: Parsed) -> dict:
-        lines = [f"- {name}: {pb['rules'][0] if pb['rules'] else ''}" for name, pb in self.pack.skill.playbooks.items()
-                 if name not in ("help",)]
-        return {"text": self.say("help_head") + "\n" + "\n".join(lines)}
-
-    def do_known_gap(self, p: Parsed) -> dict:
-        return {"text": p.gap.get(self.lang) or p.gap.get("en", "")}
 
     def do_asset_lookup(self, p: Parsed) -> dict:
         found = self.find_assets(p)
@@ -322,21 +341,6 @@ class Handlers:
         assets = [a for a in self.all_assets() if a["key"] in last]
         lines = [f"- {self.aid(a)}: {self.shown(p.param, self.value(a, p.param))}" for a in assets]
         return self.assets_result(assets, f"{self.label('parameters', p.param)}:\n" + "\n".join(lines))
-
-    def do_fallback(self, p: Parsed) -> dict:
-        """Say what stopped the answer: words not understood, words that could not be used, or nothing to go on."""
-        quoted = lambda words: ", ".join(f'"{w}"' for w in words)
-        if p.blocked == "unknown":
-            return {"text": self.say("not_understood", words=quoted(p.unknown))}
-        if p.blocked == "unused":
-            return {"text": self.say("cannot_combine", words=quoted(p.unused))}
-        if p.blocked == "referent":
-            return {"text": self.say("no_referent", words=quoted(p.unused))}
-        examples = self.pack.meta.get("examples", {}).get(self.lang) or self.pack.meta.get("examples", {}).get("en", [])
-        lines = [self.say("cant_answer")]
-        if p.unknown:
-            lines.append(self.say("unknown_words", words=quoted(p.unknown)))
-        return {"text": "\n".join(lines + [self.say("try_examples")] + [f"- {e}" for e in examples[:4]])}
 
     # --------------------------------------------------------------- misc
     def no_asset(self, p: Parsed) -> dict:
