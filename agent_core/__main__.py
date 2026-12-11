@@ -1,10 +1,11 @@
-"""Chat with a pack in the terminal: python -m agent_core [packs/snowdon] [--trace]"""
+"""Chat with a pack in the terminal: python -m agent_core [packs/snowdon] [--trace] [--planner NAME]"""
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
-from . import Agent, Pack
+from . import Agent, Pack, llm_planners
 
 
 def main() -> None:
@@ -13,10 +14,24 @@ def main() -> None:
     for stream in (sys.stdin, sys.stdout):
         if not stream.isatty() and hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    show_trace = "--trace" in sys.argv
-    folder = Path(args[0]) if args else Path(__file__).resolve().parents[1] / "packs" / "snowdon"
-    agent = Agent(Pack.load(folder))
+    parser = argparse.ArgumentParser(prog="python -m agent_core", description="Chat with a pack in the terminal.")
+    parser.add_argument("pack", nargs="?", type=Path, default=Path(__file__).resolve().parents[1] / "packs" / "snowdon",
+                        help="the pack folder (the Snowdon demo pack when left out)")
+    parser.add_argument("--trace", action="store_true", help="show every step of each turn")
+    parser.add_argument("--planner", metavar="NAME",
+                        help="an LLM planner for questions no handler matches (off when left out): "
+                             + ", ".join(llm_planners.names()))
+    parser.add_argument("--model", help="the model the planner uses (its own default when left out)")
+    args = parser.parse_args()
+    planner = None
+    if args.planner:
+        try:
+            planner = llm_planners.load(args.planner, **({"model": args.model} if args.model else {}))
+        except (TypeError, ValueError) as error:    # no such planner, a missing key, or an option it does not take
+            parser.error(str(error))
+    elif args.model:
+        parser.error("--model needs --planner")
+    agent = Agent(Pack.load(args.pack), planner=planner)
     session = None
     print(f"{agent.pack.name}. Type a question, or 'quit'.")
     while True:
@@ -30,7 +45,7 @@ def main() -> None:
             continue
         result = agent.turn(text, session)
         session = result["session"]
-        if show_trace:
+        if args.trace:
             for step in result["trace"]:
                 print(f"  [{step['part']}/{step['layer']}] {step['title']}")
         print(result["reply"]["text"])

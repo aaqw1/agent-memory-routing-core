@@ -1,9 +1,11 @@
 """Measure what a planner adds to the rules, and whether the guard holds.
 
-    python scripts/bench_planner.py packs/snowdon              # rules only
-    python scripts/bench_planner.py packs/snowdon --jev        # rules + Jev (needs TYPESAFE_API_KEY)
-    python scripts/bench_planner.py packs/snowdon --jev --runs 5 --out docs/benchmark/jev-snowdon.json
-    python scripts/bench_planner.py packs/snowdon --claude claude-sonnet-5-5      # needs anthropic + credentials
+    python scripts/bench_planner.py packs/snowdon                    # rules only
+    python scripts/bench_planner.py packs/snowdon --planner jev      # rules + Jev (needs TYPESAFE_API_KEY)
+    python scripts/bench_planner.py packs/snowdon --planner jev --runs 5 --out docs/benchmark/jev-snowdon.json
+    python scripts/bench_planner.py packs/snowdon --planner claude --model claude-sonnet-5-5   # needs anthropic + credentials
+
+``--planner`` takes the name of any planner in ``agent_core/llm_planners/``.
 
 A model does not give the same answer every time, so a planner is played several times (``--runs``)
 and every run is kept: a question that is right in four runs and wrong in one is a wrong answer.
@@ -29,7 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agent_core import Agent, Pack                    # noqa: E402
+from agent_core import Agent, Pack, llm_planners      # noqa: E402
 from agent_core.eval.golden import run as run_golden  # noqa: E402
 
 
@@ -72,23 +74,26 @@ def summary(rows: list[dict]) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("pack", type=Path)
-    parser.add_argument("--jev", action="store_true", help="put the Jev planner in the LLM slot")
-    parser.add_argument("--claude", metavar="MODEL", help="put a Claude model in the LLM slot, e.g. claude-sonnet-5-5")
-    parser.add_argument("--claude-transport", default="sdk", choices=("sdk", "cli"),
-                        help="sdk: the anthropic package and its credentials; cli: the local claude command")
+    parser.add_argument("--planner", metavar="NAME",
+                        help="put a planner from agent_core/llm_planners/ in the LLM slot: " + ", ".join(llm_planners.names()))
+    parser.add_argument("--model", help="the model the planner uses, e.g. claude-sonnet-5-5 (its own default when left out)")
+    parser.add_argument("--transport", choices=("sdk", "cli"),
+                        help="the claude planner only. sdk: the anthropic package and its credentials; "
+                             "cli: the local claude command")
     parser.add_argument("--runs", type=int, default=1, help="how many times to play both sets")
     parser.add_argument("--out", type=Path, help="write the full result as JSON")
     args = parser.parse_args()
     pack = Pack.load(args.pack)
     planner, name = None, "rules only"
-    if args.jev:
-        from agent_core.jev import JevPlanner
-        planner = JevPlanner()
-        name = f"rules + Jev ({planner.model})"
-    elif args.claude:
-        from agent_core.claude import ClaudePlanner
-        planner = ClaudePlanner(args.claude, transport=args.claude_transport)
-        name = f"rules + {args.claude} (via {args.claude_transport})"
+    if args.planner:
+        options = {key: value for key, value in (("model", args.model), ("transport", args.transport)) if value}
+        try:
+            planner = llm_planners.load(args.planner, **options)
+        except (TypeError, ValueError) as error:    # no such planner, or an option it does not take
+            parser.error(str(error))
+        name = f"rules + {getattr(planner, 'label', args.planner)}"
+    elif args.model or args.transport:
+        parser.error("--model and --transport need --planner")
 
     cases, runs, bad = load(args.pack / "paraphrases.jsonl"), [], False
     for number in range(1, args.runs + 1):

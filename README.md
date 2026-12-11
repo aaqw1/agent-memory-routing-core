@@ -90,14 +90,14 @@ and the fastest. That is not proof that it is more accurate. Full details and ra
 [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 Any model fits the slot: implement `plan(question, memory)` and return one question or `None`
-(`agent_core/llm.py`). Keys are read from the environment (`TYPESAFE_API_KEY`, or the Anthropic SDK's own
+(`agent_core/llm_planners/`). Keys are read from the environment (`TYPESAFE_API_KEY`, or the Anthropic SDK's own
 credentials), never from a file in this repository.
 
 ```python
-from agent_core import Agent, Pack
-from agent_core.jev import JevPlanner          # reads TYPESAFE_API_KEY; the key never goes in the repo
+from agent_core import Agent, Pack, llm_planners
 
-agent = Agent(Pack.load("packs/snowdon"), planner=JevPlanner())
+planner = llm_planners.load("jev")             # reads TYPESAFE_API_KEY; the key never goes in the repo
+agent = Agent(Pack.load("packs/snowdon"), planner=planner)
 ```
 
 ## Run it on your computer

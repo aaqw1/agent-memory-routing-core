@@ -2,7 +2,7 @@
 # "assets": N  -> a planner should map it onto a known question; the right answer shows N assets.
 # "refuse": true -> a trap. It looks like a known question but asks for something else; it must stay refused.
 # Run: python scripts/bench_planner.py packs/snowdon            (rules only)
-#      python scripts/bench_planner.py packs/snowdon --jev      (needs TYPESAFE_API_KEY)
+#      python scripts/bench_planner.py packs/snowdon --planner jev      (needs TYPESAFE_API_KEY)
 {"q": "which machines will wear out soon", "assets": 13}
 {"q": "equipment that will need swapping out shortly", "assets": 13}
 {"q": "what should be renewed in the near future", "assets": 13}

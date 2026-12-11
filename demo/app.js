@@ -247,7 +247,7 @@ function renderRouter(out) {
       el("p", { class: "what" }, "Where a question goes when no handler matches."),
       el("div", { class: "none" }, info.llm === "off"
         ? "Off in this demo. Questions no handler matches get an honest \"can't answer\" and go to Eval. " +
-          "Plug in a planner (agent_core/llm.py) and it receives the handlers, vocabulary and session, and may only return one question for the router to try again."
+          "Plug in a planner (agent_core/llm_planners/) and it receives the handlers, vocabulary and session, and may only return one question for the router to try again."
         : "A planner is configured.")));
   $("router").replaceChildren(box);
 }
