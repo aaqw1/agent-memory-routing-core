@@ -449,3 +449,90 @@ the model time each tool reports and is an order of magnitude, not a measurement
 Verified: tests, golden set and leak scan as listed in the README; the three result files in
 `docs/benchmark/`. Nothing committed or pushed.
 
+## 2026-12-10, seventh pass: a README for strangers, a public demo, and a plan to split the domain out
+
+The aim of this pass: someone who opens the repository link understands it in a minute and can play with the
+demo without installing anything.
+
+### What changed
+
+- README rewritten for a first-time reader (about 2,800 words down to about 1,700): the demo link and
+  screenshot at the top, three ideas, things to try, a short "how it works", what the planner table can and
+  cannot show, how to run it, how to use it for other systems or domains, limits. Material only a maintainer
+  needs moved word for word to `docs/METHOD.md` (known limits, the Snowdon pack, the planner table without a
+  model) and `docs/PUBLISHING.md` (the steps before publishing).
+- `.github/workflows/pages.yml` publishes only `demo/`, `agent_core/` and `packs/snowdon/`, plus a root page
+  that redirects to `demo/`.
+- `.github/workflows/check.yml` (written in an earlier pass, never committed): unit tests, golden set and the
+  built-in leak patterns on every push and pull request.
+- `docs/BENCHMARK.md`: Sonnet's "anything but offline" moved from the golden refusals to its wrong
+  paraphrase, where it belongs; "Jev's single wrong answer" corrected to one must-refuse question answered
+  (Jev never answered a new phrasing wrong).
+- `docs/RESTRUCTURE_PLAN.md`: how domain, system and planner become swappable folders. Not started.
+- The repository was made public and GitHub Pages switched on with "GitHub Actions" as the source.
+
+### What a closer look at the planner table showed
+
+The table is a smoke test. It shows clearly that a planner adds something the rules alone cannot: the rules
+answer 0 of 17 new phrasings, every planner 11 to 14 (Fisher p about 9e-5). It cannot rank the planners:
+
+- 17 and 12 questions are too few. 95% intervals for "answered right": Jev 12/17 [0.44, 0.90], Sonnet 11/17
+  [0.38, 0.86], Opus 14/17 [0.57, 0.96]. Every planner-against-planner difference has p >= 0.25.
+- Jev had 5 runs, each Claude model 1.
+- The benchmark questions were written after Jev's first run.
+- "Right" is scored by how many assets are shown, not which ones: in a probe, 5 of 6 deliberately wrong
+  mappings were scored right.
+- `canonical_questions` hands the planner the exact target for 5 of the 17 new phrasings.
+- One trap ("not humming") is probably mislabelled.
+- Times are measured differently: Claude's is the model time the CLI reports, Jev's the full HTTP call.
+- The field numbers quoted in the README come from the production system and cannot be reproduced here; the
+  README says so.
+
+The README now says this in plain words. Fixing it (score by asset ids, fix the label, equal runs, a larger
+set) is open.
+
+### Decisions and why
+
+- Pages through Actions, not from a branch: a branch build serves the whole repository and runs Jekyll, which
+  drops files whose names start with `_` (`__init__.py`), so the agent would not boot in the browser.
+- Only three folders in the site: the demo needs nothing else, and tests, scripts and docs stay out of it.
+- The Chinese example question left the README, because docs must be ASCII; the demo's "Chinese examples"
+  button covers it.
+- Publish the current structure first and split later on a branch: the current version is verified, and the
+  split is 3.5 to 4.5 days of work that touches every reply.
+- The planner is not chosen in `pack.json`: a planner needs a key and a network, and the demo promises
+  neither.
+
+### Problems hit on the way
+
+- The Chinese example failed `tests/test_guards.py` (non-ASCII outside a data file); replaced by an ASCII
+  pointer to the demo button.
+- A first rewrite drafted by agents came out longer than the original (about 2,700 words); discarded and
+  written again by hand.
+- The push was rejected: the token used has no `workflow` scope, which GitHub requires for any push that
+  adds or changes `.github/workflows/`. The repository was already public and Pages already on at that point,
+  so the public `master` still carries the previous README and no workflows until the push goes through.
+- A local server must not be `python -m http.server` in the repository root: it serves `.git` and the
+  private word file. `scripts/serve_demo.py`, or a copy of exactly what `pages.yml` publishes, is safe.
+
+### Verified
+
+- Unit tests (71, 1 skipped), golden set (157 cases, 0 failing), leak scan (0 hits), also through the
+  pre-commit hook.
+- Before the repository went public, both earlier commits were scanned with the private word list: 0 hits.
+  Author and committer are a no-reply address.
+- The Pages layout (exactly what `pages.yml` copies, under `/agent-memory-routing-core/`) served locally:
+  the root redirects to `demo/`, Pyodide boots, the 3D model loads, an English and a Chinese question each
+  answer with 8 assets highlighted, no console errors.
+- The README examples: the follow-up returns 1 of 8 not operating, "heaviest" is refused with the word
+  named, "what needs replacing soon" returns 13.
+- Every number in the README and BENCHMARK tables checked against `docs/benchmark/*.json`.
+
+### Not verified / open
+
+- The live demo: not deployed yet (push blocked, above). After the push, watch the `pages` run and open
+  https://aaqw1.github.io/agent-memory-routing-core/demo/.
+- `check.yml` has never run on GitHub.
+- Benchmark robustness (above). `golden_failing_turns` in the result files counts mismatch lines, not turns.
+- No adapter that combines several live systems; no Maximo adapter.
+- The restructure plan had one adversarial review by an agent, not an independent model review.
