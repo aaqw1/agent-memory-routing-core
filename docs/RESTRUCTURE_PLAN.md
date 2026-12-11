@@ -1,11 +1,11 @@
 # Restructure plan: swappable domain, system and planner folders
 
-Status: proposal, not started. The owner agreed with the direction on 2026-12-10 and asked for it to be
-picked up in a new session. Do it on a branch (for example `restructure/swappable-folders`) and merge by
-pull request, so the public `master` and the live demo never carry a half-done split.
+Status: in progress on the branch `restructure/swappable-folders` (started 2026-12-10). The owner agreed with
+the direction on 2026-12-10. Merge by pull request, so the public `master` and the live demo never carry a
+half-done split.
 
 The plan was built from three code-coupling maps, one design pass and one adversarial critique (verdict:
-sound with fixes; the fixes are folded in below). It has not had an independent model review yet.
+sound with fixes; the fixes are folded in below). The owner waived the independent model review on 2026-12-10.
 
 ## Start here
 
@@ -16,7 +16,7 @@ sound with fixes; the fixes are folded in below). It has not had an independent 
   - `python scripts/check_leaks.py`: 0 hits.
 - Code and docs must stay ASCII (`tests/test_guards.py`); non-ASCII is allowed only in data files such as
   `agent_core/locale/*.json`.
-- Open question for the owner: the systems named were Tandem, Revit and Maximo ("Revit" is an assumption).
+- Settled with the owner on 2026-12-10: the systems named are Tandem, Revit and Maximo.
 - Every push to `master` redeploys the live demo (`.github/workflows/pages.yml`, workflow name `demo`) and
   runs `check`. Keep the work on the branch until a milestone is green, then open the live demo after the
   merge: https://aaqw1.github.io/agent-memory-routing-core/demo/
@@ -40,14 +40,14 @@ Three kinds of thing become swappable folders, and the core stays generic.
 |---|---|---|---|
 | Domain (AEC now, another one later) | `agent_core/domains/<name>/` | AEC logic is mixed into `router/rules.py`, `router/handlers.py`, `router/route.py`, `agent.py`, `pack.py`, `lang.py`, `llm.py`, `memory/semantic.py`, `memory/session.py`, `eval/review.py`, `locale/*.json` | `domains/aec/`: rules, handlers, semantic, tool contract, locale overlay |
 | System (Tandem, Revit, Maximo, ...) | `agent_core/systems/<name>/` | `mcp/tandem.py`, `tools/export_from_tandem.py`, `tools/build_pack.py` | `systems/tandem/` (live adapter and export), `systems/revit/` (offline export) |
-| Planner (LLM) | `agent_core/planners/` | `agent_core/jev.py`, `agent_core/claude.py` | `planners/jev.py`, `planners/claude.py`, `planners.load("jev")` |
+| Planner (LLM) | `agent_core/llm_planners/` | `agent_core/llm.py`, `agent_core/jev.py`, `agent_core/claude.py` | `llm_planners/__init__.py` (the `Planner` interface and the loader), `llm_planners/jev.py`, `llm_planners/claude.py`, `llm_planners.load("jev")` |
 | Site data | `packs/<site>/` | unchanged | unchanged; `pack.json` gains `"domain": "aec"` |
 
 The core keeps what every domain needs: memory, the "every word must be understood" check, learned routes,
 the eval loop, the trace and the MCP client.
 
 Done means: a second domain (a toy one in the tests) and a second system plug in without editing core files,
-and a test proves the core imports nothing from `domains/`, `systems/` or `planners/`.
+and a test proves the core imports no concrete domain, system or planner (see Decisions for what that means).
 
 ## Why it is not a simple move
 
@@ -66,9 +66,20 @@ and a test proves the core imports nothing from `domains/`, `systems/` or `plann
 
 - Subpackages inside `agent_core/`, not top-level folders: the browser demo, `pages.yml`, `serve_demo.py`
   and `pyproject.toml` keep working, and wheel names do not collide.
-- The core reaches domains, systems and planners only through three lazy registries with short names.
-  `pack.json` may name only a registered short name; dotted module names are accepted only from code
-  (`Pack.load(folder, domain=obj)`), so a data file cannot make the loader import arbitrary modules.
+- Names agreed with the owner on 2026-12-10: the planner folder is `llm_planners/` (not `planners/`), and
+  `llm.py` moves into it, so everything about the LLM slot is in one folder. `injected_memory` (what a planner
+  is given) is memory, and moves to `memory/injected.py`. The domain folder is called "domain logic" in the
+  docs: it is mostly code (rules, handlers, tool contract), not memory. Memory content stays in `packs/<site>/`.
+- The core reaches domains, systems and planners only through three lazy registries with short names: the
+  package roots `domains/__init__.py`, `systems/__init__.py` and `llm_planners/__init__.py`. Each root holds
+  the interface and a `load(name)` that imports `<folder>/<name>` by convention (a domain module exposes
+  `DOMAIN`, a planner module `PLANNER`, a system module `connect`), so a new one is a new file or folder and
+  no list has to be edited. A name must be a plain identifier, so `pack.json` can only name something inside
+  `agent_core/domains/`; an object from anywhere else is accepted only from code
+  (`Pack.load(folder, domain=obj)`). A data file cannot make the loader import arbitrary modules.
+- "The core imports no concrete domain, system or planner" means: a core module may import a registry root,
+  never a module below it, and a registry root imports none of its own children when it is loaded. The only
+  exceptions are the old-path shims, which are listed by name in the test.
 - `pack.json` does not choose the planner: a planner needs a key and a network, and the demo promises
   neither. The planner is chosen in code or with a CLI flag. The public pack does not list live systems
   either; that is deployment config (`--live tandem` plus environment variables).
@@ -95,7 +106,7 @@ class Domain:                      # agent_core/domains/__init__.py
     def snapshot_tools(self, facility): ...      # default tools for offline and demo use
     # clarification (answer_to / apply_answer) is domain-only; the core default returns None
 
-class Planner(Protocol):           # unchanged
+class Planner(Protocol):           # agent_core/llm_planners/__init__.py; otherwise unchanged
     def plan(self, question: str, memory: dict) -> str | None: ...
 
 # systems/<name>/: connect(pack, env) -> tools object with call(name, args)
@@ -118,7 +129,7 @@ Messages are split by the module that calls them, not by wording. The core keeps
 |---|---|---|---|---|
 | 0 | Baseline: unit tests, golden set, rules-only bench rows, and a reply dump of every golden turn and paraphrase (no `sort_keys`, timings stripped), plus a `rewrite_fault` replay and a recording planner that logs the memory it is given. Commit the dump script; keep its output outside the repo. | Baseline exists | XS | none |
 | 1 | Demo file manifest (`demo/files.json` and a generator) replaces the hard-coded file list; keep the `PACK` constant (the 3D viewer uses it). Test: boot the agent from exactly the listed files in a clean subprocess and play English, Chinese, clarification and fallback turns. Test that every manifest folder is in `pages.yml`. | Generated list equals today's 30 files; browser boot and 3D | S | low |
-| 2 | `planners/`, alias shims, `--planner NAME` in `scripts/bench_planner.py` replacing `--jev`/`--claude` (it already uses argparse; `python -m agent_core` parses `sys.argv` by hand and moves to argparse if it gets the flag too) | Tests unchanged; rules-only bench rows identical once `seconds`, `golden_seconds`, `median_seconds`, `max_seconds` and `date` are removed | S | low |
+| 2 | `llm_planners/`, alias shims, `--planner NAME` in `scripts/bench_planner.py` replacing `--jev`/`--claude` (it already uses argparse; `python -m agent_core` parses `sys.argv` by hand and moves to argparse if it gets the flag too) | Tests unchanged; rules-only bench rows identical once `seconds`, `golden_seconds`, `median_seconds`, `max_seconds` and `date` are removed | S | low |
 | 3 | `systems/tandem/` (adapter, export, connect) and `systems/revit/` (export); lazy MCP imports | Adapter tests green; browser boot | S | low |
 | 4 | Domain base and registry, `pack.json` `"domain"`; the AEC domain wraps the existing modules in place | Tests; golden 157/0; reply dump identical | S-M | low |
 | 5 | Move AEC handlers and agent hooks (answer_to, session references, viewer action, session keys, planner context, eval hooks) | Reply dump identical; partial core-purity test | M | medium |
@@ -126,7 +137,7 @@ Messages are split by the module that calls them, not by wording. The core keeps
 | 7 | Locale overlay (domain words and AEC messages move to `domains/aec/locale/`) | Merged locale equals the old locale (same keys; each list equal as a multiset, because core-first concatenation can reorder a list such as zh `flags.where`); per-layer message-key test (AST, both branches); browser plus one Chinese question | M | medium |
 | 8 | Snapshot split; default tools come from the domain | Architecture tests; browser boot | S-M | low-medium |
 | 9 | Swap proof: a toy domain with a locale overlay, a callable parse step, a referent, a viewer action and default handlers; empty message, pronoun, and fallback with the planner off. Core-purity deny-list test (`last_assets`, `level_names`, `klass`, `room_ref`, the 7 tool names, ...) | New tests green | S | none |
-| 10 | Docs and docstrings (README, METHOD porting checklist, BENCHMARK flags, PUBLISHING) | No stale paths (`git grep -I` over text files, excluding retrospective.md and this plan; `packs/snowdon/scene.glb` keeps its generator string until the pack is rebuilt) | S | none |
+| 10 | Docs and docstrings (README with the folder map, METHOD porting checklist, BENCHMARK flags, PUBLISHING). Paths and flags that a step breaks are corrected in that step; this step is the rewrite. | No stale paths (`git grep -I` over text files, excluding retrospective.md and this plan; `packs/snowdon/scene.glb` keeps its generator string until the pack is rebuilt) | S | none |
 
 Milestones: steps 0 to 5, then steps 6 and 7 with their own independent review, then steps 8 to 10. The
 domain is not called swappable until steps 6 and 7 are done.
