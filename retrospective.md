@@ -459,11 +459,11 @@ demo without installing anything.
 - README rewritten for a first-time reader (about 2,800 words down to about 1,700): the demo link and
   screenshot at the top, three ideas, things to try, a short "how it works", what the planner table can and
   cannot show, how to run it, how to use it for other systems or domains, limits. Material only a maintainer
-  needs moved word for word to `docs/METHOD.md` (known limits, the Snowdon pack, the planner table without a
-  model) and `docs/PUBLISHING.md` (the steps before publishing).
+  needs moved word for word to `docs/METHOD.md` (known limits, the Snowdon pack, the table of what each memory
+  does without a model and with a planner) and `docs/PUBLISHING.md` (the steps before publishing).
 - `.github/workflows/pages.yml` publishes only `demo/`, `agent_core/` and `packs/snowdon/`, plus a root page
   that redirects to `demo/`.
-- `.github/workflows/check.yml` (written in an earlier pass, never committed): unit tests, golden set and the
+- `.github/workflows/check.yml` (written in an earlier pass, first committed in this one): unit tests, golden set and the
   built-in leak patterns on every push and pull request.
 - `docs/BENCHMARK.md`: Sonnet's "anything but offline" moved from the golden refusals to its wrong
   paraphrase, where it belongs; "Jev's single wrong answer" corrected to one must-refuse question answered
@@ -477,7 +477,7 @@ The table is a smoke test. It shows clearly that a planner adds something the ru
 answer 0 of 17 new phrasings, every planner 11 to 14 (Fisher p about 9e-5). It cannot rank the planners:
 
 - 17 and 12 questions are too few. 95% intervals for "answered right": Jev 12/17 [0.44, 0.90], Sonnet 11/17
-  [0.38, 0.86], Opus 14/17 [0.57, 0.96]. Every planner-against-planner difference has p >= 0.25.
+  [0.38, 0.86], Opus 14/17 [0.57, 0.96]. Every planner-against-planner difference has p >= 0.25 (Fisher, one run per planner).
 - Jev had 5 runs, each Claude model 1.
 - The benchmark questions were written after Jev's first run.
 - "Right" is scored by how many assets are shown, not which ones: in a probe, 5 of 6 deliberately wrong
@@ -488,8 +488,9 @@ answer 0 of 17 new phrasings, every planner 11 to 14 (Fisher p about 9e-5). It c
 - The field numbers quoted in the README come from the production system and cannot be reproduced here; the
   README says so.
 
-The README now says this in plain words. Fixing it (score by asset ids, fix the label, equal runs, a larger
-set) is open.
+The README now says in plain words that the table cannot rank the planners, with the main reasons; the
+scoring by count, the `canonical_questions` overlap and the order in which the questions were written are
+recorded only here. Fixing it (score by asset ids, fix the label, equal runs, a larger set) is open.
 
 ### Decisions and why
 
@@ -507,18 +508,20 @@ set) is open.
 
 - The Chinese example failed `tests/test_guards.py` (non-ASCII outside a data file); replaced by an ASCII
   pointer to the demo button.
-- A first rewrite drafted by agents came out longer than the original (about 2,700 words); discarded and
-  written again by hand.
-- The push was rejected: the token used has no `workflow` scope, which GitHub requires for any push that
-  adds or changes `.github/workflows/`. The repository was already public and Pages already on at that point,
-  so the public `master` still carries the previous README and no workflows until the push goes through.
+- A first rewrite drafted by agents came out barely shorter than the original (about 2,700 words against
+  about 2,800); discarded and written again by hand.
+- The first push was rejected: the token used had no `workflow` scope, which GitHub requires for any push
+  that adds or changes `.github/workflows/`. The repository was already public and Pages already on, so for a
+  short while the public `master` carried the previous README. The owner added the scope (with this `gh`
+  version, `gh auth refresh` has no `--user` flag: switch to the account first, then refresh) and the push
+  went through.
 - A local server must not be `python -m http.server` in the repository root: it serves `.git` and the
   private word file. `scripts/serve_demo.py`, or a copy of exactly what `pages.yml` publishes, is safe.
 
 ### Verified
 
-- Unit tests (71, 1 skipped), golden set (157 cases, 0 failing), leak scan (0 hits), also through the
-  pre-commit hook.
+- Unit tests (71, 1 skipped), golden set (157 cases, 0 failing), leak scan (0 hits; the pre-commit hook
+  also ran the leak scan at each commit).
 - Before the repository went public, both earlier commits were scanned with the private word list: 0 hits.
   Author and committer are a no-reply address.
 - The Pages layout (exactly what `pages.yml` copies, under `/agent-memory-routing-core/`) served locally:
@@ -527,12 +530,27 @@ set) is open.
 - The README examples: the follow-up returns 1 of 8 not operating, "heaviest" is refused with the word
   named, "what needs replacing soon" returns 13.
 - Every number in the README and BENCHMARK tables checked against `docs/benchmark/*.json`.
+- On GitHub after the push of `b1657f1`: the `demo` workflow (`pages.yml`) and the `check` workflow both
+  succeeded. The live site https://aaqw1.github.io/agent-memory-routing-core/ redirects to `demo/`; Pyodide
+  boots, the 3D model loads, "show assets on level L4" answers 8 assets, the follow-up "which of them are not
+  operating" answers 1 of the 8, the Chinese question about L4 answers 8, "which unit is the heaviest" is
+  refused with "heaviest" named, and the browser console shows no errors.
+
+### QA
+
+- Fact-checks by agents: every README and BENCHMARK number against the result files; the README text against
+  the code; the restructure design against the code (one adversarial critique, its fixes folded into the
+  plan); this section and the plan against the repository before the last commit.
+- The owner's process asks for an independent review by a separate model at high effort for plans and
+  milestones. That model was not available in this session, so neither this pass nor the restructure plan
+  has had that review.
 
 ### Not verified / open
 
-- The live demo: not deployed yet (push blocked, above). After the push, watch the `pages` run and open
-  https://aaqw1.github.io/agent-memory-routing-core/demo/.
-- `check.yml` has never run on GitHub.
+- The demo was checked in one browser (Chromium, desktop). Phones, Safari and Firefox are not checked.
+- `docs/METHOD.md` (R1) describes the field result as "a routing layer and a frontier model"; the README and
+  `docs/BENCHMARK.md` describe both as planners (Jev and Gemini 3.1 Pro). The owner should settle one wording.
 - Benchmark robustness (above). `golden_failing_turns` in the result files counts mismatch lines, not turns.
 - No adapter that combines several live systems; no Maximo adapter.
-- The restructure plan had one adversarial review by an agent, not an independent model review.
+- The restructure plan had one adversarial review and one fact-check by agents (eight corrections folded
+  in), not an independent model review.

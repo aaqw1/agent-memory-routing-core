@@ -151,8 +151,8 @@ question; and when words were not understood it must add a condition, where "how
 class there is do not count. A rewrite that is used is shown with the answer, so the person sees which question
 was answered. *Fails when:* the rewrite replaces an unknown word with a wrong known one ("purple assets" read
 as "operating assets"). That adds a condition and passes every check a rule can make; only the "Read as" line
-and the golden set stand against it. Measured: in one run of five, a real model did exactly this to one
-golden question (docs/BENCHMARK.md). A negation in the question must survive the rewrite, and so must what
+and the golden set stand against it. Measured (docs/BENCHMARK.md): every planner tested did this to at least
+one golden question (Jev in one run of five, Sonnet once, Opus twice, and one of the Opus answers was right). A negation in the question must survive the rewrite, and so must what
 the question is about (rooms, not assets); both checks came out of that benchmark.
 
 ## Eval
