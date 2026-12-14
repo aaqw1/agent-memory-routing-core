@@ -105,6 +105,9 @@ def parse(norm: str, pack) -> Parsed:
     cover = Cover(norm)
     extra_unknown: list[str] = []
     id_spans: list[tuple[int, int]] = []
+    room_span: tuple[int, int] | None = None
+    named_assets: list[tuple[int, int]] = []     # where the question names assets: a class or an asset word
+    pronouns: list[tuple[int, int, str]] = []
 
     def hit(kind: str, said: str, means: str, slot: str = "") -> None:
         p.hits.append({"kind": kind, "said": said, "means": means})
@@ -136,6 +139,7 @@ def parse(norm: str, pack) -> Parsed:
         match = rx(r"(?<![a-z0-9])" + pattern.replace("{n}", number)).search(norm)
         if match and not cover.taken(*match.span(1)):
             p.room_ref = match.group(1).upper()
+            room_span = match.span()
             cover.take(match)
             hit("room", match.group(0), f"room number {p.room_ref}", "room")
             break
@@ -148,6 +152,7 @@ def parse(norm: str, pack) -> Parsed:
     if (found := sem.lookup("asset_classes", norm)):
         p.klass = found[0]
         cover.take(*found[1])
+        named_assets += [m.span() for m in found[1]]
         hit("asset class", found[1][0].group(0), sem.label("asset_classes", found[0]), "klass")
     if (found := sem.lookup("status_values", norm)):
         first = min(found[1], key=lambda m: m.start())
@@ -190,11 +195,17 @@ def parse(norm: str, pack) -> Parsed:
             cover.span(start, end)
             if flag in ("one", "set"):
                 p.said.setdefault(flag, norm[start:end])
+                pronouns.append((start, end, flag))
     for section, flag in (("asset_words", "asset_word"), ("room_words", "room_word")):
         found_words = sem.words(section, norm)
+        if flag == "asset_word" and room_span:
+            # "unit 401": the word in front of a room number names the room, not an asset.
+            found_words = [m for m in found_words if not room_span[0] <= m.start() < room_span[1]]
         if found_words:
             p.flags.add(flag)
             cover.take(*found_words)
+            if flag == "asset_word":
+                named_assets += [m.span() for m in found_words]
             if flag == "room_word":
                 p.said.setdefault("rooms", found_words[0].group(0))
             listed = {normalize(w) for w in sem.vocab.get(section) or []}
@@ -203,6 +214,15 @@ def parse(norm: str, pack) -> Parsed:
                 # "the worst unit" asks for one. A word is singular when the pack also lists it with an "s".
                 p.limit = 1
                 hit("limit", found_words[0].group(0), "1 (asked for one)")
+    # "all assets and their status": a possessive after the assets it belongs to points at them, in this
+    # question, not at the last answer. Read as a pronoun, the earlier list would be answered for.
+    owned = {m.start() for word in langs.phrases("possessives") for m in mentions_all(norm, word)}
+    for start, end, flag in pronouns:
+        if start in owned and any(stop <= start for _, stop in named_assets):
+            hit("pronoun", norm[start:end], "the assets named in this question")
+            if not any(other[2] == flag and other[0] != start for other in pronouns):
+                p.flags.discard(flag)
+                p.said.pop(flag, None)
     for start, end in langs.question_spans(norm):
         cover.span(start, end)          # "running-not-running": a question form, already read as one
     about_levels = any(mentions_all(norm, word) for lang in langs.all for word in lang.flags.get("level_word", []))

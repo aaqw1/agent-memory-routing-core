@@ -69,8 +69,16 @@ class Handlers(CoreHandlers):
                 "remember": {"last_assets": [a["key"] for a in assets], **(extra or {})}}
 
     # ------------------------------------------------------------- resolving
+    def rows(self, name: str, **args: Any) -> list[dict]:
+        """A list tool's result, as a list. Some MCP servers send one content block per item and no
+        structured result, so a list of one arrives as the item itself."""
+        result = self.tool(name, **args)
+        if isinstance(result, list):
+            return result
+        return [result] if isinstance(result, dict) else []
+
     def all_assets(self) -> list[dict]:
-        return self.tool("list_tagged_assets_with_properties")
+        return self.rows("list_tagged_assets_with_properties")
 
     def find_assets(self, p: Parsed) -> list[dict] | dict:
         """The assets a question names. "it" after a list of several is asked about, not guessed."""
@@ -143,31 +151,33 @@ class Handlers(CoreHandlers):
             return found
         if not found:
             return self.no_asset(p)
-        lines, room = [], None
+        lines, named = [], []
         for a in found:
             rooms = a.get("rooms") or []
             if rooms:
                 lines.append(self.say("located", id=self.aid(a), level=a.get("level"), rooms=", ".join(rooms)))
-                room = room or rooms[0]
+                named += [fold(r) for r in rooms if fold(r) not in named]
             else:
                 lines.append(self.say("located_no_room", id=self.aid(a), level=a.get("level")))
         result = self.assets_result(found, self.with_missing(p, found, "\n".join(lines)))
-        if room:
-            match = next((r for r in self.tool("list_rooms") if fold(r["name"]) == fold(room)), None)
-            if match:
-                result["items"].append({"kind": "room", "label": match["name"], "sub": match["level"]})
-                result["remember"]["last_room"] = dict(match)
-                result["focus_rooms"] = [match]
+        if named:
+            # Every room the answer names is shown, not only the first asset's.
+            by_name = {fold(r["name"]): r for r in self.rows("list_rooms")}
+            matches = [by_name[name] for name in named if name in by_name]
+            if matches:
+                result["items"] += [{"kind": "room", "label": m["name"], "sub": m["level"]} for m in matches]
+                result["remember"]["last_room"] = dict(matches[0])
+                result["focus_rooms"] = matches
         return result
 
     def room_by_number(self, number: str) -> dict | None:
-        return next((r for r in self.tool("list_rooms") if (r.get("number") or "").upper() == number), None)
+        return next((r for r in self.rows("list_rooms") if (r.get("number") or "").upper() == number), None)
 
     def do_room_contents(self, p: Parsed) -> dict:
         room = self.room_by_number(p.room_ref)
         if room is None:
-            return {"text": self.say("no_such_room", room=p.room_ref)}
-        assets = self.tool("list_elements_in_room", room_name=room["name"])
+            return self.no_room(p)
+        assets = self.rows("list_elements_in_room", room_name=room["name"])
         if p.klass:
             assets = [a for a in assets if self.is_class(a, p.klass)]
         remember = {"last_room": dict(room), "last_level": room["level"]}
@@ -184,8 +194,8 @@ class Handlers(CoreHandlers):
 
     def scope_levels(self, p: Parsed) -> list[str] | dict:
         if p.level_unknown:
-            known = ", ".join(level["name"] for level in self.tool("list_levels"))
-            return {"text": self.say("no_such_level", level=p.level_unknown, known=known)}
+            known = ", ".join(level["name"] for level in self.rows("list_levels"))
+            return {"text": self.say("no_such_level", level=p.level_unknown, known=known), "missed": True}
         if p.level_group:
             return self.ask_level(p, p.level_group["members"], "group")
         return p.levels
@@ -194,7 +204,7 @@ class Handlers(CoreHandlers):
         levels = self.scope_levels(p)
         if isinstance(levels, dict):
             return levels
-        assets = [a for level in levels for a in self.tool("list_assets_on_level", level_name=level)]
+        assets = [a for level in levels for a in self.rows("list_assets_on_level", level_name=level)]
         if p.klass:
             assets = [a for a in assets if self.is_class(a, p.klass)]
         where = ", ".join(levels)
@@ -211,11 +221,13 @@ class Handlers(CoreHandlers):
         levels = self.scope_levels(p)
         if isinstance(levels, dict):
             return levels
-        rooms = [r for level in levels for r in self.tool("list_rooms_on_level", level_name=level)]
+        rooms = [r for level in levels for r in self.rows("list_rooms_on_level", level_name=level)]
         where = ", ".join(levels)
         if not rooms:
             return {"text": self.say("no_rooms_on", where=where)}
         lines = [f"- {r['name']}" for r in rooms[:MAX_LINES * 2]]
+        if len(rooms) > MAX_LINES * 2:
+            lines.append(self.say("more", n=len(rooms) - MAX_LINES * 2))
         return {"text": self.say("n_rooms_on", n=len(rooms), where=where) + "\n" + "\n".join(lines),
                 "items": [{"kind": "room", "label": r["name"], "sub": r["level"]} for r in rooms[:MAX_LINES]],
                 "focus_rooms": rooms, "focus_levels": levels, "remember": {"last_level": where}}
@@ -242,7 +254,7 @@ class Handlers(CoreHandlers):
             if p.room_ref:
                 room = self.room_by_number(p.room_ref)
                 if room is None:
-                    return {"text": self.say("no_such_room", room=p.room_ref)}
+                    return self.no_room(p)
                 base = [a for a in base if any(fold(r) == fold(room["name"]) for r in a.get("rooms") or [])]
                 said.append(self.say("scope_room", room=room["name"]).strip())
             if p.has_level:
@@ -254,14 +266,21 @@ class Handlers(CoreHandlers):
         elif p.room_ref:
             room = self.room_by_number(p.room_ref)
             if room is None:
-                return {"text": self.say("no_such_room", room=p.room_ref)}
-            base = self.tool("list_elements_in_room", room_name=room["name"])
+                return self.no_room(p)
+            base = self.rows("list_elements_in_room", room_name=room["name"])
             where = self.say("scope_room", room=room["name"])
+            if p.has_level:
+                # A level named next to the room narrows it too: room 401 holds nothing on L5.
+                levels = self.scope_levels(p)
+                if isinstance(levels, dict):
+                    return levels
+                base = [a for a in base if a.get("level") in levels]
+                said.append(self.say("scope_level", levels=", ".join(levels)).strip())
         elif p.has_level:
             levels = self.scope_levels(p)
             if isinstance(levels, dict):
                 return levels
-            base = [a for level in levels for a in self.tool("list_assets_on_level", level_name=level)]
+            base = [a for level in levels for a in self.rows("list_assets_on_level", level_name=level)]
             where = self.say("scope_level", levels=", ".join(levels))
         else:
             base = self.all_assets()
@@ -327,15 +346,24 @@ class Handlers(CoreHandlers):
         else:
             text = f"level {norm}" if norm.isdigit() else norm       # "4" answers "which level?" with level 4
             cover = Cover(text)
-            named, groups, other = [], [], False
+            named, groups, other, group_item = [], [], False, None
             for item in self.pack.semantic.find_levels(text, langs):
                 cover.span(*item["span"])
                 if item["kind"] == "name":
                     named.append(item["name"])
                 elif item["kind"] == "group":
                     groups.append(set(item["members"]))
+                    group_item = item
                 else:
                     other = True
+            if len(groups) == 1 and not named and not other and groups[0] < set(options) \
+                    and not langs.unknown_words(cover.rest().replace("-", " ")):
+                # "1" to "which level?": level 1 is several of the options. That is an answer, and a narrower
+                # question, which is asked next. (When the options ARE the group, it answers nothing.)
+                self.step("memory", "session", "answers the open question",
+                          {"asked": pending["question"], "chose": f'{group_item["said"]} ({len(groups[0])} levels)'})
+                return {"levels": list(pending.get("keep") or []), "level_group": {
+                    "group": group_item["group"], "members": group_item["members"], "alias": group_item["said"]}}
             chosen = [name for name in dict.fromkeys(named) if name in options]
             # "L1 block 37": the group only says where block 37 is. A group on its own is the very thing
             # that was ambiguous, and a level that is not an option is something else being asked.
@@ -379,9 +407,14 @@ class Handlers(CoreHandlers):
         return viewer
 
     # --------------------------------------------------------------- misc
+    # "missed": what was asked about does not exist. Nothing was answered, so the list an earlier answer
+    # gave stays what "them" and "it" point at.
     def no_asset(self, p: Parsed) -> dict:
         asked = ", ".join(v for _, v in p.ids) or self.say("asset_you_mean")
-        return {"text": self.say("no_asset", asked=asked)}
+        return {"text": self.say("no_asset", asked=asked), "missed": True}
+
+    def no_room(self, p: Parsed) -> dict:
+        return {"text": self.say("no_such_room", room=p.room_ref), "missed": True}
 
     def is_class(self, asset: dict, klass: str) -> bool:
         return fold(asset.get("name")) == fold(klass) or fold(asset.get("classification")) == fold(klass)

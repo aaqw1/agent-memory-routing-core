@@ -38,7 +38,7 @@ from ...mcp.snapshot import SnapshotTools
 
 
 def room_number(name: str) -> str:
-    match = re.search(r"([A-Za-z]?\d{2,4}[A-Za-z]?)\s*$", name or "")
+    match = re.search(r"([A-Za-z]?\d{1,4}[A-Za-z]?)\s*$", name or "")     # "Stair S1" has a number too
     return match.group(1).upper() if match else ""
 
 

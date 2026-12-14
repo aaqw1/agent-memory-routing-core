@@ -34,7 +34,7 @@ KEEP_SOURCE = ("Type Name", "Mark", "System Name")
 
 
 def room_number(name: str) -> str:
-    match = re.search(r"([A-Z]?\d{2,4}[A-Z]?)\s*$", name)
+    match = re.search(r"([A-Z]?\d{1,4}[A-Z]?)\s*$", name)       # "Stair S1" has a number too
     return match.group(1) if match else ""
 
 

@@ -316,5 +316,9 @@
  "detached_negations": [
   "no"
  ],
+ "possessives": [
+  "their",
+  "its"
+ ],
  "question_patterns": []
 }

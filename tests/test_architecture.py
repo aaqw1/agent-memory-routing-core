@@ -24,6 +24,21 @@ class McpTest(unittest.TestCase):
         self.assertIn("tandem-snapshot", agent.tools.server_info["name"])
         self.assertIn("list_assets_on_level", [t["name"] for t in agent.tools.tools])
 
+    def test_a_list_of_one_that_arrives_as_the_item_itself_is_still_a_list(self):
+        # Some MCP servers send one content block per item and no structured result (mcp/client.py):
+        # a room that holds one asset then comes back as that asset, not as a list of it.
+        pack = Pack.load(PACK)
+        inner = Agent(pack).tools
+
+        class OneBlockPerItem:
+            def call(self, name, args):
+                result = inner.call(name, args)
+                return result[0] if isinstance(result, list) and len(result) == 1 else result
+
+        r = Agent(pack, tools=OneBlockPerItem()).turn("what's in room 205")
+        self.assertEqual("room_contents", r["reply"]["intent"])
+        self.assertEqual(1, len(r["reply"]["viewer_action"]["assets"]))
+
     def test_a_failing_tool_is_reported_not_raised(self):
         class Broken:
             def call(self, name, args):
@@ -68,6 +83,12 @@ class FakeTandemServer:
 
 
 class LiveAdapterTest(unittest.TestCase):
+    def test_a_room_number_may_have_one_digit(self):
+        from agent_core.systems.tandem import room_number
+        for name, number in (("Stair S1", "S1"), ("Elevator E2", "E2"), ("Office Unit 401", "401"),
+                             ("Private Patio 507A", "507A"), ("Lobby", "")):
+            self.assertEqual(number, room_number(name), name)
+
     def test_the_trace_shows_what_really_went_over_mcp(self):
         server = FakeTandemServer()
         tools = TandemMcpTools(McpClient(InProcessTransport(server)), "urn-of-a-facility")

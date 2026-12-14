@@ -14,7 +14,8 @@ python scripts/bench_planner.py packs/snowdon --planner claude --model claude-so
 
 ## The two sets
 
-- **Golden set** (`packs/snowdon/evals.jsonl`, 157 cases, 53 turns that must be refused). With a planner in the
+- **Golden set** (`packs/snowdon/evals.jsonl`; 157 cases and 53 turns that must be refused when this was run,
+  more since). With a planner in the
   slot, no case may change. A planner that answers a question the set says must be refused shows up here.
 - **Paraphrase set** (`packs/snowdon/paraphrases.jsonl`, 29 questions). 17 are phrasings the rules cannot read
   but that mean a question the agent knows ("which machines have been scrapped"). 12 are traps: they look like

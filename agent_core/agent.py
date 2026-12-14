@@ -273,8 +273,12 @@ class Turn:
         return second.intent
 
     def finish(self, intent: str, p: Parsed, text: str, items: list | None = None, options: list | None = None,
-               remember: dict | None = None, keep: bool = True, **shown: Any) -> dict[str, Any]:
-        """End the turn. ``shown`` is whatever else the handler returned: it goes to ``viewer_action``."""
+               remember: dict | None = None, keep: bool = True, missed: bool = False,
+               **shown: Any) -> dict[str, Any]:
+        """End the turn. ``shown`` is whatever else the handler returned: it goes to ``viewer_action``.
+
+        ``missed``: the handler found nothing to answer about (no such room, level or asset).
+        """
         s = self.session
         if remember:
             s.update(remember)
@@ -282,9 +286,10 @@ class Turn:
                       {k: (v if not isinstance(v, list) else f"{len(v)} items") for k, v in remember.items()})
         referent = self.pack.domain.referent
         if referent and intent != "fallback" and referent not in (remember or {}) and not s.get("pending") \
-                and not self.failed:
+                and not self.failed and not missed:
             # This answer listed nothing a pronoun can point at (rooms, a count, help), so "them" and "it"
-            # have no referent any more. A refusal or a clarifying question leaves the earlier list in place.
+            # have no referent any more. A refusal, a clarifying question, or a question about something
+            # that does not exist ("room 999") leaves the earlier list in place.
             s[referent] = None
         if intent == "fallback":
             if keep and p.blocked != "referent":
