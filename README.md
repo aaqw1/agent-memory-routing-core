@@ -31,7 +31,7 @@ flowchart TD
 | **Memory** | Four kinds. *Skill*: one playbook per handler, listing the tools it may call. *Knowledge*: what words mean on this site. *Tool calls*: what a tool just returned, kept for minutes. *Session*: what this conversation is about. Memory picks the tool; it never answers. | `agent_core/memory/`, `packs/snowdon/` |
 | **Router and handlers** | Rules read the question. If every word is understood, one handler runs. If not, the agent names the words it did not understand. It does not guess. | `agent_core/router/`, `agent_core/domains/aec/` |
 | **MCP** | Every fact comes from a tool call: a recorded snapshot in the demo, a live MCP server in production. | `agent_core/mcp/`, `agent_core/systems/` |
-| **Eval** | A refused question waits for a person. The person says what it means, and the change is replayed against 175 fixed test cases (the golden set) before it is kept. | `agent_core/eval/`, `packs/snowdon/evals.jsonl` |
+| **Eval** | A refused question waits for a person. The person says what it means, and the change is replayed against 185 fixed test cases (the golden set) before it is kept. | `agent_core/eval/`, `packs/snowdon/evals.jsonl` |
 
 The design rules behind each part, with their limits: [docs/METHOD.md](docs/METHOD.md).
 

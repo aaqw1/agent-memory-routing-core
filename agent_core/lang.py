@@ -46,9 +46,6 @@ class Languages:
         words = [normalize(w) for lang in languages for w in lang.data.get("fillers", [])]
         self.fillers = frozenset(w for w in words if not CJK.search(w))
         self.cjk_fillers = sorted((w for w in words if CJK.search(w)), key=len, reverse=True)
-        # Words written only with filler characters that are not fillers ("upstairs" in Chinese).
-        self.cjk_words = sorted({normalize(w) for lang in languages for w in lang.data.get("not_fillers", [])},
-                                key=len, reverse=True)
         self._parts: tuple[frozenset, list[str]] | None = None
 
     def detect(self, text: str) -> str:
@@ -178,10 +175,6 @@ class Languages:
         out: list[str] = []
         for run in WORDS.findall(rest):
             if CJK.match(run):
-                for word in self.cjk_words:
-                    if word in run:
-                        out.append(word)
-                        run = run.replace(word, " ")
                 for filler in self.cjk_fillers:
                     run = run.replace(filler, " ")
                 out += run.split()

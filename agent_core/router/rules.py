@@ -214,15 +214,21 @@ def parse(norm: str, pack) -> Parsed:
                 # "the worst unit" asks for one. A word is singular when the pack also lists it with an "s".
                 p.limit = 1
                 hit("limit", found_words[0].group(0), "1 (asked for one)")
-    # "all assets and their status": a possessive after the assets it belongs to points at them, in this
-    # question, not at the last answer. Read as a pronoun, the earlier list would be answered for.
-    owned = {m.start() for word in langs.phrases("possessives") for m in mentions_all(norm, word)}
-    for start, end, flag in pronouns:
-        if start in owned and any(stop <= start for _, stop in named_assets):
-            hit("pronoun", norm[start:end], "the assets named in this question")
-            if not any(other[2] == flag and other[0] != start for other in pronouns):
-                p.flags.discard(flag)
-                p.said.pop(flag, None)
+    # "all assets and their status": the question itself names the assets, with "all". A pronoun after
+    # them points at those, not at the last answer; read as a reference, the earlier list would be
+    # answered for. "the units, what is their status" has no "all" and still refers back.
+    everything = [m.end() for word in langs.phrases("universals") for m in mentions_all(norm, word)]
+
+    def named_here(at: int) -> bool:
+        return any(said_all <= start and stop <= at and not any(said_all <= other[0] < start for other in pronouns)
+                   for said_all in everything for start, stop in named_assets)
+
+    here = [pronoun for pronoun in pronouns if named_here(pronoun[0])]
+    for start, end, flag in here:
+        hit("pronoun", norm[start:end], "the assets named in this question")
+        if all(other in here for other in pronouns if other[2] == flag):
+            p.flags.discard(flag)
+            p.said.pop(flag, None)
     for start, end in langs.question_spans(norm):
         cover.span(start, end)          # "running-not-running": a question form, already read as one
     about_levels = any(mentions_all(norm, word) for lang in langs.all for word in lang.flags.get("level_word", []))
@@ -236,6 +242,11 @@ def parse(norm: str, pack) -> Parsed:
         if char == "-" and norm[index - 1:index] in ("", " ") and norm[index + 1:index + 2] in ("", " ") \
                 and not cover.taken(index, index + 1):
             cover.span(index, index + 1)
+
+    # A word written only with filler characters ("upstairs" in Chinese) is still a word. The locale says
+    # where it stands as one; glued to a level or a building word before it, it is two fillers.
+    for pattern in langs.phrases("not_filler_patterns"):
+        extra_unknown += [m.group(0) for m in rx(pattern).finditer(norm) if not cover.taken(*m.span())]
 
     extra = frozenset(normalize(w) for w in sem.vocab.get("filler_words") or [])
     p.unknown = list(dict.fromkeys(langs.unknown_words(cover.rest(), extra) + extra_unknown))

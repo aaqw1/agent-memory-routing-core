@@ -22,6 +22,7 @@ from .mcp import snapshot_client
 from .memory import ToolCallMemory, injected_memory
 from .pack import Pack
 from .router import Parsed, Reading, read
+from .router.handlers import ToolResultError
 from .router.route import rewrite_fault
 from .text import normalize
 
@@ -211,7 +212,7 @@ class Turn:
         except SkillRefusal as exc:
             self.step("memory", "skill", "refused", str(exc))
             reply = {"text": self.say("refused")}
-        except ToolFailure as exc:
+        except (ToolFailure, ToolResultError) as exc:
             s["pending"], self.failed = None, True
             reply = {"text": self.say("tool_failed", error=str(exc))}
         return self.finish(intent, p, **reply)

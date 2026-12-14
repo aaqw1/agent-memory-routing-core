@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ...router.handlers import CoreHandlers
+from ...router.handlers import CoreHandlers, ToolResultError
 from ...router.rules import Parsed, option_reply
 from ...text import Cover, fold
 
@@ -71,11 +71,15 @@ class Handlers(CoreHandlers):
     # ------------------------------------------------------------- resolving
     def rows(self, name: str, **args: Any) -> list[dict]:
         """A list tool's result, as a list. Some MCP servers send one content block per item and no
-        structured result, so a list of one arrives as the item itself."""
+        structured result, so a list of one arrives as the item itself. Anything else (a notice, an
+        error object, nothing) is not an empty list: the turn says the tool could not be read."""
         result = self.tool(name, **args)
         if isinstance(result, list):
             return result
-        return [result] if isinstance(result, dict) else []
+        if isinstance(result, dict) and ("key" in result or "name" in result):
+            return [result]
+        self.step("mcp", "error", f"{name}: the result is not a list", type(result).__name__)
+        raise ToolResultError(f"{name} returned {type(result).__name__}, not a list")
 
     def all_assets(self) -> list[dict]:
         return self.rows("list_tagged_assets_with_properties")
@@ -270,12 +274,14 @@ class Handlers(CoreHandlers):
             base = self.rows("list_elements_in_room", room_name=room["name"])
             where = self.say("scope_room", room=room["name"])
             if p.has_level:
-                # A level named next to the room narrows it too: room 401 holds nothing on L5.
-                levels = self.scope_levels(p)
-                if isinstance(levels, dict):
-                    return levels
-                base = [a for a in base if a.get("level") in levels]
-                said.append(self.say("scope_level", levels=", ".join(levels)).strip())
+                # A level named next to the room says where the room is: room 401 is not on L5. It is
+                # the room's level that counts, not the unit's (a unit in a two-storey room hangs a level up).
+                if p.level_unknown:
+                    return self.scope_levels(p)
+                named = list(p.levels) + list((p.level_group or {}).get("members", []))
+                said.append(self.say("scope_level", levels=", ".join(p.levels) or p.level_group["alias"]).strip())
+                if room["level"] not in named:
+                    base = []
         elif p.has_level:
             levels = self.scope_levels(p)
             if isinstance(levels, dict):
@@ -292,7 +298,7 @@ class Handlers(CoreHandlers):
         status_field, maker_field = self.fields["status"], self.fields["maker"]
         if p.status:
             value, negated = p.status
-            kept = [a for a in kept if (str(self.value(a, status_field)) == value) != negated]
+            kept = [a for a in kept if (fold(self.value(a, status_field)) == fold(value)) != negated]
             said.append(self.say("f_status_not" if negated else "f_status", value=self.label("status_values", value)))
         if p.threshold:
             name, op, number = p.threshold
@@ -304,6 +310,7 @@ class Handlers(CoreHandlers):
         if p.sort:
             name, direction = p.sort
             kept.sort(key=lambda a: _num(self.value(a, name)), reverse=direction == "desc")
+            kept.sort(key=lambda a: _num(self.value(a, name)) == float("inf"))   # no value: after all that have one
             narrowed = p.status or p.threshold or p.manufacturer
             limit = p.limit or (len(kept) if narrowed else int(self.pack.semantic.vocab.get("default_rank_limit", 5)))
             # Never cut through a tie: everything that shares the last place is shown, and the answer says so.

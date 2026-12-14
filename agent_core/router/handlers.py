@@ -18,6 +18,10 @@ from typing import Any
 from .rules import Parsed
 
 
+class ToolResultError(Exception):
+    """A tool answered, but not with what a handler can read. The turn says so; it is not read as "nothing"."""
+
+
 class CoreHandlers:
     """The answers every domain needs. A domain's handlers build on this class."""
 

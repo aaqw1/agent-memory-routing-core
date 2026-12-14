@@ -316,9 +316,8 @@
  "detached_negations": [
   "no"
  ],
- "possessives": [
-  "their",
-  "its"
+ "universals": [
+  "all"
  ],
  "question_patterns": []
 }

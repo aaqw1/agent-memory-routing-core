@@ -7,7 +7,7 @@ from pathlib import Path
 
 from agent_core import Agent, Pack
 from agent_core.eval import approve_alias, approve_route
-from agent_core.mcp import InProcessTransport, McpClient, TandemMcpTools
+from agent_core.mcp import InProcessTransport, McpClient, TandemMcpTools, snapshot_client
 
 PACK = Path(__file__).resolve().parents[1] / "packs" / "snowdon"
 
@@ -38,6 +38,31 @@ class McpTest(unittest.TestCase):
         r = Agent(pack, tools=OneBlockPerItem()).turn("what's in room 205")
         self.assertEqual("room_contents", r["reply"]["intent"])
         self.assertEqual(1, len(r["reply"]["viewer_action"]["assets"]))
+
+    def test_a_result_that_is_no_list_is_an_error_not_an_empty_answer(self):
+        for unreadable in ({"error": "quota exceeded"}, "try again later", None):
+            class Notice:
+                def call(self, name, args):
+                    return unreadable
+
+            r = Agent(Pack.load(PACK), tools=Notice()).turn("show all assets")
+            self.assertIn("returned an error", r["reply"]["text"], repr(unreadable))
+            self.assertIsNone(r["reply"]["viewer_action"])
+
+    def test_values_a_live_system_may_send(self):
+        # A missing number is not the best of anything, and a status is the same word in any case.
+        pack = Pack.load(PACK)
+        facility = json.loads(json.dumps(pack.facility))
+        best = Agent(pack).turn("the best unit")["reply"]["viewer_action"]["assets"][0]["id"]
+        for asset in facility["assets"]:
+            props = asset["properties"]
+            if str(props["Maximo ID"]) == best:
+                del props["HealthScore"]
+            props["StatusDescription"] = props["StatusDescription"].title()
+        agent = Agent(pack, tools=snapshot_client(facility))
+        self.assertNotEqual(best, agent.turn("the best unit")["reply"]["viewer_action"]["assets"][0]["id"])
+        self.assertEqual(27, len(agent.turn("operating assets")["reply"]["viewer_action"]["assets"]))
+        self.assertEqual(10, len(agent.turn("assets not operating")["reply"]["viewer_action"]["assets"]))
 
     def test_a_failing_tool_is_reported_not_raised(self):
         class Broken:
