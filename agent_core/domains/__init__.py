@@ -9,7 +9,7 @@ room or a unit is. A domain supplies that:
 - ``new_session``      what a conversation remembers between turns, and ``referent``, the key that
                        "it" and "them" point at
 - ``planner_context``  the part of memory an LLM planner is given
-- ``taught_terms``     the vocabulary terms Eval may teach a new word for
+- ``taught_terms``     the glossary terms Eval may teach a new word for
 
 This is logic, not memory: what the words of one site mean, its playbooks and
 its learned routes are data, and live in that site's pack (``packs/<site>/``).
@@ -24,10 +24,9 @@ To add a domain, add a folder here with ``DOMAIN = YourDomain()`` in its
 plain identifier, so a data file can only pick a domain that is in this folder.
 
 Not swappable yet: the rules that read a question (``router/rules.py``), the
-vocabulary lookups (``memory/semantic.py``) and the words in ``locale/`` are
+glossary lookups (``memory/semantic.py``) and the words in ``locale/`` are
 still written for buildings. Until they are split, a second domain can change
-how questions are answered, not how they are read. docs/RESTRUCTURE_PLAN.md
-tracks that work.
+how questions are answered, not how they are read.
 """
 from __future__ import annotations
 
@@ -48,7 +47,7 @@ class Domain:
     handlers: type = CoreHandlers       # mixed into the turn: one ``do_<intent>(p)`` per intent
     referent: str | None = None         # the session key "it" and "them" point at; None: no pronouns here
     clarifies: frozenset = frozenset()  # intents that only ask a question back: Eval teaches no route to one
-    alias_sections: tuple = ()          # vocabulary sections shaped {term: {"aliases": [...]}}
+    alias_sections: tuple = ()          # glossary sections shaped {term: {"aliases": [...]}}
 
     # ---------------------------------------------------------------- session
     def new_session(self) -> dict[str, Any]:
@@ -62,7 +61,7 @@ class Domain:
     def planner_context(self, pack, session: dict[str, Any]) -> dict[str, Any]:
         """What a planner is given besides the playbooks and the learned routes.
 
-        ``vocabulary`` (terms by section) and ``session`` (what the conversation
+        ``glossary`` (terms by section) and ``session`` (what the conversation
         is about) are merged into the core's keys of those names; any other
         key is passed on as it is. Words and rules only, never facts.
         """
@@ -70,12 +69,12 @@ class Domain:
 
     # ------------------------------------------------------------------- eval
     def taught_terms(self, pack) -> dict[str, list[str]]:
-        """Every term a reviewer may teach a new word for, by vocabulary section."""
+        """Every term a reviewer may teach a new word for, by glossary section."""
         vocab = pack.semantic.vocab
         return {section: sorted(vocab.get(section) or {}) for section in self.alias_sections}
 
     def alias_list(self, pack, section: str, term: str) -> tuple[list[str], list[str]]:
-        """The list a new word for ``term`` is added to, and where that list is in vocabulary.json.
+        """The list a new word for ``term`` is added to, and where that list is in glossary.json.
 
         Raises ValueError when the term does not exist: nothing is created for it.
         """

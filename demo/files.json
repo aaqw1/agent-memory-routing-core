@@ -31,9 +31,9 @@
   "agent_core/text.py",
   "packs/snowdon/evals.jsonl",
   "packs/snowdon/facility.json",
+  "packs/snowdon/glossary.json",
   "packs/snowdon/pack.json",
   "packs/snowdon/routes.jsonl",
-  "packs/snowdon/skill.md",
-  "packs/snowdon/vocabulary.json"
+  "packs/snowdon/skill.md"
  ]
 }

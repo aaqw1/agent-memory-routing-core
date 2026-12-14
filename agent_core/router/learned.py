@@ -26,7 +26,9 @@ class LearnedRoutes:
     question as it was asked.
     """
 
-    def __init__(self, episodes: list[dict[str, Any]], skip: frozenset = frozenset()):
+    def __init__(self, episodes: list[dict[str, Any]], skip: frozenset = frozenset(),
+                 linking: frozenset = frozenset()):
+        self.linking = linking          # small words that change a meaning: "back from repair", "back for repair"
         self.all_episodes = episodes
         self.episodes = [e for e in episodes if e.get("enabled", True)]
         self.skip = skip
@@ -52,34 +54,46 @@ class LearnedRoutes:
         """
         return [piece for piece in _PIECES.findall(text) if piece not in self.skip]
 
-    def match(self, text: str, phrase: str) -> str | None:
-        """If ``phrase`` is contained in ``text``, the words of ``text`` it does not cover ("on L4"); else None."""
+    def match(self, text: str, phrase: str) -> tuple[str, str] | None:
+        """If ``phrase`` is contained in ``text``, what stands before and after it; else None.
+
+        Both sides are returned as written, fillers included: the "to" of
+        "what is down on L2 to L4" is a filler in most places and a range here.
+        """
         phrase = normalize(phrase)
         if CJK.search(phrase):
             # CJK has no word spaces: the phrasing must appear as it is, spaces aside.
             compact = re.sub(r"\s+", "", phrase)
             found = re.search(r"\s*".join(map(re.escape, compact)), text)
-            return None if not found else f"{text[:found.start()]} {text[found.end():]}".strip()
+            return None if not found else (text[:found.start()].strip(), text[found.end():].strip())
         wanted = self.content(phrase)
-        pieces = self.content(text)
+        pieces = [m for m in _PIECES.finditer(text) if m.group(0) not in self.skip]
         if not wanted:
             return None
         for start in range(len(pieces) - len(wanted) + 1):
-            if pieces[start:start + len(wanted)] == wanted:
-                return " ".join(pieces[:start] + pieces[start + len(wanted):])
+            part = pieces[start:start + len(wanted)]
+            if [m.group(0) for m in part] == wanted and self._links(text[part[0].start():part[-1].end()], wanted) \
+                    == self._links(phrase, wanted):
+                return text[:part[0].start()].strip(), text[part[-1].end():].strip()
         return None
 
-    def candidates(self, text: str) -> list[tuple[dict[str, Any], str, str]]:
-        """(episode, phrase, carried words) for every phrasing contained in the question, most specific first."""
-        found: list[tuple[int, int, dict[str, Any], str, str]] = []
+    def _links(self, text: str, wanted: list[str]) -> list[str]:
+        """The linking words between the first and the last content word of a phrasing."""
+        words = text.split()
+        inside = words[words.index(wanted[0]) if wanted[0] in words else 0:]
+        return [word for word in inside if word in self.linking]
+
+    def candidates(self, text: str) -> list[tuple[dict[str, Any], str, str, str]]:
+        """(episode, phrase, text before, text after) for every phrasing in the question, most specific first."""
+        found: list[tuple[int, int, dict[str, Any], str, tuple[str, str]]] = []
         for order, episode in enumerate(self.episodes):
-            best: tuple[int, str, str] | None = None
+            best: tuple[int, str, tuple[str, str]] | None = None
             for phrase in episode.get("phrases", []):
-                carried = self.match(text, phrase)
+                around = self.match(text, phrase)
                 size = len(re.sub(r"\s+", "", normalize(phrase)))
-                if carried is not None and (best is None or size > best[0]):
-                    best = (size, phrase, carried)
+                if around is not None and (best is None or size > best[0]):
+                    best = (size, phrase, around)
             if best:
                 found.append((best[0], order, episode, best[1], best[2]))
         found.sort(key=lambda f: (-f[0], f[1]))
-        return [(episode, phrase, carried) for _, _, episode, phrase, carried in found]
+        return [(episode, phrase, *around) for _, _, episode, phrase, around in found]

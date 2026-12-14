@@ -370,8 +370,8 @@
     "风管",
     "系统"
    ],
-   "en": "This facility has no system data (no air networks or connected systems).",
-   "zh": "这个设施没有系统数据 (没有风管网络等连接关系)。"
+   "en": "I cannot answer questions about systems here: not which system a unit is in, nor what is connected to what.",
+   "zh": "这里不能回答系统方面的问题: 不能查设备属于哪个系统, 也不能查谁和谁相连。"
   }
  ]
 }

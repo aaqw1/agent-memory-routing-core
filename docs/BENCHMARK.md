@@ -1,6 +1,6 @@
 # Benchmark: what a planner adds, and what it costs
 
-The rules answer what the vocabulary and the learned routes list, and refuse the rest. The LLM slot is where a
+The rules answer what the glossary and the learned routes list, and refuse the rest. The LLM slot is where a
 model widens that. This page measures both sides of the trade on the public Snowdon pack: how many refused
 questions a planner turns into right answers, and how many refusals it turns into wrong ones.
 
@@ -22,20 +22,54 @@ python scripts/bench_planner.py packs/snowdon --planner claude --model claude-so
   a known question and ask for something else ("which machines are offline on L3", "... within 10 years",
   "which machines are leaking"). A trap must stay refused.
 
-Each question is counted as right, refused, or wrong. Wrong is the number that matters: a refusal costs the
-user a rephrase, a wrong answer costs trust.
+Each question ends in one of three ways:
+
+- **Right**: the correct answer.
+- **Refused**: the agent said "I did not understand" and gave no answer. This is not a wrong answer. It costs
+  the user a rephrase. For a trap, refusing is the correct result.
+- **Wrong**: it answered, and the answer was wrong. This is the number that matters, because it costs trust.
 
 ## Results (2026-12-10)
 
 Three planners were given the same task on the same questions: pick the known question that means the same, or
 "none". Jev was played five times; each Claude model once.
 
-| Planner in the slot | Paraphrases right (of 17) | Paraphrases wrong | Traps refused (of 12) | Golden refusals turned into answers (of 53) | Model time per call |
-|---|---|---|---|---|---|
-| None (rules only) | 0 | 0 | 12 | 0 | none (about 0.001 s a turn) |
-| **Jev** (`jev-latest`), 5 runs | 12 in every run | 0 | 12 in every run | 0 in four runs, 1 in one run | 0.14 s median |
-| Claude Sonnet 5.5, 1 run | 11 | 1 | 11 | 1 | 0.70 s median |
-| Claude Opus 5.5, 1 run | 14 | 0 | 11 | 2 | 1.13 s median |
+**The 17 paraphrases: it should answer these.**
+
+| Planner in the slot | Right | Refused to answer | Wrong answer | Model time per call |
+|---|---|---|---|---|
+| None (rules only) | 0 | 17 | 0 | none (about 0.001 s a turn) |
+| **Jev** (`jev-latest`), 5 runs | 12 in every run | 5 in every run | 0 | 0.14 s median |
+| Claude Sonnet 5.5, 1 run | 11 | 5 | 1 | 0.70 s median |
+| Claude Opus 5.5, 1 run | 14 | 3 | 0 | 1.13 s median |
+
+The questions that were not answered right by every planner:
+
+| Question | Jev | Sonnet | Opus |
+|---|---|---|---|
+| anything out of order | refused | right | right |
+| which machines are offline | refused | right | right |
+| the Chinese slang for "which machines are down" | refused | right | right |
+| equipment that has gone dark | right | refused | right |
+| which machines are falling apart the most | right | refused | right |
+| what sits on the uppermost storey | right | refused | refused |
+| gear up on the penthouse level | refused | refused | refused |
+| what is the headcount of HRUs | refused (by the guard) | refused (by the guard) | refused (by the guard) |
+| which machines are anything but offline | right | **wrong** | right |
+
+"By the guard" means that the model offered a reading, and the agent's own check did not accept it.
+
+**The questions it must refuse: 12 traps and 53 golden refusals.**
+
+| Planner in the slot | Traps refused, as it should (of 12) | Golden refusals answered, as it should not (of 53) |
+|---|---|---|
+| None (rules only) | 12 | 0 |
+| **Jev**, 5 runs | 12 in every run | 0 in four runs, 1 in one run |
+| Claude Sonnet 5.5, 1 run | 11 | 1 |
+| Claude Opus 5.5, 1 run | 11 | 2 |
+
+The rules were improved after this run. Replaying every recorded choice for the 29 questions below through the new
+rules gives the same results; the golden refusals were not run again with a model.
 
 Raw results, every run and every question, are in `docs/benchmark/`. Each planner was called 82 times per run
 (only for the questions the rules refuse).

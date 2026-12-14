@@ -14,7 +14,7 @@ a model in the slot and it is asked at exactly that point. The slot is where you
 fits it.
 
 **What the model is given** (`memory`, built by `agent_core/memory/injected.py`): the handlers with the first
-rule of each playbook (`skill.md`), the vocabulary terms, the level names, the learned routes, the questions
+rule of each playbook (`skill.md`), the glossary terms, the level names, the learned routes, the questions
 the rules are known to read (`known_questions`), and what the conversation is about. Words and rules only: it
 gets no tool and no facility data.
 
@@ -109,7 +109,7 @@ Credentials stay in the tool server's own environment; this package never reads 
 ## Another site, another language, another domain
 
 - **Another site** is the common case, and needs no code: a new pack. Make a folder like `packs/snowdon/` in
-  your own repository. Write `vocabulary.json` first (what do users call things), then `skill.md`, then the
+  your own repository. Write `glossary.json` first (what do users call things), then `skill.md`, then the
   identifier patterns and field names in `pack.json`, then the golden set, refusals included.
 - **Another language**: one more JSON file in `agent_core/locale/`.
 - **Another viewer**: any viewer with an adapter that has `apply(action)` and `reset()` (the demo uses
@@ -124,5 +124,4 @@ Credentials stay in the tool server's own environment; this package never reads 
   rankings; `router/rules.py`) and the building words in `locale/` are still in the core. A field with the
   same shape (places that hold tagged things with properties: a plant, a campus, a data hall) is the closest
   fit, and has not been tried. A field with another shape (orders, patients, tickets) needs its own reading
-  rules first. [RESTRUCTURE_PLAN.md](RESTRUCTURE_PLAN.md) names the files and the steps (6 to 9);
-  they are deferred until a second real domain needs them.
+  rules first.

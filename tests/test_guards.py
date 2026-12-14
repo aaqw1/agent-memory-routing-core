@@ -257,13 +257,31 @@ class EvalGuardTest(unittest.TestCase):
     def test_a_word_that_already_does_something_cannot_be_taught(self):
         for word, why in (("worst", "ranking word"), ("years", "unit word"), ("under", "comparison word"),
                           ("or", "language layer"), ("HRU409", "already read as identifier"),
-                          ("4th floor", "language layer"), ("lvl", "language layer"), ("up", "filler"),
+                          ("4th floor", "language layer"), ("lvl", "language layer"), ("up", "language layer"),
                           ("least", "language layer"), ("number", "language layer"),
                           ("broken assets", "already a word the agent uses"),
                           ("20", "no letters")):
             self.assertIn(why, self.refused(approve_alias, "status_values", "DECOMMISSIONED", word), word)
 
-    def test_a_refused_approval_leaves_no_trace_in_the_vocabulary(self):
+    def test_an_approval_cannot_reach_inside_a_name_or_drop_a_condition(self):
+        # "mechanical" as a word for L4 would turn "Calder Mechanical" into a floor.
+        self.assertIn("part of a name", self.refused(approve_alias, "level_aliases", "L4", "mechanical"))
+        # The meaning says nothing about L4, so "Northwind units out of action on L4" would lose it.
+        self.assertIn("does not mean", self.refused(approve_route, "units out of action on L4", "assets not operating"))
+        for phrase in ("which of them are kaput units", "which floors have kaput units"):     # a list, a count of floors
+            self.assertIn("does not mean", self.refused(approve_route, phrase, "assets not operating"))
+        approve_route(self.pack, "units out of action", "assets not operating")
+        self.assertEqual(1, shown(Agent(self.pack).turn("units out of action on L4")))
+
+    def test_a_learned_route_does_not_cut_through_words_the_rules_know(self):
+        approve_route(self.pack, "service units", "assets on L4")
+        r = Agent(self.pack).turn("which in service units have health below 42")     # "in service" is a status
+        self.assertEqual(["50001"], [i["id"] for i in r["reply"]["items"]])
+        approve_route(self.pack, "back from repair", "operating assets")
+        self.assertEqual(7, shown(Agent(self.pack).turn("which units are back from repair on L4")))
+        self.assertEqual("fallback", Agent(self.pack).turn("which units are back for repair on L4")["reply"]["intent"])
+
+    def test_a_refused_approval_leaves_no_trace_in_the_glossary(self):
         before = json.dumps(self.pack.semantic.vocab, sort_keys=True)
         self.assertNotIn("L4", self.pack.semantic.vocab.get("level_aliases", {}))
         self.assertIn("existing question", self.refused(approve_alias, "level_aliases", "L4", "broken"))

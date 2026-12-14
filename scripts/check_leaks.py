@@ -34,8 +34,7 @@ translated, abbreviated, compressed or encoded (base64, an image of text); a
 word of four letters or fewer glued to other letters or digits, or spelled
 with spaces between its letters; a key in a format the pattern table does
 not list; anything a word list does not name. It lowers the risk; it does not prove a repository
-is clean. Start a public repository from a clean history (see
-retrospective.md).
+is clean. Start a public repository from a clean history.
 
     python scripts/check_leaks.py            # exit 1 on any hit
     git config core.hooksPath scripts/hooks  # run it before every commit

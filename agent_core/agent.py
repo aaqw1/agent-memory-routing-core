@@ -74,7 +74,7 @@ class Agent:
     def review_json(self) -> str:
         return json.dumps({
             "candidates": [{**c, "suggestions": review.suggest(self.pack, c["text"])} for c in self.candidates],
-            "terms": review.vocabulary_terms(self.pack),
+            "terms": review.glossary_terms(self.pack),
         }, ensure_ascii=False)
 
     def approve_json(self, kind: str, payload_json: str) -> str:
@@ -235,7 +235,7 @@ class Turn:
             self.step("memory", "semantic", "no facility words recognised")
         if reading.parsed.unknown:
             self.step("memory", "semantic", "not understood: " + ", ".join(reading.parsed.unknown),
-                      "no rule, vocabulary entry or learned route explains these words")
+                      "no rule, glossary entry or learned route explains these words")
         if reading.parsed.blocked in ("unused", "referent"):
             self.step("router", "rules", "understood but not usable here: " + ", ".join(reading.parsed.unused),
                       "the handler that matched would have ignored it" if reading.parsed.blocked == "unused"
@@ -246,7 +246,7 @@ class Turn:
     def ask_planner(self) -> str:
         """No handler matched. An LLM planner, if there is one, may offer ONE question to try instead."""
         memory = injected_memory(self.pack, self.session)
-        size = {"handlers": len(memory["handlers"]), "vocabulary terms": sum(map(len, memory["vocabulary"].values())),
+        size = {"handlers": len(memory["handlers"]), "glossary terms": sum(map(len, memory["glossary"].values())),
                 "learned routes": len(memory["learned_routes"])}
         planner = self.agent.planner
         if planner is None:

@@ -3,7 +3,7 @@
 | part       | answers                          | lives in                   | changed by  |
 |------------|----------------------------------|----------------------------|-------------|
 | skill      | how do I answer this intent?     | pack/skill.md              | people      |
-| semantic   | what does this word mean here?   | pack/vocabulary.json       | people, Eval|
+| semantic   | what does this word mean here?   | pack/glossary.json       | people, Eval|
 | tool_calls | what did a tool just return?     | in process, short TTL      | every call  |
 | session    | what are we talking about?       | the session dict           | every turn  |
 

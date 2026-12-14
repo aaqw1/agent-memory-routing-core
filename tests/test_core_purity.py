@@ -2,8 +2,7 @@
 
 Partial for now. Five core files are still written for buildings (``STILL_BUILDING``); they are
 listed here so that the list can only shrink: a clean file that picks up a building name fails, and
-so does a listed file that has become clean and was not taken off the list
-(docs/RESTRUCTURE_PLAN.md, steps 6 to 9).
+so does a listed file that has become clean and was not taken off the list.
 """
 import ast
 import json
@@ -25,7 +24,7 @@ FILE_SHIMS = {"jev.py": "agent_core.llm_planners.jev", "claude.py": "agent_core.
               "mcp/tandem.py": "agent_core.systems.tandem.adapter"}
 LAZY_SHIMS = {"mcp/__init__.py": "agent_core.systems.tandem", "router/__init__.py": "agent_core.domains.aec.handlers"}
 
-# Names that belong to buildings: session keys, fields of a reading, vocabulary sections, tool names.
+# Names that belong to buildings: session keys, fields of a reading, glossary sections, tool names.
 BUILDING_NAMES = ("last_assets", "last_room", "last_level", "level_names", "level_aliases", "level_group", "klass",
                   "room_ref", "focus_rooms", "focus_levels", "clarify_level", "asset_classes",
                   "list_levels", "list_rooms", "list_tagged_assets_with_properties", "list_assets_on_level",

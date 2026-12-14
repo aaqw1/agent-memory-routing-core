@@ -4,7 +4,7 @@
    were not understood. The queue belongs to the agent, not to one chat.
 2. A person reviews it and says what it means: either
    - a phrasing -> a canonical question (a learned route, used by the Router), or
-   - a word -> an existing vocabulary term (a semantic alias, used by Memory).
+   - a word -> an existing glossary term (a semantic alias, used by Memory).
 3. An approval is checked before it is learned (``approve_route`` /
    ``approve_alias``). It is refused when
    - the meaning does not reach a real handler,
@@ -29,7 +29,7 @@ import re
 import time
 from typing import Any
 
-from ..router.route import Reading, read
+from ..router.route import Reading, dropped, read
 from ..router.rules import parse
 from ..text import CJK, normalize, tokens
 
@@ -102,6 +102,10 @@ def approve_route(pack, phrase: str, canonical: str, reviewer: str = "") -> dict
         # then rewrite these known words inside every other question that contains them.
         raise ValueError(f'every word of "{phrase}" is already understood; a route may only teach a phrasing '
                          "with at least one word the agent does not know")
+    if (fault := dropped(current.parsed, target.parsed)):
+        # "units out of action on L4" -> "assets not operating" would lose the L4 in every question it is used for.
+        raise ValueError(f'"{phrase}" does not mean "{canonical}": {fault}. Teach only the new words, or say the '
+                         "same level, number or name in the meaning too")
     compact = re.sub(r"\s+", "", normalize(phrase))
     if (len(compact) < 4) if CJK.search(compact) else (len(pack.routes.content(normalize(phrase))) < 2):
         # One word taught as a whole question is rewritten inside every question that contains it:
@@ -137,7 +141,7 @@ def approve_alias(pack, section: str, canonical: str, alias: str, reviewer: str 
     alias = normalize(alias)
     vocab, langs = pack.semantic.vocab, pack.languages
     if section not in pack.domain.taught_terms(pack):
-        raise ValueError(f"unknown vocabulary section {section}")
+        raise ValueError(f"unknown glossary section {section}")
     if not alias:
         raise ValueError("the word is empty")
     if len(alias) < 2 and not CJK.search(alias):
@@ -149,6 +153,9 @@ def approve_alias(pack, section: str, canonical: str, alias: str, reviewer: str 
         raise ValueError(f'"{alias}" is {role}; it cannot carry a meaning of its own')
     if (taken := pack.semantic.taken_by(alias)):
         raise ValueError(f'"{alias}" already means {taken}')
+    if (inside := pack.semantic.part_of(alias, section, canonical)):
+        raise ValueError(f'"{alias}" is part of a name this facility already uses ({inside}); it would also be read '
+                         "inside that name")
     as_read = parse(alias, pack)
     if as_read.hits:
         first = as_read.hits[0]
@@ -165,16 +172,16 @@ def approve_alias(pack, section: str, canonical: str, alias: str, reviewer: str 
         before = _readings(pack)
         target.append(alias)
         _unchanged(pack, before)
-    except Exception:           # put the vocabulary back exactly as it was, empty lists included
+    except Exception:           # put the glossary back exactly as it was, empty lists included
         vocab.clear()
         vocab.update(snapshot)
         raise
     return {"kind": "alias", "section": section, "term": canonical, "alias": alias,
-            "export": {"file": "vocabulary.json", "change": "add to this list", "path": path, "value": alias,
+            "export": {"file": "glossary.json", "change": "add to this list", "path": path, "value": alias,
                        "line": f'{" > ".join(path)}: add {json.dumps(alias, ensure_ascii=False)}'
                                + (f"  (approved by {reviewer})" if reviewer else "")}}
 
 
-def vocabulary_terms(pack) -> dict[str, list[str]]:
-    """Every term a word can be taught for, by vocabulary section."""
+def glossary_terms(pack) -> dict[str, list[str]]:
+    """Every term a word can be taught for, by glossary section."""
     return pack.domain.taught_terms(pack)

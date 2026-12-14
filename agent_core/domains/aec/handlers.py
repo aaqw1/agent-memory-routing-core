@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...router.handlers import CoreHandlers, ToolResultError
-from ...router.rules import Parsed, option_reply
+from ...router.rules import Parsed, option_reply, parse
 from ...text import Cover, fold
 
 MAX_LINES = 12
@@ -37,7 +37,7 @@ class Handlers(CoreHandlers):
         return str(self.value(asset, self.fields["tag"]) or "")
 
     def shown(self, name: str, value: Any) -> Any:
-        """A raw value as the user reads it: status values use the vocabulary's label."""
+        """A raw value as the user reads it: status values use the glossary's label."""
         return self.label("status_values", str(value)) if name == self.fields["status"] else value
 
     def asset_item(self, a: dict) -> dict:
@@ -94,6 +94,9 @@ class Handlers(CoreHandlers):
                     actual = self.value(a, name)
                     if actual is not None and str(actual).upper() == wanted and a not in found:
                         found.append(a)
+            if "same" in p.flags and len(found) > 1:
+                pairs = "; ".join(f"{self.aid(a)} = {self.tag(a)}" for a in found)
+                return {"text": self.say("ids_differ", pairs=pairs), "missed": True}
             return found
         last = self.session.get("last_assets") or []
         found = [a for a in everything if a["key"] in last]
@@ -248,6 +251,15 @@ class Handlers(CoreHandlers):
         head = self.say("facility_total", n=len(assets), noun=self.noun(p, len(assets)), summary=summary)
         return self.assets_result(assets, head + "\n" + self.asset_list(assets))
 
+    def room_on_level(self, p: Parsed, room: dict, assets: list[dict], said: list[str]) -> list[dict]:
+        """A level named next to a room says where the room is: room 401 is not on L5. It is the room's
+        level that counts, not the unit's (a unit in a two-storey room hangs a level up)."""
+        named = list(p.levels) + list((p.level_group or {}).get("members", []))
+        said.append(self.say("scope_level", levels=", ".join(p.levels) or p.level_group["alias"]).strip())
+        if "level_apart" in p.flags:        # "on L5 and in room 406": two conditions on the unit
+            return [a for a in assets if a.get("level") in named]
+        return assets if room["level"] in named else []
+
     def do_asset_filter(self, p: Parsed) -> dict:
         last = self.session.get("last_assets")
         said: list[str] = []
@@ -261,7 +273,9 @@ class Handlers(CoreHandlers):
                     return self.no_room(p)
                 base = [a for a in base if any(fold(r) == fold(room["name"]) for r in a.get("rooms") or [])]
                 said.append(self.say("scope_room", room=room["name"]).strip())
-            if p.has_level:
+            if p.has_level and p.room_ref and not p.level_unknown:
+                base = self.room_on_level(p, room, base, said)
+            elif p.has_level:
                 levels = self.scope_levels(p)
                 if isinstance(levels, dict):
                     return levels
@@ -274,14 +288,9 @@ class Handlers(CoreHandlers):
             base = self.rows("list_elements_in_room", room_name=room["name"])
             where = self.say("scope_room", room=room["name"])
             if p.has_level:
-                # A level named next to the room says where the room is: room 401 is not on L5. It is
-                # the room's level that counts, not the unit's (a unit in a two-storey room hangs a level up).
                 if p.level_unknown:
                     return self.scope_levels(p)
-                named = list(p.levels) + list((p.level_group or {}).get("members", []))
-                said.append(self.say("scope_level", levels=", ".join(p.levels) or p.level_group["alias"]).strip())
-                if room["level"] not in named:
-                    base = []
+                base = self.room_on_level(p, room, base, said)
         elif p.has_level:
             levels = self.scope_levels(p)
             if isinstance(levels, dict):
@@ -312,7 +321,7 @@ class Handlers(CoreHandlers):
             kept.sort(key=lambda a: _num(self.value(a, name)), reverse=direction == "desc")
             kept.sort(key=lambda a: _num(self.value(a, name)) == float("inf"))   # no value: after all that have one
             narrowed = p.status or p.threshold or p.manufacturer
-            limit = p.limit or (len(kept) if narrowed else int(self.pack.semantic.vocab.get("default_rank_limit", 5)))
+            limit = p.limit or (len(kept) if narrowed or "every" in p.flags else int(self.pack.semantic.vocab.get("default_rank_limit", 5)))
             # Never cut through a tie: everything that shares the last place is shown, and the answer says so.
             cut = _num(self.value(kept[limit - 1], name)) if 0 < limit <= len(kept) else None
             tied = [a for a in kept[limit:] if _num(self.value(a, name)) == cut]
@@ -322,6 +331,8 @@ class Handlers(CoreHandlers):
             if tied:
                 rule = self.say("ties", rule=rule, n=len([a for a in kept if _num(self.value(a, name)) == cut]))
             said.append(rule)
+        if not said and not kept:
+            return {"text": self.say("last_empty"), "remember": {"last_assets": []}}
         if not said:
             return self.assets_result(kept, self.say("all_of_them", n=len(kept), noun=self.noun(p, len(kept)))
                                       + "\n" + self.asset_list(kept))
@@ -354,6 +365,7 @@ class Handlers(CoreHandlers):
             text = f"level {norm}" if norm.isdigit() else norm       # "4" answers "which level?" with level 4
             cover = Cover(text)
             named, groups, other, group_item = [], [], False, None
+            left = None
             for item in self.pack.semantic.find_levels(text, langs):
                 cover.span(*item["span"])
                 if item["kind"] == "name":
@@ -371,14 +383,19 @@ class Handlers(CoreHandlers):
                           {"asked": pending["question"], "chose": f'{group_item["said"]} ({len(groups[0])} levels)'})
                 return {"levels": list(pending.get("keep") or []), "level_group": {
                     "group": group_item["group"], "members": group_item["members"], "alias": group_item["said"]}}
+            if len(named) > 1:          # "L2 to L5" is a range here too, not the two levels at its ends
+                whole = parse(text, self.pack)
+                named = whole.levels
+                left = whole.unknown            # "block 35 or block 37": the "or" is read there
             chosen = [name for name in dict.fromkeys(named) if name in options]
             # "L1 block 37": the group only says where block 37 is. A group on its own is the very thing
             # that was ambiguous, and a level that is not an option is something else being asked.
             if other or len(chosen) != len(set(named)) or any(not (group & set(chosen)) for group in groups) \
-                    or langs.unknown_words(cover.rest().replace("-", " ")):
+                    or (langs.unknown_words(cover.rest().replace("-", " ")) if left is None else left):
                 chosen = []
         if not chosen:
-            reply = option_reply(norm, options, langs.phrases("all_replies"))
+            everything = langs.phrases("all_replies") + (langs.phrases("both_replies") if len(options) == 2 else [])
+            reply = option_reply(norm, options, everything)
             if reply == "*" and slot != "asset":
                 chosen = list(options)
             elif reply and reply != "*":

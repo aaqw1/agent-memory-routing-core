@@ -11,8 +11,8 @@ import unicodedata
 from functools import lru_cache
 
 CJK = re.compile(r"[\u4e00-\u9fff]")
-# Punctuation that carries no meaning. "!" is here too: the ones that do mean something are rewritten first.
-PUNCT = re.compile(r"[?!.,;:\"'()\[\]{}\uff0c\u3002\uff1f\uff01\u3001\uff1a\uff1b\u201c\u201d\u2018\u2019"
+# Punctuation that carries no meaning, except a decimal point ("2.5"). "!" is here too: the ones that do mean something are rewritten first.
+PUNCT = re.compile(r"(?<!\d)\.|\.(?!\d)|[?!,;:\"'()\[\]{}\uff0c\u3002\uff1f\uff01\u3001\uff1a\uff1b\u201c\u201d\u2018\u2019"
                    r"\uff08\uff09\u300a\u300b\u300c\u300d\u3010\u3011\u00b7]")
 WORDS = re.compile(r"[\u4e00-\u9fff]+|[^\W_\u4e00-\u9fff]+")
 # Whatever is neither a word nor a space once a question is normalised is a symbol. A symbol is never a
@@ -32,6 +32,7 @@ _REWRITES = (
     (re.compile(r"\.{2,}|\u2026"), " ~ "),                      # "L3..L5"
     (re.compile(r"[\u2010-\u2015\u2212]"), "-"),                # every dash is a hyphen
     (re.compile(r"#(?=\s*\d)"), " "),                            # "#50031" is "50031"
+    (re.compile(r"(?<![A-Za-z0-9_.])\.(?=\d)"), "0."),                # ".5" is 0.5, not 5
     (re.compile(r"\s*([<>=]+)\s*"), r" \1 "),                   # "health<50" reads like "health < 50"
 )
 
@@ -46,7 +47,7 @@ def fold(text) -> str:
 
 @lru_cache(maxsize=4096)
 def normalize(text: str) -> str:
-    text = str(text or "")
+    text = unicodedata.normalize("NFKC", str(text or ""))        # full-width digits and points first
     for pattern, replacement in _REWRITES:   # before punctuation is dropped: "!" and "." carry meaning here
         text = pattern.sub(replacement, text)
     text = PUNCT.sub(" ", fold(text))
@@ -88,7 +89,7 @@ def tokens(text: str, skip: frozenset = frozenset()) -> set[str]:
 
 
 class Cover:
-    """Which characters of a question some rule or vocabulary entry has explained.
+    """Which characters of a question some rule or glossary entry has explained.
 
     Whatever is left at the end is what the agent did not understand, and it
     must say so instead of answering a wider question.
