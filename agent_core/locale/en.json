@@ -316,5 +316,8 @@
  "detached_negations": [
   "no"
  ],
+ "universals": [
+  "all"
+ ],
  "question_patterns": []
 }

@@ -11,12 +11,17 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const COLORS = { wall: 0xdcd8cf, slab: 0xb9b4aa, glass: 0x9cc3da, asset: 0x6f8ca3, hit: 0xe8590c, room: 0x2b6cb0 };
+const CUT_ABOVE = 3.0;    // m above the floor of the highest level in focus: the section height
+const FLOOR_BAND = 0.6;   // m above a level's floor that still counts as that floor
+const FLAT = 0.985;       // |normal.y| of a triangle that is a floor, not a sloped roof
+const SHAFT_DROP = 3.0;   // a room that starts this far below its level is a stair or elevator shaft
 
 export class SceneViewer {
   constructor(container) {
     this.container = container;
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.localClippingEnabled = true;
     container.append(this.renderer.domElement);
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xeef0f2);
@@ -38,7 +43,13 @@ export class SceneViewer {
       ghost: new THREE.MeshStandardMaterial({ color: 0xbfc4ca, transparent: true, opacity: 0.08, depthWrite: false,
         flatShading: true }),
     };
-    this.shell = [];          // {mesh, level, kind, minY}
+    // The building is cut by a real section plane, not by hiding whole meshes: the shell is one mesh per
+    // level and kind, and a wall that starts on L1 runs up to the roof. Units and room volumes are not cut.
+    this.materials.floor = this.materials.slab.clone();
+    this.materials.ghostAsset = this.materials.ghost.clone();
+    this.cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+    this.cutMaterials = [this.materials.wall, this.materials.slab, this.materials.glass, this.materials.ghost];
+    this.shell = [];          // {mesh, level, kind, minY, floor}
     this.assets = new Map();  // mark -> mesh
     this.rooms = [];          // from scene.json
     this.levelBase = new Map();
@@ -71,9 +82,13 @@ export class SceneViewer {
       }
     });
     this.scene.add(gltf.scene);
-    for (const room of this.rooms) {
-      const base = this.levelBase.get(room.level);
-      if (base === undefined || room.elevation < base) this.levelBase.set(room.level, room.elevation);
+    // A level's floor is where most of its rooms start. Not the lowest one: a stair or elevator shaft is
+    // listed on one level and starts in the basement.
+    const starts = new Map();
+    for (const room of this.rooms) starts.set(room.level, [...(starts.get(room.level) || []), room.elevation]);
+    for (const [level, values] of starts) {
+      values.sort((a, b) => a - b);
+      this.levelBase.set(level, values[Math.floor(values.length / 2)]);
     }
     for (const mesh of this.assets.values()) {
       const level = mesh.userData.level;
@@ -105,8 +120,13 @@ export class SceneViewer {
   reset() {
     for (const child of this.overlay.children) { child.geometry?.dispose(); child.material?.dispose(); }
     this.overlay.clear();
-    for (const s of this.shell) { s.mesh.visible = true; s.mesh.material = s.mesh.userData.base; }
-    for (const mesh of this.assets.values()) mesh.material = this.materials.asset;
+    this.setCut(Infinity);
+    for (const s of this.shell) {
+      s.mesh.visible = true;
+      s.mesh.material = s.mesh.userData.base;
+      if (s.floor) s.floor.visible = false;
+    }
+    for (const mesh of this.assets.values()) { mesh.visible = true; mesh.material = this.materials.asset; }
     if (this.home) this.fit(this.home, 1.15, new THREE.Vector3(1, 0.75, 1.2));
   }
 
@@ -120,23 +140,28 @@ export class SceneViewer {
     const levels = new Set([...(action.levels || []), ...(action.assets || []).map((a) => a.level),
       ...rooms.map((r) => r.level)].filter(Boolean));
 
-    // Cut away everything above the highest level in focus, ghost the rest.
+    // Cut the building above the highest level in focus, ghost the rest, and show the floors in focus.
     const bases = [...levels].map((l) => this.levelBase.get(l)).filter((v) => v !== undefined);
-    const cut = bases.length ? Math.max(...bases) + 3.0 : Infinity;
+    const cut = bases.length ? Math.max(...bases) + CUT_ABOVE : Infinity;
+    this.setCut(cut);
+    const floors = [];
     for (const s of this.shell) {
       s.mesh.visible = s.minY < cut;
-      if (action.isolate) s.mesh.material = levels.has(s.level) && s.kind === "slab" ? s.mesh.userData.base
-        : this.materials.ghost;
+      if (action.isolate) s.mesh.material = this.materials.ghost;
+      if (s.kind === "slab" && levels.has(s.level)) floors.push(this.floorOf(s));
     }
-    for (const mesh of this.assets.values()) mesh.material = action.isolate ? this.materials.ghost : this.materials.asset;
-    for (const mesh of hits) mesh.material = this.materials.hit;
-    const roomMeshes = rooms.map((r) => this.roomVolume(r));
+    for (const floor of floors) if (floor) floor.visible = true;
+    for (const mesh of this.assets.values()) {
+      // A unit hangs under the ceiling, above the cut: it is hidden by its level, not by the plane.
+      mesh.visible = (this.levelBase.get(mesh.userData.level) ?? -Infinity) < cut;
+      mesh.material = action.isolate ? this.materials.ghostAsset : this.materials.asset;
+    }
+    for (const mesh of hits) { mesh.visible = true; mesh.material = this.materials.hit; }
+    const roomMeshes = rooms.map((r) => this.roomVolume(r, cut));
 
     const box = new THREE.Box3();
     for (const m of [...hits, ...roomMeshes]) box.expandByObject(m);
-    if (box.isEmpty() && bases.length) {
-      for (const s of this.shell) if (levels.has(s.level) && s.kind === "slab") box.expandByObject(s.mesh);
-    }
+    if (box.isEmpty()) for (const floor of floors) if (floor) box.expandByObject(floor);
     if (!box.isEmpty()) this.fit(box, hits.length + roomMeshes.length > 1 ? 1.3 : 3.0, new THREE.Vector3(1, 1.1, 1.3));
     const parts = [];
     if (hits.length) parts.push(`${hits.length} of ${marks.length} assets found in the model`);
@@ -151,14 +176,63 @@ export class SceneViewer {
       || this.rooms.find((r) => ref.name && (r.name.endsWith(" " + ref.name) || ref.name.endsWith(" " + r.number)));
   }
 
-  roomVolume(room) {
+  setCut(height) {
+    const planes = Number.isFinite(height) ? [this.cutPlane] : null;
+    this.cutPlane.constant = Number.isFinite(height) ? height : 0;
+    for (const material of this.cutMaterials) {
+      if (!material.clippingPlanes === !planes) continue;
+      material.clippingPlanes = planes;
+      material.needsUpdate = true;
+    }
+  }
+
+  // The floor of a level, out of its slab mesh. That mesh also holds the roofs hosted on the level, so
+  // the floor is the triangles that lie flat, at the height where the level's rooms start.
+  floorOf(s) {
+    if (s.floor !== undefined) return s.floor;
+    s.floor = null;
+    const base = this.levelBase.get(s.level);
+    const geometry = s.mesh.geometry;
+    const position = geometry.attributes.position;
+    if (base === undefined || !position) return null;
+    const count = geometry.index ? geometry.index.count : position.count;
+    const at = (i) => (geometry.index ? geometry.index.getX(i) : i);
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+    const kept = [];
+    for (let i = 0; i + 2 < count; i += 3) {
+      const ia = at(i), ib = at(i + 1), ic = at(i + 2);
+      a.fromBufferAttribute(position, ia);
+      b.fromBufferAttribute(position, ib);
+      c.fromBufferAttribute(position, ic);
+      if (Math.max(a.y, b.y, c.y) > base + FLOOR_BAND) continue;
+      n.subVectors(b, a).cross(c.sub(a));
+      const length = n.length();
+      if (length > 0 && Math.abs(n.y) / length >= FLAT) kept.push(ia, ib, ic);
+    }
+    if (!kept.length) return null;
+    const flat = new THREE.BufferGeometry();
+    flat.setAttribute("position", position);
+    flat.setIndex(kept);
+    flat.computeBoundingBox();
+    s.floor = new THREE.Mesh(flat, this.materials.floor);
+    s.floor.visible = false;
+    s.mesh.add(s.floor);      // a child: it follows the slab's transform
+    return s.floor;
+  }
+
+  // The part of a room that the section shows: up to the cut, and for a shaft from its own level's floor.
+  roomVolume(room, cut = Infinity) {
+    const base = this.levelBase.get(room.level);
+    const bottom = base !== undefined && room.elevation < base - SHAFT_DROP ? base : room.elevation;
+    const top = Math.min(room.elevation + room.height, cut);
     const shape = new THREE.Shape(room.footprint.map(([x, y]) => new THREE.Vector2(x, y)));
-    const geometry = new THREE.ExtrudeGeometry(shape, { depth: room.height, bevelEnabled: false });
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: Math.max(top - bottom, 0.1), bevelEnabled: false });
     geometry.rotateX(-Math.PI / 2);  // Revit (x, y, up) -> scene (x, up, -y)
-    geometry.translate(0, room.elevation, 0);
+    geometry.translate(0, bottom, 0);
     const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: COLORS.room, transparent: true,
       opacity: 0.16, depthWrite: false }));
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry),
+    // 25 degrees: a curved wall is one surface, not a line at every segment.
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 25),
       new THREE.LineBasicMaterial({ color: COLORS.room }));
     this.overlay.add(mesh, edges);
     return mesh;

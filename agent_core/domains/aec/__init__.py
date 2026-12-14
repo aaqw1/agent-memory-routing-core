@@ -39,10 +39,16 @@ class AecDomain(Domain):
         }
 
     def apply_answer(self, parsed, answer: dict[str, Any]) -> None:
-        """``answer`` is {"levels": [...]} (which level was meant) or {"ids": [...]} (which asset)."""
+        """``answer`` is {"levels": [...]} (which level was meant), with ``level_group`` when the reply named
+        several levels at once, or {"ids": [...]} (which asset)."""
         if answer.get("levels") is not None:
             parsed.levels, parsed.level_group, parsed.level_unknown = list(answer["levels"]), None, None
-            parsed.hits.append({"kind": "level", "said": "(your choice)", "means": ", ".join(answer["levels"])})
+            if answer["levels"] or not answer.get("level_group"):
+                parsed.hits.append({"kind": "level", "said": "(your choice)", "means": ", ".join(answer["levels"])})
+        if answer.get("level_group"):
+            parsed.level_group = dict(answer["level_group"])
+            parsed.hits.append({"kind": "level group", "said": "(your choice)",
+                                "means": f'{parsed.level_group["group"]} = {", ".join(parsed.level_group["members"])}'})
         if answer.get("ids"):
             parsed.ids = [tuple(pair) for pair in answer["ids"]]
             parsed.hits.append({"kind": "identifier", "said": "(your choice)",

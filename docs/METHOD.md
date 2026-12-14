@@ -185,7 +185,7 @@ approval leaves the routes and the vocabulary exactly as they were. *Fails when:
 golden set does not hold. The replay protects what was written down, nothing more.
 
 **E4. The golden set holds refusals too.** `evals.jsonl` lists questions with the reading and answer they must
-keep. The 157 Snowdon cases hold 53 turns that must *not* be answered; each states the words the reply must
+keep. The 185 Snowdon cases hold 58 turns that must *not* be answered; each states the words the reply must
 name (`not_understood`) or the words it understood and could not use (`not_used`). Every phrasing the
 independent reviews used to get a wrong answer is in it. A set of only successes cannot catch an agent
 that answers too much. It runs in CI and is replayed on

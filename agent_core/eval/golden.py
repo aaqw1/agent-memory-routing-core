@@ -8,7 +8,8 @@ or a short conversation:
                {"q": "block 37", "intent": "level_inventory", "assets": 5}]}
 
 What a turn may state: ``intent`` (the handler), ``assets`` (how many the
-viewer is told to show), ``ids`` (which ones), ``has`` (text the reply must
+viewer is told to show), ``ids`` (which ones), ``rooms`` (how many rooms the
+viewer is told to show), ``has`` (text the reply must
 contain), ``lang`` (reply language), ``not_understood`` (the words the agent
 must name), ``not_used`` (words it understood but could not use, so it
 refused), ``asks`` (a clarifying question is left open).
@@ -29,6 +30,7 @@ def check_turn(result: dict[str, Any], want: dict[str, Any]) -> list[str]:
     reply = result["reply"]
     shown = (reply.get("viewer_action") or {}).get("assets") or []
     got = {
+        "rooms": len((reply.get("viewer_action") or {}).get("rooms") or []),
         "intent": reply["intent"],
         "assets": len(shown),
         "ids": sorted(a["id"] for a in shown),

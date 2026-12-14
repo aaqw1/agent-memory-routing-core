@@ -105,6 +105,9 @@ def parse(norm: str, pack) -> Parsed:
     cover = Cover(norm)
     extra_unknown: list[str] = []
     id_spans: list[tuple[int, int]] = []
+    room_span: tuple[int, int] | None = None
+    named_assets: list[tuple[int, int]] = []     # where the question names assets: a class or an asset word
+    pronouns: list[tuple[int, int, str]] = []
 
     def hit(kind: str, said: str, means: str, slot: str = "") -> None:
         p.hits.append({"kind": kind, "said": said, "means": means})
@@ -136,6 +139,7 @@ def parse(norm: str, pack) -> Parsed:
         match = rx(r"(?<![a-z0-9])" + pattern.replace("{n}", number)).search(norm)
         if match and not cover.taken(*match.span(1)):
             p.room_ref = match.group(1).upper()
+            room_span = match.span()
             cover.take(match)
             hit("room", match.group(0), f"room number {p.room_ref}", "room")
             break
@@ -148,6 +152,7 @@ def parse(norm: str, pack) -> Parsed:
     if (found := sem.lookup("asset_classes", norm)):
         p.klass = found[0]
         cover.take(*found[1])
+        named_assets += [m.span() for m in found[1]]
         hit("asset class", found[1][0].group(0), sem.label("asset_classes", found[0]), "klass")
     if (found := sem.lookup("status_values", norm)):
         first = min(found[1], key=lambda m: m.start())
@@ -190,11 +195,17 @@ def parse(norm: str, pack) -> Parsed:
             cover.span(start, end)
             if flag in ("one", "set"):
                 p.said.setdefault(flag, norm[start:end])
+                pronouns.append((start, end, flag))
     for section, flag in (("asset_words", "asset_word"), ("room_words", "room_word")):
         found_words = sem.words(section, norm)
+        if flag == "asset_word" and room_span:
+            # "unit 401": the word in front of a room number names the room, not an asset.
+            found_words = [m for m in found_words if not room_span[0] <= m.start() < room_span[1]]
         if found_words:
             p.flags.add(flag)
             cover.take(*found_words)
+            if flag == "asset_word":
+                named_assets += [m.span() for m in found_words]
             if flag == "room_word":
                 p.said.setdefault("rooms", found_words[0].group(0))
             listed = {normalize(w) for w in sem.vocab.get(section) or []}
@@ -203,6 +214,21 @@ def parse(norm: str, pack) -> Parsed:
                 # "the worst unit" asks for one. A word is singular when the pack also lists it with an "s".
                 p.limit = 1
                 hit("limit", found_words[0].group(0), "1 (asked for one)")
+    # "all assets and their status": the question itself names the assets, with "all". A pronoun after
+    # them points at those, not at the last answer; read as a reference, the earlier list would be
+    # answered for. "the units, what is their status" has no "all" and still refers back.
+    everything = [m.end() for word in langs.phrases("universals") for m in mentions_all(norm, word)]
+
+    def named_here(at: int) -> bool:
+        return any(said_all <= start and stop <= at and not any(said_all <= other[0] < start for other in pronouns)
+                   for said_all in everything for start, stop in named_assets)
+
+    here = [pronoun for pronoun in pronouns if named_here(pronoun[0])]
+    for start, end, flag in here:
+        hit("pronoun", norm[start:end], "the assets named in this question")
+        if all(other in here for other in pronouns if other[2] == flag):
+            p.flags.discard(flag)
+            p.said.pop(flag, None)
     for start, end in langs.question_spans(norm):
         cover.span(start, end)          # "running-not-running": a question form, already read as one
     about_levels = any(mentions_all(norm, word) for lang in langs.all for word in lang.flags.get("level_word", []))
@@ -216,6 +242,11 @@ def parse(norm: str, pack) -> Parsed:
         if char == "-" and norm[index - 1:index] in ("", " ") and norm[index + 1:index + 2] in ("", " ") \
                 and not cover.taken(index, index + 1):
             cover.span(index, index + 1)
+
+    # A word written only with filler characters ("upstairs" in Chinese) is still a word. The locale says
+    # where it stands as one; glued to a level or a building word before it, it is two fillers.
+    for pattern in langs.phrases("not_filler_patterns"):
+        extra_unknown += [m.group(0) for m in rx(pattern).finditer(norm) if not cover.taken(*m.span())]
 
     extra = frozenset(normalize(w) for w in sem.vocab.get("filler_words") or [])
     p.unknown = list(dict.fromkeys(langs.unknown_words(cover.rest(), extra) + extra_unknown))

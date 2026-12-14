@@ -179,3 +179,42 @@
 # Found by the planner benchmark: "who" asks for a person; a year is not an answer to it.
 {"q": "who installed 50031", "intent": "fallback", "not_understood": ["who"]}
 {"q": "who made 50031", "intent": "asset_param", "has": "manufacturer"}
+# Fourth review round: wrong answers nothing in this file had asked for yet.
+# A level named next to a room says where the room is; it is not dropped. The room's level counts,
+# not the unit's: the unit of the two-storey room 406 hangs on L5.
+{"q": "operating assets in room 401 on L5", "intent": "asset_filter", "assets": 0, "has": "L5"}
+{"q": "operating assets in room 401 on L4", "intent": "asset_filter", "assets": 2}
+{"q": "decommissioned assets in room 406 on L4", "intent": "asset_filter", "assets": 1}
+{"q": "decommissioned assets in room 406 on L5", "intent": "asset_filter", "assets": 0}
+{"q": "operating assets in room 401 on level 1", "intent": "asset_filter", "assets": 0}
+# "all assets and their status": the pronoun points at the assets the question names with "all", not at
+# the last answer. Without "all", "the units ... their" still refers back.
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "list all assets and their status", "intent": "fallback", "not_used": ["status"]}]}
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "what is their status", "intent": "set_param", "assets": 8}]}
+{"q": "列出所有设备和它们的状态", "intent": "fallback", "not_used": ["状态"], "lang": "zh"}
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "the units, what is their status", "intent": "set_param", "assets": 8}]}
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "which units have their status as not ready", "intent": "asset_filter", "assets": 1}]}
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "all units: which of them are operating", "intent": "asset_filter", "assets": 27}]}
+{"turns": [{"q": "show 50031", "assets": 1}, {"q": "the unit, what is its status", "intent": "asset_param", "has": "operating"}]}
+# A list that is cut short says so.
+{"q": "rooms on L3, L4 and L5", "intent": "level_rooms", "rooms": 26, "has": "and 2 more"}
+# "who" is not a filler in Chinese either; "upstairs" is a word, though both its characters are fillers.
+{"q": "谁建造了 50031", "intent": "fallback", "not_understood": ["谁"], "lang": "zh"}
+{"q": "谁制造了 50031", "intent": "asset_param", "has": "Northwind Air", "lang": "zh"}
+{"q": "谁知道 4 楼有哪些设备", "intent": "level_inventory", "assets": 8, "lang": "zh"}
+{"q": "楼上有哪些设备", "intent": "fallback", "not_understood": ["楼上"], "lang": "zh"}
+{"q": "4楼上有哪些设备", "intent": "level_inventory", "assets": 8, "lang": "zh"}
+{"q": "这栋楼上有多少设备", "intent": "facility_inventory", "assets": 37, "lang": "zh"}
+{"q": "地上4层有哪些设备", "intent": "level_inventory", "assets": 8, "lang": "zh"}
+{"q": "HRU409 在哪层", "intent": "asset_location", "has": "L4", "lang": "zh"}
+# "unit 401" is a room: the word before its number does not ask for one asset.
+{"q": "worst in unit 401", "intent": "asset_filter", "assets": 2}
+{"q": "the worst unit", "intent": "asset_filter", "assets": 1}
+# Every room an answer names is shown.
+{"q": "where are 50031 and 50024", "intent": "asset_location", "assets": 2, "rooms": 2}
+# Asking about something that does not exist leaves the earlier list in place.
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "which of them are in room 999", "has": "999"}, {"q": "which of them are operating", "intent": "asset_filter", "assets": 7}]}
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "50099", "has": "50099"}, {"q": "which of them are operating", "intent": "asset_filter", "assets": 7}]}
+# A reply that names several of the options is an answer, and the narrower question is asked next.
+{"turns": [{"q": "list assets by floor", "asks": true}, {"q": "1", "asks": true, "has": "3 levels"}, {"q": "block 37", "intent": "level_inventory", "assets": 5}]}
+{"turns": [{"q": "assets on level 1", "asks": true}, {"q": "1", "intent": "fallback", "not_understood": ["1"]}]}
