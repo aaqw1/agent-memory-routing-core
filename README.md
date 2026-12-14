@@ -2,7 +2,7 @@
 
 An AI agent skeleton for AEC (buildings and facilities): **memory**, a **router with handlers**, **eval**, and
 **MCP** tools. Autodesk Tandem is the worked example. It is the open version of a facility copilot presented at
-Autodesk University 2026.
+[Autodesk University 2026](https://conferences.autodesk.com/flow/autodesk/au2026/sessioncatalog/page/digital/session/1783105131868001PeC1).
 
 **[Try the live demo](https://aaqw1.github.io/agent-memory-routing-core/demo/)**: it runs in your browser. No
 sign-up, no API key, no backend, no LLM.
