@@ -284,7 +284,7 @@ class PlannerTest(unittest.TestCase):
             self.assertEqual("assets not operating", r["reply"]["read_as"])
             self.assertEqual(10, len(r["reply"]["viewer_action"]["assets"]))
             self.assertIn("none", asked["criteria"])
-            self.assertNotIn("assets", asked["state"])           # vocabulary goes to the model, facility facts do not
+            self.assertNotIn("assets", asked["state"])           # glossary goes to the model, facility facts do not
             refused = Agent(Pack.load(PACK), planner=planner).turn("which units were recalled")
             self.assertEqual("fallback", refused["reply"]["intent"])
         finally:

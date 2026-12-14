@@ -31,6 +31,26 @@ class Reading:
 
 
 
+def dropped(mine: Parsed, theirs: Parsed) -> str:
+    """What ``mine`` understood and ``theirs`` no longer says, or says differently; "" when nothing is lost.
+
+    The same test for everything that puts other words in place of a question:
+    a learned route, an approval in Eval, a planner's rewrite.
+    """
+    for name in ("klass", "param", "status", "manufacturer", "room_ref", "threshold", "sort", "limit", "level_unknown"):
+        if getattr(mine, name) is not None and getattr(mine, name) != getattr(theirs, name):
+            return f"it changes or drops what the question said ({name})"
+    if (mine.ids and set(mine.ids) != set(theirs.ids)) or (mine.levels and set(mine.levels) != set(theirs.levels)):
+        return "it changes which assets or levels the question named"
+    if (mine.level_group or {}).get("group") not in (None, (theirs.level_group or {}).get("group")):
+        return "it drops the level the question named"
+    if not (mine.flags & {"set", "one"}) <= theirs.flags:
+        return "it drops the reference to the earlier answer"
+    if "levels" in mine.slots() and not (theirs.has_level or "levels" in theirs.slots()):
+        return "the question is about levels and it is not"
+    return ""
+
+
 def rewrite_fault(pack, first: Reading, second: Reading) -> str:
     """Why a planner's rewrite may not stand in for the question; "" when it may.
 
@@ -48,18 +68,13 @@ def rewrite_fault(pack, first: Reading, second: Reading) -> str:
     unknown words meant. The answer shows the rewrite for that reason.
     """
     mine, theirs = first.parsed, second.parsed
-    for name in ("klass", "param", "status", "manufacturer", "room_ref", "threshold", "sort", "limit", "level_unknown"):
-        if getattr(mine, name) is not None and getattr(mine, name) != getattr(theirs, name):
-            return f"it changes or drops what the question said ({name})"
-    if (mine.ids and set(mine.ids) != set(theirs.ids)) or (mine.levels and set(mine.levels) != set(theirs.levels)):
-        return "it changes which assets or levels the question named"
-    if (mine.level_group or {}).get("group") not in (None, (theirs.level_group or {}).get("group")):
-        return "it drops the level the question named"
-    if not (mine.flags & {"set", "one"}) <= theirs.flags:
-        return "it drops the reference to the earlier answer"
-    dropped = mine.slots() - theirs.slots() - {"param"}     # a parameter is compared by value, above
-    if dropped:         # e.g. the question was about rooms and the rewrite is about assets
-        return f"it drops what the question was about ({', '.join(sorted(dropped))})"
+    if (fault := dropped(mine, theirs)):
+        return fault
+    missing = mine.slots() - theirs.slots() - {"param"}     # a parameter is compared by value, above
+    if theirs.has_level:
+        missing.discard("levels")       # "the floor with the corner offices" read as "L4" says which floor
+    if missing:         # e.g. the question was about rooms and the rewrite is about assets
+        return f"it drops what the question was about ({', '.join(sorted(missing))})"
     if pack.languages.has_negation(first.norm) and not (theirs.status and theirs.status[1]):
         # "what is not broken" read as "operating assets" may well be right. No rule can tell, and a
         # negation resolved by a model is exactly the kind of answer that inverts. It stays refused.
@@ -83,7 +98,9 @@ def read(pack, norm: str, session: dict[str, Any], forced: dict[str, Any] | None
     """
     route, notes = None, []
     if forced is None:
-        for episode, phrase, carried in pack.routes.candidates(norm):
+        as_asked = parse(norm, pack)
+        for episode, phrase, before, after in pack.routes.candidates(norm):
+            carried = f"{before} {after}".strip()
             if pack.languages.has_negation(carried):
                 notes.append(f'{episode["id"]} ("{phrase}") not applied: "{carried}" contains a negation '
                              "the route was not taught with")
@@ -96,8 +113,16 @@ def read(pack, norm: str, session: dict[str, Any], forced: dict[str, Any] | None
                 notes.append(f'{episode["id"]} ("{phrase}") not applied: it already sets {", ".join(clash)}, '
                              f'and "{carried}" sets that too')
                 continue
-            rewritten = normalize(f'{episode["rewrite"]} {carried}')
-            unknown = parse(rewritten, pack).unknown
+            if after.split(" ")[0] in pack.languages.words("range_words") | pack.languages.words("phrase_goes_on"):
+                # "what is down to 3 years": the words go on ("down to"), so they are not the phrasing.
+                notes.append(f'{episode["id"]} ("{phrase}") not applied: "{after.split(" ")[0]}" continues it')
+                continue
+            rewritten = normalize(f'{before} {episode["rewrite"]} {after}')
+            instead = parse(rewritten, pack)
+            if (fault := dropped(as_asked, instead)):
+                notes.append(f'{episode["id"]} ("{phrase}") not applied: {fault}')
+                continue
+            unknown = instead.unknown
             if unknown:
                 notes.append(f'{episode["id"]} ("{phrase}") not applied: it does not cover '
                              f'"{", ".join(unknown)}"')
@@ -106,6 +131,10 @@ def read(pack, norm: str, session: dict[str, Any], forced: dict[str, Any] | None
             norm = rewritten
             break
     parsed = parse(norm, pack)
+    if route:           # "which ones are down": the rewrite names assets, the question still means the last list
+        for word in ("which_ones", "ellipsis", "there"):
+            if word in as_asked.said:
+                parsed.said[word] = as_asked.said[word]
     if forced:
         pack.domain.apply_answer(parsed, forced)
     intent, reason = decide(parsed, session)

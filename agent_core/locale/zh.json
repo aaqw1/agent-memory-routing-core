@@ -87,6 +87,12 @@
  "not_filler_patterns": [
   "(?<![0-9a-z栋座幢大层号一二三四五六七八九十])楼上"
  ],
+ "ellipsis_patterns": ["的呢$"],
+ "rank_by": ["按"],
+ "sum_words": ["总共", "一共", "总和", "合计"],
+ "there_patterns": ["那里", "那边", "那儿"],
+ "future_patterns": ["(?<![我你想需只])要$", "会$", "将$"],
+ "possessives": ["它的", "它们的"],
  "universals": [
   "所有",
   "全部"
@@ -268,6 +274,8 @@
   "f_maker": "厂家 {value}",
   "f_rank_low": "{field}最低的前 {n} 个",
   "f_rank_high": "{field}最高的前 {n} 个",
+  "ids_differ": "这两个编号不是同一台设备: {pairs}。",
+  "last_empty": "上一轮的回答里没有设备。",
   "all_of_them": "这 {n} 个都是已标记{noun}:",
   "none_match": "{where}没有符合条件的设备 ({rule})。",
   "n_match": "{where}有 {n} 个符合 ({rule}):",

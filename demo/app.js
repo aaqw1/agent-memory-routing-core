@@ -212,7 +212,7 @@ function renderMemory(out) {
           ...skill.detail.rules.map((r) => "rule: " + r)], "")
       : el("div", { class: "none" }, `${(info.skill_playbooks || []).length} playbooks loaded.`), true),
     card("semantic", list(of("semantic").map((x) => x.title),
-      `${Object.values(info.semantic_sections || {}).reduce((a, b) => a + b, 0)} vocabulary entries loaded.`)),
+      `${Object.values(info.semantic_sections || {}).reduce((a, b) => a + b, 0)} glossary entries loaded.`)),
     card("tool_calls", el("div", {},
       list(calls.map((c) => `${c.name} -> ${c.rows} rows (${c.cached ? "reused" : c.ms + " ms via MCP"})`), "No tool calls this turn."),
       cache ? el("div", { class: "none", style: "margin-top:6px" },
@@ -247,7 +247,7 @@ function renderRouter(out) {
       el("p", { class: "what" }, "Where a question goes when no handler matches."),
       el("div", { class: "none" }, info.llm === "off"
         ? "Off in this demo. Questions no handler matches get an honest \"can't answer\" and go to Eval. " +
-          "Plug in a planner (agent_core/llm_planners/) and it receives the handlers, vocabulary and session, and may only return one question for the router to try again."
+          "Plug in a planner (agent_core/llm_planners/) and it receives the handlers, glossary and session, and may only return one question for the router to try again."
         : "A planner is configured.")));
   $("router").replaceChildren(box);
 }
@@ -323,7 +323,7 @@ $("reset").addEventListener("click", () => {
   renderRouter(null);
   renderEval();
   viewer?.reset();
-  note("New conversation. Session memory is empty again; skill, vocabulary, learned routes and the Eval queue stay.");
+  note("New conversation. Session memory is empty again; skill, glossary, learned routes and the Eval queue stay.");
 });
 $("lang").addEventListener("click", () => { exampleLang = exampleLang === "en" ? "zh" : "en"; renderExamples(); });
 $("home").addEventListener("click", () => viewer?.reset());

@@ -1,7 +1,7 @@
 """LLM planners: the slot a question goes to when no handler matches, and the models that fit it.
 
 Off by default, and off in the demo. A planner gets the question plus the
-injected memory (playbooks, vocabulary terms, learned routes, session slots;
+injected memory (playbooks, glossary terms, learned routes, session slots;
 see ``memory/injected.py``) and may return ONE canonical question for the
 router to try again. It never answers, never calls tools, and its rewrite
 still has to reach a handler.

@@ -46,11 +46,9 @@
   "this",
   "have",
   "has",
-  "had",
   "can",
   "could",
   "would",
-  "will",
   "now",
   "currently",
   "right",
@@ -85,7 +83,6 @@
   "only",
   "tagged",
   "look",
-  "up",
   "details",
   "detail",
   "info",
@@ -114,6 +111,7 @@
   ],
   "list": [
    "list",
+   "look up",
    "show",
    "find",
    "display",
@@ -161,7 +159,6 @@
  "all_replies": [
   "all",
   "all of them",
-  "both",
   "any",
   "everything"
  ],
@@ -281,6 +278,8 @@
   "f_maker": "made by {value}",
   "f_rank_low": "lowest {field}, top {n}",
   "f_rank_high": "highest {field}, top {n}",
+  "ids_differ": "These identifiers belong to different assets: {pairs}.",
+  "last_empty": "The last answer listed no assets.",
   "all_of_them": "All {n} of them are tagged {noun}:",
   "none_match": "None {where} match ({rule}).",
   "n_match": "{n} {where} match ({rule}):",
@@ -305,6 +304,7 @@
   "through",
   "thru",
   "until",
+  "up to",
   "-",
   "~"
  ],
@@ -316,6 +316,20 @@
  "detached_negations": [
   "no"
  ],
+ "ellipsis_patterns": ["(?<![a-z0-9])ones(?![a-z0-9])"],
+ "both_replies": ["both"],
+ "rank_by": ["by", "for", "on", "in"],
+ "belongs_to": ["of", "for"],
+ "sum_words": ["total", "combined"],
+ "one_patterns": ["(?<![a-z0-9])one(?= of )", "(?<![a-z0-9])one(?= (?:is|has|was) )", "(?<!which )(?<!what )(?<!by )(?<![a-z0-9])one(?= (?!by )[a-z])"],
+ "there_patterns": ["(?<!is )(?<!are )(?<!was )(?<!were )(?<!hi )(?<!hey )(?<!hello )(?<![a-z0-9])there(?! (?:is|are|was|were)(?![a-z]))", "(?<![a-z0-9])(?:that|which) (?:is|are) there(?![a-z0-9])"],
+ "one_refused_patterns": ["(?<!which )(?<!what )(?<![a-z0-9])one(?= (?:of|in|on) )", "(?<![a-z0-9])only one(?![a-z0-9])"],
+ "not_filler_patterns": ["(?<![a-z0-9])to be(?![a-z0-9])"],
+ "which_ones_patterns": ["(?<![a-z0-9])which ones?(?![a-z0-9])"],
+ "singular_verb_patterns": ["(?<![a-z0-9])which .*(?:has|is) the $"],
+ "possessives": ["its", "their"],
+ "phrase_goes_on": ["by"],
+ "linking_words": ["from", "for", "to", "by", "with"],
  "universals": [
   "all"
  ],

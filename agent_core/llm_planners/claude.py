@@ -40,7 +40,7 @@ def task(question: str, memory: dict[str, Any]) -> tuple[str, dict[str, str]]:
     """The prompt and the label -> known question table. The same content the Jev planner sends."""
     known = list(dict.fromkeys(memory.get("known_questions") or memory.get("learned_routes") or []))
     labels = {f"q{i}": text for i, text in enumerate(known, 1)}
-    state = {"user_question": question, "vocabulary": memory.get("vocabulary"), "levels": memory.get("levels"),
+    state = {"user_question": question, "vocabulary": memory.get("glossary"), "levels": memory.get("levels"),
              "session": memory.get("session")}
     lines = [f"{label}: {text}" for label, text in labels.items()]
     lines.append(f"{NONE}: None of the listed questions asks for the same thing. Also choose this when the user "

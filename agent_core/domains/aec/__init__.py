@@ -5,8 +5,8 @@
 - this file        what a conversation remembers, what a planner is given, what Eval may teach
 
 Still outside this folder, and written for buildings: the rules that read a
-question (``router/rules.py``), the vocabulary lookups (``memory/semantic.py``)
-and the building words in ``locale/``. docs/RESTRUCTURE_PLAN.md tracks their move.
+question (``router/rules.py``), the glossary lookups (``memory/semantic.py``)
+and the building words in ``locale/``.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from .. import Domain
 from ...memory.semantic import ALIAS_SECTIONS
 from .handlers import Handlers
 
-LEVEL_ALIASES = "level_aliases"         # a level has no vocabulary entry of its own: its other names are listed here
+LEVEL_ALIASES = "level_aliases"         # a level has no glossary entry of its own: its other names are listed here
 
 
 class AecDomain(Domain):
@@ -43,6 +43,7 @@ class AecDomain(Domain):
         several levels at once, or {"ids": [...]} (which asset)."""
         if answer.get("levels") is not None:
             parsed.levels, parsed.level_group, parsed.level_unknown = list(answer["levels"]), None, None
+            parsed.flags.discard("levels")      # "assets on a level": now it is said which one
             if answer["levels"] or not answer.get("level_group"):
                 parsed.hits.append({"kind": "level", "said": "(your choice)", "means": ", ".join(answer["levels"])})
         if answer.get("level_group"):
@@ -58,7 +59,7 @@ class AecDomain(Domain):
     def planner_context(self, pack, session: dict[str, Any]) -> dict[str, Any]:
         vocab = pack.semantic.vocab
         return {
-            "vocabulary": {section: sorted(vocab[section]) for section in ALIAS_SECTIONS if vocab.get(section)},
+            "glossary": {section: sorted(vocab[section]) for section in ALIAS_SECTIONS if vocab.get(section)},
             "levels": list(pack.semantic.level_names),
             "session": ({"last_level": session["last_level"]} if session.get("last_level") else {})
                        | {"last_assets": len(session.get("last_assets") or [])},

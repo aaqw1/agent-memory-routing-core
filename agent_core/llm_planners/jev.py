@@ -71,7 +71,7 @@ class JevPlanner:
         criteria[NONE] = ("None of the listed questions asks for the same thing. Also choose this when the user "
                           "question has a condition, a number, a place or a negation that the listed question lacks.")
         state = {"task": "Decide which known question means exactly the same as the user question. Do not answer it.",
-                 "user_question": question, "vocabulary": memory.get("vocabulary"), "levels": memory.get("levels"),
+                 "user_question": question, "vocabulary": memory.get("glossary"), "levels": memory.get("levels"),
                  "session": memory.get("session")}
         started = time.perf_counter()
         answers = ask(state, {"same_as": {

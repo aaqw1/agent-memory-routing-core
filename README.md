@@ -13,10 +13,10 @@ sign-up, no API key, no backend, no LLM.
 
 ```mermaid
 flowchart TD
-    U(["User prompt"]) --> M["Memory<br/>skill, knowledge,<br/>tool calls, session"]
+    U(["User prompt"]) --> M["Memory<br/>skill, glossary,<br/>tool calls, session"]
     M --> R{"Router<br/>is every word<br/>understood?"}
     R -- "yes" --> H["Handler"]
-    H --> T["MCP tools<br/>Tandem, Revit,<br/>any MCP server"]
+    H --> T["MCP tools<br/>Tandem or any<br/>MCP server"]
     T --> A(["Answer + 3D highlight"])
     R -- "no" --> P["LLM planner, optional<br/>Claude, Jev, your own"]
     P -- "offers one known question" --> R
@@ -28,12 +28,12 @@ flowchart TD
 
 | Part | What it does | Code |
 |---|---|---|
-| **Memory** | Four kinds. *Skill*: one playbook per handler, listing the tools it may call. *Knowledge*: what words mean on this site. *Tool calls*: what a tool just returned, kept for minutes. *Session*: what this conversation is about. Memory picks the tool; it never answers. | `agent_core/memory/`, `packs/snowdon/` |
+| **Memory** | Four kinds. *Skill*: one playbook per handler, listing the tools it may call. *Glossary*: what words mean on this site. *Tool calls*: what a tool just returned, kept for minutes. *Session*: what this conversation is about. Memory picks the tool; it never answers. | `agent_core/memory/`, `packs/snowdon/` |
 | **Router and handlers** | Rules read the question. If every word is understood, one handler runs. If not, the agent names the words it did not understand. It does not guess. | `agent_core/router/`, `agent_core/domains/aec/` |
 | **MCP** | Every fact comes from a tool call: a recorded snapshot in the demo, a live MCP server in production. | `agent_core/mcp/`, `agent_core/systems/` |
-| **Eval** | A refused question waits for a person. The person says what it means, and the change is replayed against 185 fixed test cases (the golden set) before it is kept. | `agent_core/eval/`, `packs/snowdon/evals.jsonl` |
+| **Eval** | A refused question waits for a person. The person says what it means, and every question of the golden set (256 fixed test cases) is read again before it is kept: none may be read differently. | `agent_core/eval/`, `packs/snowdon/evals.jsonl` |
 
-The design rules behind each part, with their limits: [docs/METHOD.md](docs/METHOD.md).
+Two examples, step by step, and what each word means: [docs/METHOD.md](docs/METHOD.md).
 
 ## Things to try
 
@@ -42,7 +42,8 @@ In the [demo](https://aaqw1.github.io/agent-memory-routing-core/demo/):
 - `show assets on level L4`, then `which of them are not operating` (a follow-up)
 - `what's in room 401`
 - `what needs replacing soon`
-- `which unit is the heaviest`: it answers that it did not understand "heaviest". Open the Eval tab to teach it.
+- `which machines are offline`: it does not know these words, and says so. Open the Eval tab and teach it that
+  this means `assets not operating`, then ask again.
 - Ask in Chinese (the "Chinese examples" button). It replies in the language you ask in.
 - Click a unit in the 3D view.
 
@@ -69,8 +70,14 @@ agent_core/
   domains/         the field of work (aec/: buildings)
 packs/snowdon/     one site: playbooks, word list, learned phrasings, tests, data
 demo/              the browser demo
-docs/              METHOD, EXTENDING, BENCHMARK
+docs/              see below
 ```
+
+| Read this | If you want to |
+|---|---|
+| [METHOD](docs/METHOD.md) | understand how it works (2 minutes) |
+| [EXTENDING](docs/EXTENDING.md) | connect your own LLM, system or building |
+| [BENCHMARK](docs/BENCHMARK.md) | see how each LLM did, and where it went wrong |
 
 ## Connect an LLM
 
@@ -88,18 +95,19 @@ python -m agent_core --planner jev --trace                                # Type
 - **TypeSafe Jev.** A model that picks from a closed list of choices and writes no text
   (`llm_planners/jev.py`).
 
-Benchmark on this repository's Snowdon pack, 17 new phrasings that the rules alone refuse:
+Benchmark on this repository's Snowdon pack, 17 new phrasings that the rules alone refuse. **Refused** means the
+agent said "I did not understand"; it did not give a wrong answer.
 
-| Planner | Right (of 17) | Wrong | Model time per call (median) |
-|---|---|---|---|
-| None (rules only) | 0 | 0 | none |
-| Jev, 5 runs | 12 | 0 | 0.14 s |
-| Claude Sonnet 5.5, 1 run | 11 | 1 | 0.70 s |
-| Claude Opus 5.5, 1 run | 14 | 0 | 1.13 s |
+| Planner | Right | Refused to answer | Wrong answer | Model time per call (median) |
+|---|---|---|---|---|
+| None (rules only) | 0 of 17 | 17 | 0 | none |
+| Jev, 5 runs | 12 of 17 | 5 | 0 | 0.14 s |
+| Claude Sonnet 5.5, 1 run | 11 of 17 | 5 | 1 | 0.70 s |
+| Claude Opus 5.5, 1 run | 14 of 17 | 3 | 0 | 1.13 s |
 
 Per call, Jev was about 5 times faster than Claude Sonnet 5.5. The test is small and the Claude models ran
-once, so it does not say which planner is more accurate. Every planner also answered at least one question it
-should have refused. Data and caveats: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+once, so it does not say which planner is more accurate. In a second test, of questions that must be refused,
+every planner answered at least one. Which questions, and the caveats: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 On the private production system this came from, Jev and Gemini 3.1 Pro both answered 70 of 70 facility
 questions with the same tools and memory: 6.6 s against 13.7 s on average
@@ -111,21 +119,21 @@ questions with the same tools and memory: 6.6 s against 13.7 s on average
 |---|---|
 | A live system | `--live mcp_server` for an MCP server that already has the tool names; an adapter for one that does not (`systems/tandem/` is the example for [tandem-mcp](https://github.com/wallabyway/tandem-mcp)) |
 | Another site | A new pack: a folder like `packs/snowdon/`. No code |
-| Another language | One more JSON file in `agent_core/locale/` |
+| Another language | One more JSON file in `agent_core/locale/`. A language written in Latin letters, like English, also needs a few lines of code to tell the two apart |
 | Another domain | A folder in `agent_core/domains/`. Not a drop-in yet |
 
 Steps and code: [docs/EXTENDING.md](docs/EXTENDING.md).
 
-## Limits
+## Gaps
 
-It understands only what the word lists and learned phrasings cover, one condition per question, and the check
-is on words, not meaning. Without a planner many questions are refused; that is the design. Full list:
-[docs/METHOD.md](docs/METHOD.md#known-limits-of-this-implementation).
+It finds, filters, ranks and counts; it does not explain why. Without an LLM it knows only the wordings it was
+taught, and refuses the rest on purpose. What it cannot do, and which of that can be added:
+[docs/METHOD.md](docs/METHOD.md#gaps-what-it-cannot-do).
 
 ## Data and license
 
 - The building is Autodesk's public Snowdon Towers sample, exported once from Revit 2024. Every asset property
   (status, remaining life, manufacturer) is invented and describes no real equipment. The sample models remain
   Autodesk's.
-- MIT license for the code. Before publishing a fork: [docs/PUBLISHING.md](docs/PUBLISHING.md).
+- MIT license for the code.
 - Background: [from 20 minutes to 19 seconds](https://lnkd.in/p/gGBPtbBn).

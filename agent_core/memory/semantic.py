@@ -10,7 +10,7 @@ ALIAS_SECTIONS = ("asset_classes", "parameters", "status_values", "manufacturers
 
 
 class SemanticMemory:
-    """What words mean in this facility. Reviewed vocabulary, never facts.
+    """What words mean in this facility. Reviewed glossary, never facts.
 
     Every lookup returns the matches it used, so the router can tell which
     words of a question were explained and which were not.
@@ -21,7 +21,7 @@ class SemanticMemory:
         self.level_names = level_names
         self.level_number_format = level_number_format
 
-    # ------------------------------------------------------------- vocabulary
+    # ------------------------------------------------------------- glossary
     def lookup(self, section: str, text: str, skip: tuple = ()) -> tuple[str, list[re.Match]] | None:
         """The term of ``section`` mentioned in ``text``: longest alias wins ("not ready" beats "ready").
 
@@ -75,7 +75,7 @@ class SemanticMemory:
         return out
 
     def reserved(self, word: str) -> str | None:
-        """A word the pack already uses for something other than a vocabulary term."""
+        """A word the pack already uses for something other than a glossary term."""
         word = normalize(word)
         if word in {normalize(w) for w in self.vocab.get("filler_words") or []}:
             return "a filler word of this pack"
@@ -112,6 +112,19 @@ class SemanticMemory:
         for gap in self.vocab.get("known_gaps") or []:
             if word in {normalize(w) for w in gap.get("words", [])}:
                 return f"known gap / {gap.get('id', '')}"
+        return None
+
+    def part_of(self, word: str, section: str, term: str) -> str | None:
+        """A name of something else that contains ``word``: "mechanical" is in "Calder Mechanical"."""
+        names = [(s, canonical, name) for s in ALIAS_SECTIONS for canonical, entry in (self.vocab.get(s) or {}).items()
+                 for name in [canonical, *entry.get("aliases", [])]]
+        names += [("level_aliases", level, name) for level in self.level_names
+                  for name in [level, *(self.vocab.get("level_aliases") or {}).get(level, [])]]
+        names += [("level_groups", group, name) for group, entry in (self.vocab.get("level_groups") or {}).items()
+                  for name in entry.get("aliases", [])]
+        for owner, canonical, name in names:
+            if (owner, canonical) != (section, term) and mentions_all(normalize(name), word):
+                return name
         return None
 
     # ----------------------------------------------------------------- levels

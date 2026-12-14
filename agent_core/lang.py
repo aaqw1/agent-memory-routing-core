@@ -84,14 +84,16 @@ class Languages:
             phrases: list[str] = []
             for lang in self.all:
                 data = lang.data
-                for key in ("fillers", "negations", "detached_negations", "all_replies", "help_exact", "range_words",
-                            "list_words", "level_suffixes", "question_forms"):
+                for key in ("fillers", "negations", "detached_negations", "all_replies", "both_replies", "help_exact",
+                            "range_words", "rank_by", "belongs_to", "sum_words", "list_words", "level_suffixes", "question_forms"):
                     phrases += data.get(key, [])
                 phrases += [p for group in lang.flags.values() for p in group]
                 phrases += list(lang.numbers)
                 for key in ("compare_before", "compare_after"):
                     phrases += [p for group in (data.get(key) or {}).values() for p in group]
-                for key in ("level_patterns", "room_patterns", "limit_patterns", "question_patterns"):
+                for key in ("level_patterns", "room_patterns", "limit_patterns", "question_patterns", "one_patterns",
+                            "one_refused_patterns", "singular_verb_patterns", "which_ones_patterns",
+                            "there_patterns", "future_patterns"):
                     for pattern in data.get(key, []):       # the literal words inside a pattern
                         plain = re.sub(r"\\.|\{\w+\}|\(\?[:=!<]+", " ", pattern)
                         phrases += re.findall(r"[a-z]{2,}", plain) + CJK.findall(plain)
@@ -113,7 +115,7 @@ class Languages:
             for key in ("compare_before", "compare_after"):
                 if any(word == normalize(p) for phrases in (lang.data.get(key) or {}).values() for p in phrases):
                     return "a comparison word"
-            for key in ("all_replies", "help_exact", "range_words", "list_words", "question_forms"):
+            for key in ("all_replies", "both_replies", "help_exact", "range_words", "list_words", "question_forms"):
                 if word in {normalize(p) for p in lang.data.get(key, [])}:
                     return "a word the language layer uses"
         latin, cjk = self.parts_in_use()

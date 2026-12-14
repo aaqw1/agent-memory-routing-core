@@ -218,3 +218,76 @@
 # A reply that names several of the options is an answer, and the narrower question is asked next.
 {"turns": [{"q": "list assets by floor", "asks": true}, {"q": "1", "asks": true, "has": "3 levels"}, {"q": "block 37", "intent": "level_inventory", "assets": 5}]}
 {"turns": [{"q": "assets on level 1", "asks": true}, {"q": "1", "intent": "fallback", "not_understood": ["1"]}]}
+# Fifth review (2026-12-14): an independent model asked 996 questions; these were answered wrongly.
+{"q": "assets not operating on L4 and operating on L5", "intent": "fallback", "not_understood": ["operating"]}
+{"q": "assets not operating on L4 and not operating on L5", "intent": "asset_filter", "assets": 4}
+{"q": "what is down on L2 to L4", "intent": "asset_filter", "assets": 5}
+{"q": "what is down to under 3 years of remaining life", "intent": "fallback", "not_understood": ["down"]}
+{"q": "remaining life under .5 years on L4", "intent": "asset_filter", "assets": 0}
+{"q": "remaining life under 2.5 years on L4", "intent": "asset_filter", "assets": 2}
+{"q": "when will the asset in room 403 be operating", "intent": "fallback", "not_understood": ["will"]}
+{"q": "units to be decommissioned", "intent": "fallback", "not_understood": ["to be"]}
+{"q": "四楼有哪些设备要退役", "intent": "fallback", "not_understood": ["要"]}
+{"q": "which floor is highest, L3 or L4", "intent": "fallback", "not_understood": ["highest"]}
+{"q": "how many floors have decommissioned units", "intent": "fallback", "not_used": ["floors"]}
+{"q": "worst asset by floor", "intent": "fallback", "not_used": ["floor"]}
+{"q": "assets on L4 and up with health below 50", "intent": "fallback", "not_understood": ["up"]}
+{"q": "assets from L2 up to L5", "intent": "level_inventory", "assets": 28}
+{"q": "assets on the ground floor or block 35", "asks": true}
+{"q": "where is HRU409 tagged 50026", "has": "different assets", "assets": 0}
+{"q": "where is HRU409 (50031)", "intent": "asset_location", "has": "Live/Work Unit 409"}
+{"q": "where is room 50031", "intent": "fallback", "not_understood": ["room 50031"]}
+{"q": "show the 2 best and 2 worst HRUs on L4", "intent": "fallback", "not_understood": ["best"]}
+{"q": "what is the remaining life of the worst asset on L4", "intent": "fallback", "not_used": ["remaining life"]}
+{"q": "最差设备的剩余寿命", "intent": "fallback", "not_used": ["剩余寿命"]}
+{"q": "worst units by remaining life", "intent": "asset_filter", "assets": 13}
+{"q": "all units by lowest health score on L4", "intent": "asset_filter", "assets": 8}
+{"q": "which HRU has the lowest health score on M1", "intent": "asset_filter", "assets": 1}
+{"q": "only show me one unit in room 401", "intent": "fallback", "not_understood": ["one"]}
+{"q": "what is the total remaining life of 50024 and 50025", "intent": "fallback", "not_understood": ["total"]}
+{"q": "show assets there", "intent": "fallback", "not_understood": ["there"]}
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "and the operating ones", "intent": "asset_filter", "assets": 7}]}
+{"turns": [{"q": "四楼有哪些设备", "assets": 8}, {"q": "那没在运行的呢", "intent": "asset_filter", "assets": 1}]}
+{"turns": [{"q": "where is 50031", "assets": 1}, {"q": "show the decommissioned ones", "intent": "asset_filter", "assets": 5}]}
+{"turns": [{"q": "what is in room 406", "assets": 1}, {"q": "which ones are operating", "intent": "asset_filter", "assets": 0}]}
+{"turns": [{"q": "what is in room R100", "assets": 0}, {"q": "show assets there", "has": "listed no assets", "assets": 0}]}
+{"turns": [{"q": "show all assets", "assets": 37}, {"q": "which of them are decommissioned in the L4 room 406", "intent": "asset_filter", "assets": 1}]}
+{"turns": [{"q": "show assets on a level", "asks": true}, {"q": "L2 to L5", "intent": "level_inventory", "assets": 28}]}
+{"turns": [{"q": "show 50001", "assets": 1}, {"q": "where are this unit and HRU409", "intent": "fallback", "not_understood": ["this unit"]}]}
+{"turns": [{"q": "find assets on L1", "asks": true}, {"q": "both", "intent": "fallback", "not_understood": ["both"]}]}
+{"turns": [{"q": "show assets on level L4", "assets": 8}, {"q": "which one of them is the worst", "intent": "asset_filter", "assets": 1}]}
+# Second look by the same reviewer, after the fixes above.
+{"q": "on L3 or L1 block 37, are there any operating assets in room 102", "intent": "asset_filter", "assets": 0}
+{"q": "when is 50026 to be installed", "intent": "fallback", "not_understood": ["to be"]}
+{"q": "what had been broken on L4", "intent": "fallback", "not_understood": ["had", "broken"]}
+{"q": "四楼哪些设备要不再运行", "intent": "fallback", "not_understood": ["要"]}
+{"q": "我只要退役的设备", "intent": "asset_filter", "assets": 5}
+{"q": "assets on ground floor and on block 35", "asks": true}
+{"q": "assets from L2 to the fifth floor", "intent": "level_inventory", "assets": 28}
+{"q": "L2楼到L5楼的设备", "intent": "level_inventory", "assets": 28}
+{"q": "how many floors have operating assets on L4 or L5", "intent": "fallback", "not_used": ["floors"]}
+{"q": "worst HRU by level on L2 and L3", "intent": "fallback", "not_used": ["level"]}
+{"q": "how many decommissioned units are there on all floors", "intent": "asset_filter", "assets": 5}
+{"q": "所有楼层有哪些退役设备", "intent": "asset_filter", "assets": 5}
+{"q": "50031房间在哪一层", "intent": "fallback", "not_understood": ["50031房间"]}
+{"q": "can you tell me which room 50031 is in", "intent": "asset_location", "has": "Live/Work Unit 409"}
+{"q": "四楼剩余寿命低于.5年的设备", "intent": "asset_filter", "assets": 0}
+{"q": "remaining life under ．５ years on L4", "intent": "asset_filter", "assets": 0}
+{"q": "health below 44.000000000000001 on L4", "intent": "fallback"}
+{"q": "health below 99999999999999999999999999999999999999999999 on L4", "intent": "fallback"}
+{"q": "which heat recovery unit on L4 has the lowest health score", "intent": "asset_filter", "assets": 1}
+{"q": "which of the units on L4 has the lowest health score", "intent": "asset_filter", "assets": 1}
+{"q": "show me one in room 401", "intent": "fallback", "not_understood": ["one"]}
+{"q": "show the one unit tagged 50031", "intent": "asset_lookup", "assets": 1}
+{"q": "show all the units by lowest health score on L4", "intent": "asset_filter", "assets": 8}
+{"q": "what is the total remaining life of the units with under 3 years on L4", "intent": "fallback", "not_understood": ["total"]}
+{"q": "what is the total remaining life for 50024", "intent": "asset_param", "has": "12"}
+{"q": "which of the units are down by over 5 years of remaining life", "intent": "fallback", "not_understood": ["down"]}
+{"turns": [{"q": "show all assets", "assets": 37}, {"q": "which of them are on L5 and in room 406", "intent": "asset_filter", "assets": 1}]}
+{"turns": [{"q": "show all assets", "assets": 37}, {"q": "which of them are on L4 and in room 406", "intent": "asset_filter", "assets": 0}]}
+{"turns": [{"q": "assets not operating on L4", "assets": 1}, {"q": "show all units there", "intent": "fallback", "not_understood": ["there"]}]}
+{"turns": [{"q": "show assets on L4", "assets": 8}, {"q": "which one has the lowest health", "intent": "asset_filter", "assets": 1, "has": "50029"}]}
+{"turns": [{"q": "show L4 assets", "assets": 8}, {"q": "which ones are down", "intent": "asset_filter", "assets": 1}]}
+{"turns": [{"q": "show decommissioned units on L1", "asks": true}, {"q": "block 35 or block 37", "intent": "asset_filter", "assets": 1}]}
+{"turns": [{"q": "assets on the ground floor or block 35", "asks": true}, {"q": "block 43", "intent": "level_inventory", "assets": 2}]}
+{"turns": [{"q": "show 50001", "assets": 1}, {"q": "what is the status of HRU409 and this unit", "intent": "fallback", "not_understood": ["this unit"]}]}

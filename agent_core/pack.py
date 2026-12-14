@@ -3,7 +3,7 @@
     packs/<name>/
       pack.json         name, domain, identifier patterns, which property is the id / tag / status
       skill.md          Memory / skill: playbook per intent
-      vocabulary.json   Memory / semantic: aliases, value names, rankings, known gaps
+      glossary.json   Memory / semantic: aliases, value names, rankings, known gaps
       routes.jsonl      Router / learned routes: approved phrasing -> canonical question
       evals.jsonl       Eval: questions with their expected reading and answer (optional)
       facility.json     snapshot the demo MCP server answers from (optional)
@@ -60,9 +60,10 @@ class Pack:
             name=meta.get("name", folder.name),
             meta=meta,
             skill=SkillMemory.from_markdown((folder / "skill.md").read_text(encoding="utf-8")),
-            semantic=SemanticMemory(json.loads((folder / "vocabulary.json").read_text(encoding="utf-8")), level_names,
+            semantic=SemanticMemory(json.loads((folder / "glossary.json").read_text(encoding="utf-8")), level_names,
                                     meta.get("level_number_format", "L{n}")),
-            routes=LearnedRoutes(_jsonl(folder / "routes.jsonl"), languages.fillers),
+            routes=LearnedRoutes(_jsonl(folder / "routes.jsonl"), languages.fillers,
+                                 languages.words("linking_words")),
             facility=facility,
             languages=languages,
             evals=_jsonl(folder / "evals.jsonl"),
