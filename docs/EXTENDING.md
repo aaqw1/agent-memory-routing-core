@@ -1,6 +1,6 @@
 # Extending: your own LLM, your own system, another site or domain
 
-The short version is in the [README](../README.md#make-it-yours). This page has the steps and the code.
+The short version is in the [README](../README.md#connect-an-llm). This page has the steps and the code.
 
 Three folders are made to be swapped: `agent_core/llm_planners/` (which model), `agent_core/systems/` (which
 system the facts come from) and `agent_core/domains/` (which field of work). Each finds what is in it by name,
