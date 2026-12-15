@@ -251,6 +251,8 @@
   "group_levels": "\"{alias}\" 包含 {n} 个楼层, 要哪一个?",
   "reply_one_or_all": " 回复其中一个, 或 \"全部\"。",
   "all_option": "全部",
+  "call_with_levels": " 用其中一层或几层再调用一次。",
+  "call_with_ids": "用你指的那个设备的 {field} 作为 ids 再调用一次。",
   "which_asset": "上一轮列出了 {n} 个设备, 你指的是哪一个?",
   "help_head": "我只根据这个设施的数据回答。我能做的:",
   "found": "找到 {n} 个{noun}:",

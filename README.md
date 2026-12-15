@@ -25,13 +25,14 @@ flowchart TD
     X --> E["Eval<br/>a person says what it means"]
     E -- "passes the golden set" --> L["Learned route"]
     L --> M
+    C(["LLM app<br/>Claude Code, Claude Desktop, ..."]) -- "calls a handler as an MCP tool<br/>the router does not check it" --> H
 ```
 
 | Part | What it does | Code |
 |---|---|---|
 | **Memory** | Four kinds. *Skill*: one playbook per handler, listing the tools it may call. *Glossary*: what words mean on this site. *Tool calls*: what a tool just returned, kept for minutes. *Session*: what this conversation is about. Memory picks the tool; it never answers. | `agent_core/memory/`, `packs/snowdon/` |
 | **Router and handlers** | Rules read the question. If every word is understood, one handler runs. If not, the agent names the words it did not understand. It does not guess. | `agent_core/router/`, `agent_core/domains/aec/` |
-| **MCP** | Every fact comes from a tool call: a recorded snapshot in the demo, a live MCP server in production. | `agent_core/mcp/`, `agent_core/systems/` |
+| **MCP** | Every fact comes from a tool call: a recorded snapshot in the demo, a live MCP server in production. The handlers are MCP tools too, for an LLM app that calls tools itself; the app's model then chooses the arguments and words the reply. | `agent_core/mcp/`, `agent_core/systems/` |
 | **Eval** | A refused question waits for a person. The person says what it means, and every question of the golden set (256 fixed test cases) is read again before it is kept: none may be read differently. | `agent_core/eval/`, `packs/snowdon/evals.jsonl` |
 
 Read more in [docs/METHOD.md](docs/METHOD.md): [two questions, step by step](docs/METHOD.md#the-router-from-a-question-to-an-answer),
@@ -124,6 +125,7 @@ a room's contents. This repository does not reproduce those numbers.
 | Another language | One more JSON file in `agent_core/locale/` | [Add a language](docs/CUSTOMIZE.md#4-add-a-language) |
 | Your own 3D viewer | A small adapter with `apply` and `reset` | [Your own viewer](docs/CUSTOMIZE.md#5-use-your-own-viewer) |
 | Another field than buildings | A folder in `agent_core/domains/`. Not a drop-in yet | [Another field](docs/CUSTOMIZE.md#6-another-field) |
+| An LLM app that calls tools itself | The handlers as three MCP tools: `python scripts/skill_server.py` | [Handlers as MCP tools](docs/CUSTOMIZE.md#7-call-the-handlers-as-mcp-tools) |
 
 ## Not built yet, and gaps
 

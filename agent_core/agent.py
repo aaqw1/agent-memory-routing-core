@@ -95,6 +95,20 @@ class Agent:
         self.candidates = [c for c in self.candidates if not review.now_answered(self.pack, c["text"])]
         return json.dumps({"ok": True, **result}, ensure_ascii=False)
 
+    def call_skill(self, tool: str, args: dict[str, Any], session: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Run one skill (a handler called with arguments instead of words), as a turn without a router.
+
+        The domain turns the arguments into the reading a question would have had, so the same
+        playbook, tool calls and answer follow. Raises ValueError when the arguments are not ones the
+        pack knows. Nothing here checks what a user meant: that is the router's part of a chat turn.
+        """
+        domain = self.pack.domain
+        intent, parsed, state, lang = domain.reading_from_args(self.pack, tool, args)
+        session = copy.deepcopy(session) if session else domain.new_session()
+        session.update(state)
+        turn = turn_class(domain.handlers)(self, f"{tool} {json.dumps(args, ensure_ascii=False)}", session)
+        return turn.run_call(tool, intent, parsed, lang)
+
     def describe_json(self) -> str:
         server = getattr(self.tools, "server_info", None) or getattr(getattr(self.tools, "client", None),
                                                                       "server_info", {})
@@ -126,6 +140,8 @@ class Turn:
         self.playbook: dict[str, Any] | None = None
         self.reading: Reading | None = None
         self.read_as = ""          # a planner's rewrite, shown with the answer
+        self.skill_call: dict[str, Any] | None = None     # the same answer as one skill call, when there is one
+        self.called = False        # a skill call: a question back is answered by calling again, not by a reply
         self.failed = False
         self.lang = self.pack.languages.detect(self.text)   # reply in the language of the question
 
@@ -198,6 +214,28 @@ class Turn:
         intent = self.reading.intent
         if intent == "fallback":
             intent = self.ask_planner()
+        self.skill_call = self.pack.domain.skill_call(self.reading, intent, self.session, self.lang)
+        if self.skill_call:
+            self.step("router", "skill", f'as a skill call: {self.skill_call["tool"]}',
+                      json.dumps(self.skill_call["args"], ensure_ascii=False))
+        return self.answer(intent)
+
+    def run_call(self, tool: str, intent: str, parsed: Parsed, lang: str) -> dict[str, Any]:
+        """A skill called with arguments: the reading is given, so no router and no planner."""
+        self.session["turn"] = int(self.session.get("turn") or 0) + 1
+        self.session["pending"] = None      # a call is a new question: an older one is no longer open
+        self.lang, self.called = lang, True
+        self.step("input", "skill", f"skill call: {tool}", self.text)
+        self.reading = Reading(norm="", parsed=parsed, intent=intent, reason=f"called as {tool}")
+        self.step("router", "skill", f"handler: {intent}", f"from the arguments of {tool}")
+        result = self.answer(intent)
+        # A question back is answered by calling again with one of its options, not by a chat reply:
+        # the call has no words for a reply to complete.
+        self.session["pending"] = None
+        return result
+
+    def answer(self, intent: str) -> dict[str, Any]:
+        """The playbook, the handler and the end of the turn, once it is known how the question reads."""
         p = self.reading.parsed
         self.trace_references(p, intent)
 
@@ -213,7 +251,7 @@ class Turn:
             self.step("memory", "skill", "refused", str(exc))
             reply = {"text": self.say("refused")}
         except (ToolFailure, ToolResultError) as exc:
-            s["pending"], self.failed = None, True
+            self.session["pending"], self.failed = None, True
             reply = {"text": self.say("tool_failed", error=str(exc))}
         return self.finish(intent, p, **reply)
 
@@ -301,6 +339,8 @@ class Turn:
             s["last_intent"] = intent
         if self.read_as:
             text = self.say("read_as", question=self.read_as) + "\n" + text
+        # What this answer left for "it" and "them" to point at; None when it left nothing new.
+        listed = s.get(referent) if referent and referent in (remember or {}) else None
         viewer = self.viewer_action(**shown)
         return {
             "reply": {"text": text, "items": items or [], "options": options or [], "viewer_action": viewer,
@@ -308,6 +348,9 @@ class Turn:
                       "not_used": list(p.unused), "read_as": self.read_as},
             "trace": self.trace,
             "tool_calls": self.tool_calls,
+            "skill_call": self.skill_call,
+            "listed": listed,
+            "failed": self.failed,             # a tool failed: the reply says so, and holds no answer
             "session": s,
             "memory": {"tool_cache": {"entries": len(self.agent.tool_memory.cache),
                                       "calls": self.agent.tool_memory.calls, "hits": self.agent.tool_memory.hits}},

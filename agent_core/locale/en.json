@@ -255,6 +255,8 @@
   "group_levels": "\"{alias}\" covers {n} levels. Which one?",
   "reply_one_or_all": " Reply with one, or \"all\".",
   "all_option": "all",
+  "call_with_levels": " Call again with one of these levels, or several.",
+  "call_with_ids": "Call again with the {field} of the one you mean, as ids.",
   "which_asset": "The last answer listed {n} assets. Which one do you mean?",
   "help_head": "I answer from this facility's data only. Things I can do:",
   "found": "Found {n} {noun}:",

@@ -117,14 +117,20 @@ class Handlers(CoreHandlers):
         if why == "group":
             question = self.say("group_levels", alias=p.level_group["alias"], n=len(options))
         self.ask("level", question, options, keep=list(p.levels))
+        if self.called:     # a skill call is answered by calling again, with one of the levels or several
+            return {"text": question + self.say("call_with_levels"), "options": options}
         return {"text": question + self.say("reply_one_or_all"), "options": options + [self.say("all_option")]}
 
     def ask_asset(self, assets: list[dict]) -> dict:
         question = self.say("which_asset", n=len(assets))
-        self.ask("asset", question, [self.aid(a) for a in assets],
-                 names={fold(self.tag(a)): self.aid(a) for a in assets if self.tag(a)})
-        return {"text": question + "\n" + self.asset_list(assets),
-                "items": [self.asset_item(a) for a in assets[:MAX_LINES]]}
+        ids = [self.aid(a) for a in assets]
+        self.ask("asset", question, ids, names={fold(self.tag(a)): self.aid(a) for a in assets if self.tag(a)})
+        asked = {"text": question + "\n" + self.asset_list(assets),
+                 "items": [self.asset_item(a) for a in assets[:MAX_LINES]]}
+        if self.called:     # a skill call is answered by calling again with ids
+            asked["text"] += "\n" + self.say("call_with_ids", field=self.fields["id"])
+            asked["options"] = ids
+        return asked
 
     # -------------------------------------------------------------- handlers
     def do_clarify_level(self, p: Parsed) -> dict:
