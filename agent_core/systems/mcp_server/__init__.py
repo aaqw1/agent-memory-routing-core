@@ -3,7 +3,9 @@
 When a server's tool names, arguments and results are the ones the handlers
 use, nothing has to be written: the agent sends one ``tools/call`` per tool,
 and the trace shows exactly those calls. When a server has its own names or
-shapes, write an adapter instead (``systems/tandem/`` is the example).
+shapes, write an adapter instead: a folder in ``systems/`` whose ``connect``
+returns tools that answer with records shaped like a pack's ``facility.json``
+(``mcp/snapshot.py`` serves them as they are).
 
     MCP_SERVER_COMMAND   the command that starts the server (stdio), for example
                          ``python -m agent_core.mcp.serve packs/snowdon``
@@ -60,5 +62,5 @@ def connect(pack, env: Mapping[str, str] | None = None) -> McpServerTools:
         name = client.server_info.get("name", "the server")
         client.close()
         raise ValueError(f"{name} does not offer {', '.join(missing)}, which the playbooks of this pack call. "
-                         "A server with other tool names needs an adapter (see systems/tandem).")
+                         "A server with other tool names needs an adapter (see agent_core/systems/__init__.py).")
     return McpServerTools(client, fixed)

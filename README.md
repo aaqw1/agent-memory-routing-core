@@ -1,7 +1,8 @@
 # Agent Memory Routing Core
 
 An AI agent skeleton for AEC (buildings and facilities): **memory**, a **router with handlers**, **eval**, and
-**MCP** tools. Autodesk Tandem is the worked example. It is the open version of a facility copilot presented at
+**MCP** tools. The worked example is Snowdon Towers, an Autodesk sample building, served by a small built-in MCP
+server. It is the open version of a facility copilot presented at
 [Autodesk University 2026](https://conferences.autodesk.com/flow/autodesk/au2026/sessioncatalog/page/digital/session/1783105131868001PeC1).
 
 **[Try the live demo](https://aaqw1.github.io/agent-memory-routing-core/demo/)**: it runs in your browser. No
@@ -16,7 +17,7 @@ flowchart TD
     U(["User prompt"]) --> M["Memory<br/>skill, glossary,<br/>tool calls, session"]
     M --> R{"Router<br/>is every word<br/>understood?"}
     R -- "yes" --> H["Handler"]
-    H --> T["MCP tools<br/>Tandem or any<br/>MCP server"]
+    H --> T["MCP tools<br/>built-in snapshot<br/>or your MCP server"]
     T --> A(["Answer + 3D highlight"])
     R -- "no" --> P["LLM planner, optional<br/>Claude, Jev, your own"]
     P -- "offers one known question" --> R
@@ -68,7 +69,7 @@ python -m agent_core.eval packs/snowdon       # the golden set
 agent_core/
   memory/  router/  eval/  mcp/  locale/   the core: the same for every site
   llm_planners/    which model helps when the rules refuse (claude.py, jev.py)
-  systems/         where the facts come from (mcp_server/, tandem/, revit/)
+  systems/         where the facts come from (mcp_server/, revit/)
   domains/         the field of work (aec/: buildings)
 packs/snowdon/     one site: playbooks, word list, learned phrasings, tests, data
 demo/              the browser demo
@@ -117,7 +118,7 @@ questions with the same tools and memory: 6.6 s against 13.7 s on average
 
 | You want | What to do | Read |
 |---|---|---|
-| Live data | An MCP server: `--live mcp_server`. For Autodesk Tandem, [tandem-mcp](https://github.com/wallabyway/tandem-mcp) with `--live tandem` | [Your own data](docs/CUSTOMIZE.md#2-use-your-own-data) |
+| Live data | An MCP server: `--live mcp_server`. For Autodesk Tandem: the work behind this repository started from Michael Beale's [tandem-mcp](https://github.com/wallabyway/tandem-mcp). It needs changes to plug in here | [Your own data](docs/CUSTOMIZE.md#2-use-your-own-data) |
 | Your own building | A new pack: a folder like `packs/snowdon/`. No code | [Your own building](docs/CUSTOMIZE.md#3-use-your-own-building) |
 | Another language | One more JSON file in `agent_core/locale/` | [Add a language](docs/CUSTOMIZE.md#4-add-a-language) |
 | Your own 3D viewer | A small adapter with `apply` and `reset` | [Your own viewer](docs/CUSTOMIZE.md#5-use-your-own-viewer) |

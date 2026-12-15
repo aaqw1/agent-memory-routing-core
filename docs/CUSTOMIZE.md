@@ -61,8 +61,8 @@ it (the `tools:` lines in `packs/snowdon/skill.md`).
 | You have | Do this |
 |---|---|
 | An MCP server with these tool names, returning what the handlers expect | Set `MCP_SERVER_COMMAND` to the command that starts it (and `MCP_SERVER_ARGS` if every call needs the same extra arguments). Run with `--live mcp_server` |
-| Autodesk Tandem | Use [tandem-mcp](https://github.com/wallabyway/tandem-mcp). Set `TANDEM_MCP_COMMAND` to the command that starts it and `TANDEM_FACILITY_ID` to your facility. Run with `--live tandem` |
-| Another system, with other tool names | Add a folder to `agent_core/systems/` that turns its results into what the handlers read. `systems/tandem/` is the example |
+| Autodesk Tandem | The work behind this repository started from Michael Beale's [tandem-mcp](https://github.com/wallabyway/tandem-mcp). It needs changes to plug in here: its results are shaped differently, so connected as it is, the answers are wrong (next row) |
+| Another system, or other result shapes | Add a folder to `agent_core/systems/` with a `connect(pack, env)` that turns the server's results into records like those in `packs/snowdon/facility.json` (levels, rooms, assets). Run with `--live <folder name>` |
 | No server | Nothing to do: the agent answers from the data saved in the pack (`facility.json`) |
 
 You can try a live connection without any account. This starts the demo's own data as a real MCP server, and
@@ -81,15 +81,6 @@ python -m agent_core --live mcp_server --trace
 
 Passwords and keys for your data stay with the MCP server. This package never reads them.
 
-To save a Tandem building as a pack's data file (tandem-mcp must be installed in the same Python, with its own
-credentials):
-
-```
-python -m agent_core.systems.tandem.export YOUR_FACILITY_URN packs/yours/facility.json --name "My Building"
-```
-
-Replace `YOUR_FACILITY_URN` with your facility's ID. The file holds your real building data: keep it private.
-
 ## 3. Use your own building
 
 A building is one folder, called a pack. It needs no code. Copy `packs/snowdon/` and change it in this order:
@@ -106,7 +97,7 @@ A building is one folder, called a pack. It needs no code. Copy `packs/snowdon/`
 Then:
 
 ```
-python -m agent_core packs/yours --trace     # chat with it (add --live mcp_server or --live tandem for live data)
+python -m agent_core packs/yours --trace     # chat with it (add --live mcp_server for live data)
 python -m agent_core.eval packs/yours        # run your test questions (this needs facility.json)
 ```
 
