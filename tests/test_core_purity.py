@@ -20,9 +20,8 @@ FOLDERS = ("domains", "systems", "llm_planners")
 
 # Old import paths that still work. Each hands over to the new place and does nothing else.
 # A whole-file shim replaces itself in sys.modules; a lazy one imports inside ``__getattr__`` only.
-FILE_SHIMS = {"jev.py": "agent_core.llm_planners.jev", "claude.py": "agent_core.llm_planners.claude",
-              "mcp/tandem.py": "agent_core.systems.tandem.adapter"}
-LAZY_SHIMS = {"mcp/__init__.py": "agent_core.systems.tandem", "router/__init__.py": "agent_core.domains.aec.handlers"}
+FILE_SHIMS = {"jev.py": "agent_core.llm_planners.jev", "claude.py": "agent_core.llm_planners.claude"}
+LAZY_SHIMS = {"router/__init__.py": "agent_core.domains.aec.handlers"}
 
 # Names that belong to buildings: session keys, fields of a reading, glossary sections, tool names.
 BUILDING_NAMES = ("last_assets", "last_room", "last_level", "level_names", "level_aliases", "level_group", "klass",

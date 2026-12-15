@@ -6,7 +6,7 @@ Two transports:
   ``handle(message)``; used by the demo's snapshot server, and in the browser.
 - ``StdioTransport(command)`` (in ``stdio.py``): newline-delimited JSON-RPC over
   a subprocess's stdin/stdout, as the MCP stdio transport specifies; use it to
-  run the agent against a real MCP server such as tandem-mcp.
+  run the agent against a real MCP server.
 
 ``McpClient.call(name, args)`` sends ``tools/call`` and returns the tool's
 result as plain JSON. Every exchange is kept in ``exchanges`` so the trace can

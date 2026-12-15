@@ -1,4 +1,4 @@
-"""A Tandem-MCP-shaped server that answers from a recorded snapshot.
+"""An MCP server that answers from a recorded snapshot.
 
 ``SnapshotTools`` implements seven tool names with the same names and
 arguments as tandem-mcp, over a pack's ``facility.json``.

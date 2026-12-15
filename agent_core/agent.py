@@ -166,7 +166,7 @@ class Turn:
             self.step("mcp", "tools/call", f"{asked} -> {_rows(res)} rows" + (f", {record['ms']} ms" if asked == name else ""),
                       {"request": json.dumps(req, ensure_ascii=False), "response": _summarize_response(res)})
         if not any((ex["request"].get("params") or {}).get("name") == name for ex in sent):
-            # An adapter answered this tool name from broader reads of its own (see systems/tandem/adapter.py).
+            # An adapter answered this tool name from broader reads of its own (a system in agent_core/systems/).
             # Say so: no MCP message with this name went out.
             record["derived"] = True
             self.step("mcp", "adapter", f"{call} -> {record['rows']} rows, derived by the tool adapter",

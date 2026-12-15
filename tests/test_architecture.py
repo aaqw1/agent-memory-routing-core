@@ -1,13 +1,11 @@
-"""MCP, Eval and the LLM slot. Offline; the stdio test runs only when configured."""
+"""MCP, Eval and the LLM slot. Offline."""
 import json
-import os
-import shlex
 import unittest
 from pathlib import Path
 
 from agent_core import Agent, Pack
 from agent_core.eval import approve_alias, approve_route
-from agent_core.mcp import InProcessTransport, McpClient, TandemMcpTools, snapshot_client
+from agent_core.mcp import SnapshotTools, snapshot_client
 
 PACK = Path(__file__).resolve().parents[1] / "packs" / "snowdon"
 
@@ -23,6 +21,22 @@ class McpTest(unittest.TestCase):
         self.assertEqual({"name": "list_assets_on_level", "arguments": {"level_name": "L4"}}, request["params"])
         self.assertIn("tandem-snapshot", agent.tools.server_info["name"])
         self.assertIn("list_assets_on_level", [t["name"] for t in agent.tools.tools])
+
+    def test_an_answer_an_adapter_derives_is_marked_derived(self):
+        pack = Pack.load(PACK)
+
+        class OneWideRead:      # answers every tool name from one wider read, as an adapter may
+            client = snapshot_client(pack.facility)
+
+            def call(self, name, args):
+                assets = self.client.call("list_tagged_assets_with_properties", {})
+                return SnapshotTools({**pack.facility, "assets": assets}).call(name, args)
+
+        r = Agent(pack, tools=OneWideRead()).turn("show assets on level L4")
+        mcp = [s for s in r["trace"] if s["part"] == "mcp"]
+        self.assertEqual(["tools/call", "adapter"], [s["layer"] for s in mcp])
+        self.assertIn("list_assets_on_level", mcp[1]["title"])
+        self.assertTrue(r["tool_calls"][0]["derived"])
 
     def test_a_list_of_one_that_arrives_as_the_item_itself_is_still_a_list(self):
         # Some MCP servers send one content block per item and no structured result (mcp/client.py):
@@ -74,64 +88,6 @@ class McpTest(unittest.TestCase):
         self.assertIn("server down", r["reply"]["text"])
         self.assertIsNone(r["reply"]["viewer_action"])
         self.assertTrue(any(s["layer"] == "error" for s in r["trace"]))
-
-
-class FakeTandemServer:
-    """Answers the three facility-wide tools in tandem-mcp's own shapes, and counts what it is asked."""
-
-    DATA = {
-        "list_levels": [{"key": "lv4", "name": "L4", "elevation": 42.0}],
-        "list_rooms": [{"key": "rm1", "name": "Office Unit 401", "level_ref": "lv4"}],
-        "list_tagged_assets_with_properties": [
-            {"key": "el1", "name": "HeatRecoveryUnit", "level": "L4", "rooms": ["Office Unit 401"],
-             "lookup": {"mark": ["HRU401A"]},
-             "properties": {"Maximo ID": 50024, "StatusDescription": "OPERATING", "RemainLife": 12, "HealthScore": 99}}],
-    }
-
-    def __init__(self):
-        self.asked = []
-
-    def handle(self, message):
-        method, msg_id = message.get("method"), message.get("id")
-        if msg_id is None:
-            return None
-        if method == "initialize":
-            result = {"protocolVersion": "2025-06-18", "capabilities": {"tools": {}},
-                      "serverInfo": {"name": "fake-tandem-mcp", "version": "0"}}
-        elif method == "tools/list":
-            result = {"tools": [{"name": n, "inputSchema": {"type": "object", "properties": {}}} for n in self.DATA]}
-        else:
-            name = message["params"]["name"]
-            self.asked.append(name)
-            result = {"content": [], "structuredContent": {"result": self.DATA[name]}, "isError": False}
-        return {"jsonrpc": "2.0", "id": msg_id, "result": result}
-
-
-class LiveAdapterTest(unittest.TestCase):
-    def test_a_room_number_may_have_one_digit(self):
-        from agent_core.systems.tandem import room_number
-        for name, number in (("Stair S1", "S1"), ("Elevator E2", "E2"), ("Office Unit 401", "401"),
-                             ("Private Patio 507A", "507A"), ("Lobby", "")):
-            self.assertEqual(number, room_number(name), name)
-
-    def test_the_trace_shows_what_really_went_over_mcp(self):
-        server = FakeTandemServer()
-        tools = TandemMcpTools(McpClient(InProcessTransport(server)), "urn-of-a-facility")
-        agent = Agent(Pack.load(PACK), tools=tools)
-        first = agent.turn("show assets on level L4")
-        self.assertEqual(1, len(first["reply"]["viewer_action"]["assets"]))
-        # The handler asked for list_assets_on_level; the server was asked the adapter's three reads instead.
-        self.assertEqual(list(TandemMcpTools.READS), server.asked)
-        sent = [s["title"].split(" ")[0] for s in first["trace"] if s["part"] == "mcp" and s["layer"] == "tools/call"]
-        self.assertEqual(list(TandemMcpTools.READS), sent)
-        derived = [s for s in first["trace"] if s["layer"] == "adapter"]
-        self.assertEqual(1, len(derived))
-        self.assertIn("list_assets_on_level", derived[0]["title"])
-        # A second question inside the adapter's TTL sends nothing, and the trace does not pretend it did.
-        second = agent.turn("what's in room 401", first["session"])
-        self.assertEqual(list(TandemMcpTools.READS), server.asked)
-        self.assertFalse([s for s in second["trace"] if s["layer"] == "tools/call"])
-        self.assertTrue([s for s in second["trace"] if s["layer"] == "adapter"])
 
 
 class EvalTest(unittest.TestCase):
@@ -311,28 +267,6 @@ class PlannerTest(unittest.TestCase):
         r = Agent(Pack.load(PACK)).turn("the floor with the corner offices")
         self.assertEqual("fallback", r["reply"]["intent"])
         self.assertTrue(any(s["part"] == "llm" and "off" in s["title"] for s in r["trace"]))
-
-
-@unittest.skipUnless(os.environ.get("TANDEM_MCP_COMMAND") and os.environ.get("TANDEM_FACILITY_ID"),
-                     "set TANDEM_MCP_COMMAND and TANDEM_FACILITY_ID to test against a real tandem-mcp server")
-class StdioTandemTest(unittest.TestCase):
-    def test_same_answers_through_a_real_tandem_mcp_server(self):
-        # The pack is built from the Revit sample; a Tandem facility made from the
-        # same models answers these questions identically. (Two unit-to-room
-        # bindings differ between the two sources; they are not asked here.)
-        from agent_core.mcp.stdio import StdioTransport
-
-        client = McpClient(StdioTransport(shlex.split(os.environ["TANDEM_MCP_COMMAND"], posix=os.name != "nt")))
-        try:
-            live = Agent(Pack.load(PACK), tools=TandemMcpTools(client, os.environ["TANDEM_FACILITY_ID"]))
-            snap = Agent(Pack.load(PACK))
-            for text in ("show assets on level L4", "what's in room 401", "where is HRU409", "worst units"):
-                a, b = live.turn(text), snap.turn(text)
-                self.assertEqual(b["reply"]["intent"], a["reply"]["intent"], text)
-                self.assertEqual(b["reply"]["text"], a["reply"]["text"], text)
-            self.assertGreaterEqual(len(client.exchanges), 3)
-        finally:
-            client.close()
 
 
 if __name__ == "__main__":

@@ -1,8 +1,9 @@
-"""Systems: where the facts come from. One folder per system (Tandem, Revit, ...), found by name.
+"""Systems: where the facts come from. One folder per system (an MCP server, Revit, ...), found by name.
 
 ``mcp_server`` is the plain case: any MCP server that already offers the tools
-the pack's playbooks name is connected as it is. ``tandem`` shows an adapter
-for a server with shapes of its own. ``revit`` only exports a snapshot.
+the pack's playbooks name is connected as it is. A server with names or
+shapes of its own needs an adapter: a folder here with ``connect``. ``revit``
+only exports a snapshot.
 
 A system folder may hold two things:
 
@@ -14,7 +15,7 @@ A system folder may hold two things:
 
     from agent_core import Agent, Pack, systems
     pack = Pack.load("packs/yours")
-    agent = Agent(pack, tools=systems.connect("tandem", pack))      # reads TANDEM_MCP_COMMAND, TANDEM_FACILITY_ID
+    agent = Agent(pack, tools=systems.connect("mcp_server", pack))  # reads MCP_SERVER_COMMAND
 
 To add a system, add a folder here. No list has to be edited, and nothing
 outside this folder imports a system, so the rest of the package (and the
