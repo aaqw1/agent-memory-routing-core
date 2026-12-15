@@ -29,6 +29,8 @@ Each question ends in one of three ways:
   the user a rephrase. For a trap, refusing is the correct result.
 - **Wrong**: it answered, and the answer was wrong. This is the number that matters, because it costs trust.
 
+"Right" here means the expected number of assets was shown; which assets they were was not compared.
+
 ## Results (2026-12-10)
 
 Three planners were given the same task on the same questions: pick the known question that means the same, or
