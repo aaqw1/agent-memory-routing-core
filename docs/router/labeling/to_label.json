@@ -1,0 +1,1283 @@
+[
+{
+"id": "c01",
+"turn": 0,
+"history": [],
+"q": "operating units on L4 made by Calder"
+},
+{
+"id": "c02",
+"turn": 0,
+"history": [],
+"q": "which units on L3 are not operating"
+},
+{
+"id": "c03",
+"turn": 0,
+"history": [],
+"q": "HRUs on L2 with health below 60"
+},
+{
+"id": "c04",
+"turn": 0,
+"history": [],
+"q": "the 3 lowest-health units on L4"
+},
+{
+"id": "c05",
+"turn": 0,
+"history": [],
+"q": "units on L5 with less than 5 years of remaining life"
+},
+{
+"id": "c06",
+"turn": 0,
+"history": [],
+"q": "decommissioned units made by Northwind Air"
+},
+{
+"id": "c07",
+"turn": 0,
+"history": [],
+"q": "operating units built before 2010"
+},
+{
+"id": "c08",
+"turn": 0,
+"history": [],
+"q": "the 2 oldest units on L3"
+},
+{
+"id": "c09",
+"turn": 0,
+"history": [],
+"q": "operating units in room 401"
+},
+{
+"id": "c10",
+"turn": 0,
+"history": [],
+"q": "Ostrava units with a health score above 70"
+},
+{
+"id": "c11",
+"turn": 0,
+"history": [],
+"q": "units on L4 or L5 that are not operating"
+},
+{
+"id": "c12",
+"turn": 0,
+"history": [],
+"q": "units on L1 - Block 37 that are not ready"
+},
+{
+"id": "c13",
+"turn": 0,
+"history": [],
+"q": "Calder units ranked by remaining life, lowest first"
+},
+{
+"id": "c14",
+"turn": 0,
+"history": [],
+"q": "the 5 healthiest units on L3 and L4"
+},
+{
+"id": "c15",
+"turn": 0,
+"history": [],
+"q": "units on L2 with a design life over 15 years"
+},
+{
+"id": "c16",
+"turn": 0,
+"history": [],
+"q": "which Northwind units on L3 have health under 50"
+},
+{
+"id": "c17",
+"turn": 0,
+"history": [],
+"q": "units on the mezzanine that are operating"
+},
+{
+"id": "c18",
+"turn": 0,
+"history": [],
+"q": "what is the remaining life of HRU409"
+},
+{
+"id": "c19",
+"turn": 0,
+"history": [],
+"q": "which level and room is 50012 in"
+},
+{
+"id": "c20",
+"turn": 0,
+"history": [],
+"q": "the unit with the lowest health on L5"
+},
+{
+"id": "c21",
+"turn": 0,
+"history": [],
+"q": "operating Ostrava units with less than 3 years left"
+},
+{
+"id": "c22",
+"turn": 0,
+"history": [],
+"q": "units on the top floor ranked by health, worst first"
+},
+{
+"id": "c23",
+"turn": 0,
+"history": [],
+"q": "not operating units built after 2015"
+},
+{
+"id": "c24",
+"turn": 0,
+"history": [],
+"q": "the 4 units with the most remaining life"
+},
+{
+"id": "c25",
+"turn": 0,
+"history": [],
+"q": "units on L3 made by Ostrava that are decommissioned"
+},
+{
+"id": "c26",
+"turn": 0,
+"history": [],
+"q": "Calder units on L4 and L5 with health above 50"
+},
+{
+"id": "c27",
+"turn": 0,
+"history": [],
+"q": "units on block 37 ranked by year built, newest first"
+},
+{
+"id": "c28",
+"turn": 0,
+"history": [],
+"q": "which units in room 102 are operating"
+},
+{
+"id": "c29",
+"turn": 0,
+"history": [],
+"q": "every unit on L3 sorted by health, lowest first"
+},
+{
+"id": "c30",
+"turn": 0,
+"history": [],
+"q": "status of 50031 and 50032"
+},
+{
+"id": "c31",
+"turn": 0,
+"history": [],
+"q": "4楼由Calder生产的设备有哪些"
+},
+{
+"id": "c32",
+"turn": 0,
+"history": [],
+"q": "3楼哪些设备不在运行"
+},
+{
+"id": "c33",
+"turn": 0,
+"history": [],
+"q": "2楼健康分低于60的设备"
+},
+{
+"id": "c34",
+"turn": 0,
+"history": [],
+"q": "5楼剩余寿命不到5年的设备"
+},
+{
+"id": "c35",
+"turn": 0,
+"history": [],
+"q": "Northwind Air的设备里哪些已退役"
+},
+{
+"id": "c36",
+"turn": 0,
+"history": [],
+"q": "2010年以前建的设备里哪些在运行"
+},
+{
+"id": "c37",
+"turn": 0,
+"history": [],
+"q": "健康分最低的3台设备"
+},
+{
+"id": "c38",
+"turn": 0,
+"history": [],
+"q": "Ostrava的设备按剩余寿命从短到长排"
+},
+{
+"id": "c39",
+"turn": 0,
+"history": [],
+"q": "4楼和5楼有哪些设备不在运行"
+},
+{
+"id": "c40",
+"turn": 0,
+"history": [],
+"q": "HRU409的健康分是多少"
+},
+{
+"id": "c41",
+"turn": 0,
+"history": [],
+"q": "50012在哪个房间"
+},
+{
+"id": "c42",
+"turn": 0,
+"history": [],
+"q": "夹层上在运行的设备"
+},
+{
+"id": "c43",
+"turn": 0,
+"history": [],
+"q": "Calder的设备里健康分高于70的有哪些"
+},
+{
+"id": "c44",
+"turn": 0,
+"history": [],
+"q": "3楼最老的两台设备"
+},
+{
+"id": "c45",
+"turn": 0,
+"history": [],
+"q": "剩余寿命最长的4台设备"
+},
+{
+"id": "c46",
+"turn": 0,
+"history": [],
+"q": "show assets on level L3"
+},
+{
+"id": "c46",
+"turn": 1,
+"history": [
+{
+"q": "show assets on level L3",
+"answer_listed_assets": 10
+}
+],
+"q": "which of them are made by Calder"
+},
+{
+"id": "c47",
+"turn": 0,
+"history": [],
+"q": "operating units on L2"
+},
+{
+"id": "c47",
+"turn": 1,
+"history": [
+{
+"q": "operating units on L2",
+"answer_listed_assets": 3
+}
+],
+"q": "which of those have health below 50"
+},
+{
+"id": "c48",
+"turn": 0,
+"history": [],
+"q": "Calder units"
+},
+{
+"id": "c48",
+"turn": 1,
+"history": [
+{
+"q": "Calder units",
+"answer_listed_assets": 12
+}
+],
+"q": "rank them by health, worst first"
+},
+{
+"id": "c49",
+"turn": 0,
+"history": [],
+"q": "units on L4"
+},
+{
+"id": "c49",
+"turn": 1,
+"history": [
+{
+"q": "units on L4",
+"answer_listed_assets": 8
+}
+],
+"q": "which of them have less than 3 years of remaining life"
+},
+{
+"id": "c50",
+"turn": 0,
+"history": [],
+"q": "units that are not operating"
+},
+{
+"id": "c50",
+"turn": 1,
+"history": [
+{
+"q": "units that are not operating",
+"answer_listed_assets": 10
+}
+],
+"q": "which of them are on L3"
+},
+{
+"id": "c51",
+"turn": 0,
+"history": [],
+"q": "Northwind units"
+},
+{
+"id": "c51",
+"turn": 1,
+"history": [
+{
+"q": "Northwind units",
+"answer_listed_assets": 13
+}
+],
+"q": "the 2 oldest of them"
+},
+{
+"id": "c52",
+"turn": 0,
+"history": [],
+"q": "4楼的设备"
+},
+{
+"id": "c52",
+"turn": 1,
+"history": [
+{
+"q": "4楼的设备",
+"answer_listed_assets": 8
+}
+],
+"q": "其中哪些在运行"
+},
+{
+"id": "c53",
+"turn": 0,
+"history": [],
+"q": "已退役的设备"
+},
+{
+"id": "c53",
+"turn": 1,
+"history": [
+{
+"q": "已退役的设备",
+"answer_listed_assets": 5
+}
+],
+"q": "其中哪些是Calder的"
+},
+{
+"id": "c54",
+"turn": 0,
+"history": [],
+"q": "units on L5"
+},
+{
+"id": "c54",
+"turn": 1,
+"history": [
+{
+"q": "units on L5",
+"answer_listed_assets": 6
+}
+],
+"q": "what is the health score of each of them"
+},
+{
+"id": "c55",
+"turn": 0,
+"history": [],
+"q": "Ostrava units on L3"
+},
+{
+"id": "c55",
+"turn": 1,
+"history": [
+{
+"q": "Ostrava units on L3",
+"answer_listed_assets": 2
+}
+],
+"q": "which of them are operating"
+},
+{
+"id": "x01",
+"turn": 0,
+"history": [],
+"q": "which units made by Calder or Northwind are not operating"
+},
+{
+"id": "x02",
+"turn": 0,
+"history": [],
+"q": "units with health between 40 and 60"
+},
+{
+"id": "x03",
+"turn": 0,
+"history": [],
+"q": "what is the average health of the units on L4"
+},
+{
+"id": "x04",
+"turn": 0,
+"history": [],
+"q": "assets on L4 except the operating ones"
+},
+{
+"id": "x05",
+"turn": 0,
+"history": [],
+"q": "which units on L2 were serviced last year"
+},
+{
+"id": "x06",
+"turn": 0,
+"history": [],
+"q": "which units on L3 cost more than 10000"
+},
+{
+"id": "x07",
+"turn": 0,
+"history": [],
+"q": "除了4楼以外哪些设备不在运行"
+},
+{
+"id": "x08",
+"turn": 0,
+"history": [],
+"q": "2楼和3楼哪一层的设备更健康"
+},
+{
+"id": "x09",
+"turn": 0,
+"history": [],
+"q": "哪些设备的保修快到期了"
+},
+{
+"id": "x10",
+"turn": 0,
+"history": [],
+"q": "谁负责维护50031"
+},
+{
+"id": "p00",
+"turn": 0,
+"history": [],
+"q": "which machines will wear out soon"
+},
+{
+"id": "p01",
+"turn": 0,
+"history": [],
+"q": "equipment that will need swapping out shortly"
+},
+{
+"id": "p02",
+"turn": 0,
+"history": [],
+"q": "what should be renewed in the near future"
+},
+{
+"id": "p03",
+"turn": 0,
+"history": [],
+"q": "anything out of order"
+},
+{
+"id": "p04",
+"turn": 0,
+"history": [],
+"q": "which machines are offline"
+},
+{
+"id": "p05",
+"turn": 0,
+"history": [],
+"q": "equipment that has gone dark"
+},
+{
+"id": "p06",
+"turn": 0,
+"history": [],
+"q": "what sits on the uppermost storey"
+},
+{
+"id": "p07",
+"turn": 0,
+"history": [],
+"q": "gear up on the penthouse level"
+},
+{
+"id": "p08",
+"turn": 0,
+"history": [],
+"q": "which machines are falling apart the most"
+},
+{
+"id": "p09",
+"turn": 0,
+"history": [],
+"q": "which machines have been scrapped"
+},
+{
+"id": "p10",
+"turn": 0,
+"history": [],
+"q": "equipment taken out of use for good"
+},
+{
+"id": "p11",
+"turn": 0,
+"history": [],
+"q": "which machines are up and humming"
+},
+{
+"id": "p12",
+"turn": 0,
+"history": [],
+"q": "what is the headcount of HRUs"
+},
+{
+"id": "p13",
+"turn": 0,
+"history": [],
+"q": "machines scoring below fifty on health"
+},
+{
+"id": "p14",
+"turn": 0,
+"history": [],
+"q": "哪些机器快要报废了"
+},
+{
+"id": "p15",
+"turn": 0,
+"history": [],
+"q": "哪些机器趴窝了"
+},
+{
+"id": "p16",
+"turn": 0,
+"history": [],
+"q": "which units were recalled"
+},
+{
+"id": "p17",
+"turn": 0,
+"history": [],
+"q": "which machines are leaking"
+},
+{
+"id": "p18",
+"turn": 0,
+"history": [],
+"q": "which machines are offline on L3"
+},
+{
+"id": "p19",
+"turn": 0,
+"history": [],
+"q": "anything out of order except on L4"
+},
+{
+"id": "p20",
+"turn": 0,
+"history": [],
+"q": "which machines are anything but offline"
+},
+{
+"id": "p21",
+"turn": 0,
+"history": [],
+"q": "which machines are not humming"
+},
+{
+"id": "p22",
+"turn": 0,
+"history": [],
+"q": "which machines cost the most"
+},
+{
+"id": "p23",
+"turn": 0,
+"history": [],
+"q": "who installed 50031"
+},
+{
+"id": "p24",
+"turn": 0,
+"history": [],
+"q": "machines that will wear out within 10 years"
+},
+{
+"id": "p25",
+"turn": 0,
+"history": [],
+"q": "what is the warranty on HRU409"
+},
+{
+"id": "p26",
+"turn": 0,
+"history": [],
+"q": "which machines were offline last month"
+},
+{
+"id": "p27",
+"turn": 0,
+"history": [],
+"q": "哪些机器漏水了"
+},
+{
+"id": "p28",
+"turn": 0,
+"history": [],
+"q": "3楼哪些机器趴窝了"
+},
+{
+"id": "g041",
+"turn": 0,
+"history": [],
+"q": "what is the weather tomorrow"
+},
+{
+"id": "g042",
+"turn": 0,
+"history": [],
+"q": "show units with health between 50 and 60"
+},
+{
+"id": "g043",
+"turn": 0,
+"history": [],
+"q": "list assets in retail 109"
+},
+{
+"id": "g044",
+"turn": 0,
+"history": [],
+"q": "how many units are on the roof"
+},
+{
+"id": "g045",
+"turn": 0,
+"history": [],
+"q": "which unit is the heaviest"
+},
+{
+"id": "g046",
+"turn": 0,
+"history": [],
+"q": "show assets on level 4 that are leaking"
+},
+{
+"id": "g047",
+"turn": 0,
+"history": [],
+"q": "which units are on the highest floor"
+},
+{
+"id": "g048",
+"turn": 0,
+"history": [],
+"q": "units over 15 years old"
+},
+{
+"id": "g049",
+"turn": 0,
+"history": [],
+"q": "units not on L4 that are operating"
+},
+{
+"id": "g050",
+"turn": 0,
+"history": [],
+"q": "what is not broken"
+},
+{
+"id": "g051",
+"turn": 0,
+"history": [],
+"q": "哪些设备不需要更换"
+},
+{
+"id": "g052",
+"turn": 0,
+"history": [],
+"q": "break down the assets by level"
+},
+{
+"id": "g053",
+"turn": 0,
+"history": [],
+"q": "热回收机组在哪一层"
+},
+{
+"id": "g072",
+"turn": 0,
+"history": [],
+"q": "not calder and operating"
+},
+{
+"id": "g073",
+"turn": 0,
+"history": [],
+"q": "units not made by calder"
+},
+{
+"id": "g078",
+"turn": 0,
+"history": [],
+"q": "assets on level 3 to 5"
+},
+{
+"id": "g079",
+"turn": 0,
+"history": [],
+"q": "assets installed for more than 10 years"
+},
+{
+"id": "g080",
+"turn": 0,
+"history": [],
+"q": "2015年之前的设备"
+},
+{
+"id": "g084",
+"turn": 0,
+"history": [],
+"q": "health score of calder units over 200"
+},
+{
+"id": "g085",
+"turn": 0,
+"history": [],
+"q": "calder or northwind units"
+},
+{
+"id": "g086",
+"turn": 0,
+"history": [],
+"q": "where is 50031 on L9"
+},
+{
+"id": "g087",
+"turn": 0,
+"history": [],
+"q": "operating assets 50031"
+},
+{
+"id": "g088",
+"turn": 0,
+"history": [],
+"q": "is 50031 operating"
+},
+{
+"id": "g089",
+"turn": 0,
+"history": [],
+"q": "which of them are not operating"
+},
+{
+"id": "g090",
+"turn": 0,
+"history": [],
+"q": "is it on L2"
+},
+{
+"id": "g091",
+"turn": 1,
+"history": [
+{
+"q": "rooms on L2",
+"answer_listed_assets": null
+}
+],
+"q": "which of them are not operating"
+},
+{
+"id": "g092",
+"turn": 2,
+"history": [
+{
+"q": "show assets on level L4",
+"answer_listed_assets": 8
+},
+{
+"q": "rooms on L3",
+"answer_listed_assets": null
+}
+],
+"q": "which of them are not operating"
+},
+{
+"id": "g093",
+"turn": 1,
+"history": [
+{
+"q": "show assets on level L1",
+"answer_listed_assets": null
+}
+],
+"q": "not block 37"
+},
+{
+"id": "g094",
+"turn": 1,
+"history": [
+{
+"q": "show assets on level L1",
+"answer_listed_assets": null
+}
+],
+"q": "4"
+},
+{
+"id": "g099",
+"turn": 0,
+"history": [],
+"q": "最高的楼层"
+},
+{
+"id": "g100",
+"turn": 0,
+"history": [],
+"q": "anything near the end of the building"
+},
+{
+"id": "g101",
+"turn": 0,
+"history": [],
+"q": "the floor with the top units"
+},
+{
+"id": "g111",
+"turn": 0,
+"history": [],
+"q": "assets -operating on L4"
+},
+{
+"id": "g113",
+"turn": 0,
+"history": [],
+"q": "are there no decommissioned units on L5"
+},
+{
+"id": "g115",
+"turn": 0,
+"history": [],
+"q": "which rooms have assets"
+},
+{
+"id": "g116",
+"turn": 0,
+"history": [],
+"q": "rooms on L4 with assets"
+},
+{
+"id": "g117",
+"turn": 0,
+"history": [],
+"q": "rooms with calder units"
+},
+{
+"id": "g118",
+"turn": 0,
+"history": [],
+"q": "top floor rooms"
+},
+{
+"id": "g119",
+"turn": 0,
+"history": [],
+"q": "哪些房间有设备"
+},
+{
+"id": "g124",
+"turn": 0,
+"history": [],
+"q": "50031 to 50033"
+},
+{
+"id": "g125",
+"turn": 0,
+"history": [],
+"q": "50031-50033"
+},
+{
+"id": "g127",
+"turn": 0,
+"history": [],
+"q": "50031a"
+},
+{
+"id": "g129",
+"turn": 0,
+"history": [],
+"q": "which level is highest"
+},
+{
+"id": "g130",
+"turn": 0,
+"history": [],
+"q": "assets on block 35 to block 37"
+},
+{
+"id": "g131",
+"turn": 0,
+"history": [],
+"q": "worst 0 units"
+},
+{
+"id": "g132",
+"turn": 0,
+"history": [],
+"q": "top 3 top 5 worst"
+},
+{
+"id": "g133",
+"turn": 0,
+"history": [],
+"q": "where is it"
+},
+{
+"id": "g135",
+"turn": 1,
+"history": [
+{
+"q": "show assets on level L4",
+"answer_listed_assets": 8
+}
+],
+"q": "where are they"
+},
+{
+"id": "g136",
+"turn": 0,
+"history": [],
+"q": "top floor equipment on L3"
+},
+{
+"id": "g137",
+"turn": 0,
+"history": [],
+"q": "which unit is in the worst shape"
+},
+{
+"id": "g143",
+"turn": 1,
+"history": [
+{
+"q": "show assets on level L1",
+"answer_listed_assets": null
+}
+],
+"q": "lock 37"
+},
+{
+"id": "g144",
+"turn": 2,
+"history": [
+{
+"q": "show assets on level L4",
+"answer_listed_assets": 8
+},
+{
+"q": "where is it",
+"answer_listed_assets": null
+}
+],
+"q": "028"
+},
+{
+"id": "g155",
+"turn": 0,
+"history": [],
+"q": "who installed 50031"
+},
+{
+"id": "g162",
+"turn": 1,
+"history": [
+{
+"q": "show assets on level L4",
+"answer_listed_assets": 8
+}
+],
+"q": "list all assets and their status"
+},
+{
+"id": "g164",
+"turn": 0,
+"history": [],
+"q": "列出所有设备和它们的状态"
+},
+{
+"id": "g170",
+"turn": 0,
+"history": [],
+"q": "谁建造了 50031"
+},
+{
+"id": "g173",
+"turn": 0,
+"history": [],
+"q": "楼上有哪些设备"
+},
+{
+"id": "g184",
+"turn": 1,
+"history": [
+{
+"q": "assets on level 1",
+"answer_listed_assets": null
+}
+],
+"q": "1"
+},
+{
+"id": "g185",
+"turn": 0,
+"history": [],
+"q": "assets not operating on L4 and operating on L5"
+},
+{
+"id": "g188",
+"turn": 0,
+"history": [],
+"q": "what is down to under 3 years of remaining life"
+},
+{
+"id": "g191",
+"turn": 0,
+"history": [],
+"q": "when will the asset in room 403 be operating"
+},
+{
+"id": "g192",
+"turn": 0,
+"history": [],
+"q": "units to be decommissioned"
+},
+{
+"id": "g193",
+"turn": 0,
+"history": [],
+"q": "四楼有哪些设备要退役"
+},
+{
+"id": "g194",
+"turn": 0,
+"history": [],
+"q": "which floor is highest, L3 or L4"
+},
+{
+"id": "g195",
+"turn": 0,
+"history": [],
+"q": "how many floors have decommissioned units"
+},
+{
+"id": "g196",
+"turn": 0,
+"history": [],
+"q": "worst asset by floor"
+},
+{
+"id": "g197",
+"turn": 0,
+"history": [],
+"q": "assets on L4 and up with health below 50"
+},
+{
+"id": "g202",
+"turn": 0,
+"history": [],
+"q": "where is room 50031"
+},
+{
+"id": "g203",
+"turn": 0,
+"history": [],
+"q": "show the 2 best and 2 worst HRUs on L4"
+},
+{
+"id": "g204",
+"turn": 0,
+"history": [],
+"q": "what is the remaining life of the worst asset on L4"
+},
+{
+"id": "g205",
+"turn": 0,
+"history": [],
+"q": "最差设备的剩余寿命"
+},
+{
+"id": "g209",
+"turn": 0,
+"history": [],
+"q": "only show me one unit in room 401"
+},
+{
+"id": "g210",
+"turn": 0,
+"history": [],
+"q": "what is the total remaining life of 50024 and 50025"
+},
+{
+"id": "g211",
+"turn": 0,
+"history": [],
+"q": "show assets there"
+},
+{
+"id": "g219",
+"turn": 1,
+"history": [
+{
+"q": "show 50001",
+"answer_listed_assets": 1
+}
+],
+"q": "where are this unit and HRU409"
+},
+{
+"id": "g220",
+"turn": 1,
+"history": [
+{
+"q": "find assets on L1",
+"answer_listed_assets": null
+}
+],
+"q": "both"
+},
+{
+"id": "g223",
+"turn": 0,
+"history": [],
+"q": "when is 50026 to be installed"
+},
+{
+"id": "g224",
+"turn": 0,
+"history": [],
+"q": "what had been broken on L4"
+},
+{
+"id": "g225",
+"turn": 0,
+"history": [],
+"q": "四楼哪些设备要不再运行"
+},
+{
+"id": "g230",
+"turn": 0,
+"history": [],
+"q": "how many floors have operating assets on L4 or L5"
+},
+{
+"id": "g231",
+"turn": 0,
+"history": [],
+"q": "worst HRU by level on L2 and L3"
+},
+{
+"id": "g234",
+"turn": 0,
+"history": [],
+"q": "50031房间在哪一层"
+},
+{
+"id": "g238",
+"turn": 0,
+"history": [],
+"q": "health below 44.000000000000001 on L4"
+},
+{
+"id": "g239",
+"turn": 0,
+"history": [],
+"q": "health below 99999999999999999999999999999999999999999999 on L4"
+},
+{
+"id": "g242",
+"turn": 0,
+"history": [],
+"q": "show me one in room 401"
+},
+{
+"id": "g245",
+"turn": 0,
+"history": [],
+"q": "what is the total remaining life of the units with under 3 years on L4"
+},
+{
+"id": "g247",
+"turn": 0,
+"history": [],
+"q": "which of the units are down by over 5 years of remaining life"
+},
+{
+"id": "g250",
+"turn": 1,
+"history": [
+{
+"q": "assets not operating on L4",
+"answer_listed_assets": 1
+}
+],
+"q": "show all units there"
+},
+{
+"id": "g255",
+"turn": 1,
+"history": [
+{
+"q": "show 50001",
+"answer_listed_assets": 1
+}
+],
+"q": "what is the status of HRU409 and this unit"
+}
+]

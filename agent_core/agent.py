@@ -19,12 +19,15 @@ from typing import Any
 from . import eval as review
 from .llm_planners import Planner
 from .mcp import snapshot_client
-from .memory import ToolCallMemory, injected_memory
+from .memory import ToolCallMemory, routed_memory
 from .pack import Pack
 from .router import Parsed, Reading, read
+from .router.check import CHECKED, CHOOSE, CONFIRM, LLM as LLM_ANSWER, before_llm, decide, known_question_call
 from .router.handlers import ToolResultError
-from .router.route import rewrite_fault
+from .lang import DEFAULT
 from .text import normalize
+
+MODES = ("decide", "shadow")
 
 
 class SkillRefusal(Exception):
@@ -36,36 +39,66 @@ class ToolFailure(Exception):
 
 
 class Agent:
-    def __init__(self, pack: Pack, tools=None, planner: Planner | None = None,
-                 tool_memory: ToolCallMemory | None = None, candidate_log: str | Path | None = None):
+    def __init__(self, pack: Pack, tools=None, llm: Planner | None = None,
+                 tool_memory: ToolCallMemory | None = None, candidate_log: str | Path | None = None,
+                 llm_log: str | Path | None = None, llm_mode: str = "decide", every_question: bool = False):
         if tools is None:
             if not pack.facility:
                 raise ValueError("pack has no facility.json; pass tools= (an MCP client, or systems.connect(name, pack))")
             tools = snapshot_client(pack.facility)
         self.pack = pack
         self.tools = tools
-        self.planner = planner
         self.tool_memory = tool_memory or ToolCallMemory()
         # Eval's review queue. It belongs to the agent, not to one conversation, so a
         # new chat does not empty it. ``candidate_log`` also appends each one to a
         # JSONL file; it stores what people typed, so it is off unless asked for.
         self.candidates: list[dict[str, Any]] = []
         self.candidate_log = Path(candidate_log) if candidate_log else None
+        # The LLM (optional): ``route(question, memory, tools)`` gives one tool call, or says none fits. Rules
+        # first: it is asked only when the rules did not read every word, and router/check.py decides what
+        # the agent does with its call (answer, ask "did you mean ...?" first, or refuse). It never answers
+        # by itself. ``llm_log`` appends one JSON line per question it was asked.
+        self.llm = llm
+        self.llm_log = Path(llm_log) if llm_log else None
+        # For benchmarks only (scripts/bench_router.py): "shadow" records what the agent would do with the
+        # call and answers as the rules read it; ``every_question`` asks the LLM about every question too.
+        if llm_mode not in MODES:
+            raise ValueError(f'llm_mode is one of {", ".join(MODES)}')
+        if every_question and (llm_mode != "shadow" or llm is None):
+            raise ValueError('every_question is a benchmark option: use it with an llm and llm_mode="shadow"')
+        self.llm_mode, self.every_question = llm_mode, every_question
 
     def turn(self, text: str, session: dict[str, Any] | None = None) -> dict[str, Any]:
         domain = self.pack.domain
         return turn_class(domain.handlers)(self, text, copy.deepcopy(session) if session else domain.new_session()).run()
 
-    def add_candidate(self, text: str, turn: int, unknown: list[str], partial: str, reason: str = "") -> None:
-        """``reason``: "unknown" (words nothing explains), "unused" (understood, but no handler combines them), or ""."""
-        if any(c["text"] == text for c in self.candidates):
+    def add_candidate(self, text: str, turn: int, unknown: list[str], partial: str, reason: str = "",
+                      context: list | None = None, **more: Any) -> None:
+        """``reason``: "unknown" (words nothing explains), "unused" (understood, but no handler combines them),
+        "llm" (answered or asked about with an LLM's call the rules could not check), or "".
+        ``context``: where in a conversation it was asked (the last answer's handler, whether "it" had something
+        to point at, whether a question back was open). The same words in another place are another candidate:
+        "which of them" after a list of rooms is not "which of them" after a list of assets.
+        ``more``: what else a reviewer needs (for "llm": the LLM's call, the rules' call, the row)."""
+        context = list(context or [])
+        if any(c["text"] == text and c.get("context", []) == context for c in self.candidates):
             return
         candidate = {"text": text, "turn": turn, "at": int(time.time()), "unknown": unknown, "partial": partial,
-                     "reason": reason}
+                     "reason": reason, "context": context, **more}
         self.candidates.append(candidate)
         if self.candidate_log:
             with self.candidate_log.open("a", encoding="utf-8") as out:
                 out.write(json.dumps(candidate, ensure_ascii=False) + "\n")
+
+    def note_candidate(self, text: str, **fields: Any) -> None:
+        """Add what happened next (the user confirmed, declined, chose) to a waiting candidate."""
+        for candidate in reversed(self.candidates):
+            if candidate["text"] == text:
+                candidate.update(fields)
+                if self.candidate_log:
+                    with self.candidate_log.open("a", encoding="utf-8") as out:
+                        out.write(json.dumps({"text": text, "at": int(time.time()), **fields}, ensure_ascii=False) + "\n")
+                return
 
     # JSON in, JSON out: what the browser demo calls -------------------------
     def turn_json(self, text: str, session_json: str = "") -> str:
@@ -120,7 +153,7 @@ class Agent:
             "playbooks": {n: {"tools": pb["tools"], "rule": pb["rules"][0] if pb["rules"] else ""}
                           for n, pb in self.pack.skill.playbooks.items()},
             "mcp": {"server": server, "tools": [t.get("name") for t in tools]},
-            "llm": "configured" if self.planner else "off",
+            "llm": "configured" if self.llm else "off",
             "languages": [lang.code for lang in self.pack.languages.all],
             "examples": self.pack.meta.get("examples", {}),
         }, ensure_ascii=False)
@@ -139,9 +172,13 @@ class Turn:
         self.tool_calls: list[dict[str, Any]] = []
         self.playbook: dict[str, Any] | None = None
         self.reading: Reading | None = None
-        self.read_as = ""          # a planner's rewrite, shown with the answer
+        self.read_as = ""          # the LLM's call in plain words, when the answer is that call's
         self.skill_call: dict[str, Any] | None = None     # the same answer as one skill call, when there is one
+        self.llm_record: dict[str, Any] | None = None     # what the LLM proposed and what followed, when asked
+        self.outcome = None                 # what router/check.py decided about the LLM's call
+        self.call_in_use: dict[str, Any] | None = None     # an LLM's call this turn answers with
         self.called = False        # a skill call: a question back is answered by calling again, not by a reply
+        self.context: list = []    # where in the conversation this was asked, for Eval (see Agent.add_candidate)
         self.failed = False
         self.lang = self.pack.languages.detect(self.text)   # reply in the language of the question
 
@@ -193,6 +230,8 @@ class Turn:
     # ------------------------------------------------------------------- run
     def run(self) -> dict[str, Any]:
         s = self.session
+        referent = self.pack.domain.referent
+        self.context = [s.get("last_intent"), bool(referent and s.get(referent)), bool(s.get("pending"))]
         s["turn"] = int(s.get("turn") or 0) + 1
         norm = normalize(self.text)
         self.step("input", "input", f'"{self.text}"', {"normalized": norm, "language": self.lang})
@@ -201,7 +240,13 @@ class Turn:
 
         forced = None
         pending = s.get("pending")
-        if pending:
+        if pending and (pending.get("call") or pending.get("calls")):
+            s["pending"] = None
+            done = self.complete_call(pending, norm)
+            if done is not None:
+                return done
+            self.step("memory", "session", "open question dropped: this message is not one of its options")
+        elif pending:
             forced = self.answer_to(pending, norm)
             if forced is not None:
                 # Go on with the question that was open, exactly as it had been read.
@@ -211,9 +256,15 @@ class Turn:
             s["pending"] = None
 
         self.reading = self.read(norm, forced)
+        # Rules first: the LLM is asked only when they did not read every word. An answer to an open question
+        # is the agent's, never the LLM's.
+        if forced is None and (self.reading.intent == "fallback" or self.agent.every_question):
+            self.consult(norm)
+            if self.agent.llm and self.agent.llm_mode == "decide":
+                acted = self.act()
+                if acted is not None:
+                    return acted
         intent = self.reading.intent
-        if intent == "fallback":
-            intent = self.ask_planner()
         self.skill_call = self.pack.domain.skill_call(self.reading, intent, self.session, self.lang)
         if self.skill_call:
             self.step("router", "skill", f'as a skill call: {self.skill_call["tool"]}',
@@ -221,7 +272,7 @@ class Turn:
         return self.answer(intent)
 
     def run_call(self, tool: str, intent: str, parsed: Parsed, lang: str) -> dict[str, Any]:
-        """A skill called with arguments: the reading is given, so no router and no planner."""
+        """A skill called with arguments: the reading is given, so no router and no LLM."""
         self.session["turn"] = int(self.session.get("turn") or 0) + 1
         self.session["pending"] = None      # a call is a new question: an older one is no longer open
         self.lang, self.called = lang, True
@@ -255,7 +306,7 @@ class Turn:
             reply = {"text": self.say("tool_failed", error=str(exc))}
         return self.finish(intent, p, **reply)
 
-    def read(self, norm: str, forced: dict[str, Any] | None, after: str = "") -> Reading:
+    def read(self, norm: str, forced: dict[str, Any] | None) -> Reading:
         reading = read(self.pack, norm, self.session, forced)
         if forced is None:
             for note in reading.notes:
@@ -278,38 +329,138 @@ class Turn:
             self.step("router", "rules", "understood but not usable here: " + ", ".join(reading.parsed.unused),
                       "the handler that matched would have ignored it" if reading.parsed.blocked == "unused"
                       else "no earlier answer for the pronoun to refer to")
-        self.step("router", "rules", f"handler: {reading.intent}", reading.reason + after)
+        self.step("router", "rules", f"handler: {reading.intent}", reading.reason)
         return reading
 
-    def ask_planner(self) -> str:
-        """No handler matched. An LLM planner, if there is one, may offer ONE question to try instead."""
-        memory = injected_memory(self.pack, self.session)
-        size = {"handlers": len(memory["handlers"]), "glossary terms": sum(map(len, memory["glossary"].values())),
-                "learned routes": len(memory["learned_routes"])}
-        planner = self.agent.planner
-        if planner is None:
-            self.step("llm", "llm", "no handler matched; an LLM would plan here (off in this demo)",
+    # ----------------------------------------------------------- the LLM
+    def consult(self, norm: str) -> None:
+        """The rules did not read every word (or a benchmark asks about every question). Ask the LLM for one
+        tool call, with the site's words and rules injected, and decide with router/check.py what follows."""
+        llm, memory = self.agent.llm, routed_memory(self.pack, self.session)
+        first = None if self.agent.every_question else before_llm(self.pack, self.reading, norm)
+        if first is not None:       # "it" with nothing to point at, "except", a known gap: no call changes these
+            self.step("llm", "llm", f"LLM not asked: {first.reason}", f"row {first.row} of router/check.py")
+            return
+        if llm is None:
+            size = {"tools": len(self.pack.domain.plan_tools(self.pack)),
+                    "glossary terms": sum(map(len, memory.get("glossary", {}).values())),
+                    "learned phrasings": len(memory.get("learned_phrasings", []))}
+            self.step("llm", "llm", "the rules did not read every word; an LLM would be asked here (off in this demo)",
                       {"would inject": size})
-            return "fallback"
+            return
         try:
-            rewrite = planner.plan(self.text, memory)
-        except Exception as exc:   # a failing model must be visible, never a silent fallback
-            self.step("llm", "llm", "the LLM planner failed", f"{type(exc).__name__}: {exc}")
-            return "fallback"
-        if not rewrite:
-            self.step("llm", "llm", "the LLM planner returned nothing", {"injected": size})
-            return "fallback"
-        self.step("llm", "llm", f'LLM planner read it as "{rewrite}"', {"injected": size})
-        first = self.reading
-        second = self.read(normalize(rewrite), None, after=" (after the LLM rewrite)")
-        if second.intent == "fallback":
-            return "fallback"
-        fault = rewrite_fault(self.pack, first, second)
-        if fault:           # a rewrite may explain words; it may not make the question wider
-            self.step("llm", "llm", "LLM rewrite not used: it drops part of the question", fault)
-            return "fallback"
-        self.reading, self.read_as = second, rewrite
-        return second.intent
+            proposal = llm.route(self.text, memory, self.pack.domain.plan_tools(self.pack))
+        except Exception as exc:   # a model that raises is a failure on record, never a crash of the turn
+            proposal = {"error": f"{type(exc).__name__}: {exc}"}
+        if not isinstance(proposal, dict):
+            proposal = {"error": f"the model returned {type(proposal).__name__}, not an object"}
+        call = proposal
+        if "question" in proposal:  # a model that can only pick named a known question: the rules read it
+            call = known_question_call(self.pack, str(proposal["question"]), self.session, self.lang)
+        outcome = self.outcome = decide(self.pack, self.reading, norm, self.session, self.lang, call)
+        ran = None
+        if self.agent.llm_mode == "shadow" and outcome.call and outcome.action in (LLM_ANSWER, CONFIRM, CHOOSE, CHECKED):
+            # What the LLM's call would have shown, on the same data. A copy of the session: nothing is kept.
+            try:
+                result = self.agent.call_skill(outcome.call["tool"], outcome.call["args"], self.session)
+                ran = {"intent": result["reply"]["intent"], "listed": result["listed"],
+                       "asked_back": bool(result["reply"]["options"]), "failed": result["failed"]}
+            except ValueError as exc:
+                ran = {"error": str(exc)}
+        p = self.reading.parsed
+        self.llm_record = {
+            "turn": self.session.get("turn"), "question": self.text, "language": self.lang,
+            "memory_version": memory["version"],
+            "rules": {"intent": self.reading.intent, "partial": p.partial, "blocked": p.blocked,
+                      "said": sorted(p.said), "unknown": list(p.unknown)},
+            "proposal": {k: v for k, v in proposal.items() if k != "meta"}, "meta": proposal.get("meta", {}),
+            "outcome": outcome.as_dict(), "ran": ran,
+        }
+        shadow = self.agent.llm_mode == "shadow"
+        self.step("llm", "llm", f"LLM: row {outcome.row}, {outcome.action}" + (" (recorded only)" if shadow else ""),
+                  {"reason": outcome.reason, **({"proposed": proposal["question"]} if "question" in proposal else {}),
+                   **({"call": outcome.call} if outcome.call else {}),
+                   **({"note": "recorded only; the answer below is the rules' own"} if shadow else {})})
+        if self.agent.llm_log:
+            with self.agent.llm_log.open("a", encoding="utf-8") as out:
+                out.write(json.dumps(self.llm_record, ensure_ascii=False) + "\n")
+
+    def act(self) -> dict[str, Any] | None:
+        """Act on what router/check.py decided about the LLM's call. None: go on as the rules read it (their
+        refusal, or their question about what "it" means); the row and its reason are in the trace."""
+        outcome, domain = self.outcome, self.pack.domain
+        if outcome is None or outcome.action not in (LLM_ANSWER, CONFIRM):
+            return None
+        p = self.reading.parsed
+        unread = ", ".join(p.unknown or p.unused)
+        # Every reading the rules could not check goes to Eval, with both calls; the user's reply is added there.
+        self.agent.add_candidate(self.text, self.session["turn"], list(p.unknown) or list(p.unused), p.partial,
+                                 "llm", self.context, row=outcome.row, llm_call=outcome.call,
+                                 rules_call=outcome.rules_call)
+        self.step("eval", "eval", "kept as a candidate for review, with the LLM's call")
+        reading = domain.describe_call(self.pack, outcome.call["tool"], outcome.call["args"], self.lang)
+        if outcome.action == LLM_ANSWER:
+            result = self.run_stored_call(outcome.call)
+            result["reply"]["text"] = self.say("read_as_unchecked", words=unread, reading=reading) + "\n" \
+                + result["reply"]["text"]
+            result["reply"]["not_understood"], result["reply"]["not_used"] = list(p.unknown), list(p.unused)
+            if (self.session.get("pending") or {}).get("call"):     # it asked back: say it again with the answer
+                self.session["pending"]["unread"] = unread
+            return result
+        yes, no = self.say_list("yes_replies")[0], self.say_list("no_replies")[0]
+        question = self.say("confirm_question", reading=reading)
+        self.ask("confirm", question, [yes, no], call=outcome.call)
+        return self.finish("fallback", p, text=question, options=[yes, no], keep=False)
+
+    def complete_call(self, pending: dict[str, Any], norm: str) -> dict[str, Any] | None:
+        """The reply to a question an LLM's call left open. None when the message does not answer it."""
+        langs, slot, asked_in = self.pack.languages, pending.get("slot"), self.lang
+        self.lang = pending.get("lang", self.lang)     # an answer to the question goes on in its language
+        self.reading = Reading(norm=pending.get("norm", ""), parsed=Parsed(norm=""), intent="fallback",
+                               reason="the reply to an open question")
+        if slot == "confirm":
+            if norm in langs.words("yes_replies"):
+                self.agent.note_candidate(pending["text"], user="confirmed")
+                self.step("memory", "session", "confirmed: answering the LLM's reading")
+                return self.run_stored_call(pending["call"])
+            if norm in langs.words("no_replies"):
+                self.agent.note_candidate(pending["text"], user="declined")
+                self.step("memory", "session", "not confirmed: the LLM's reading is dropped")
+                return self.finish("fallback", Parsed(norm=""), text=self.say("llm_declined"), keep=False)
+            self.lang = asked_in        # not an answer: a new question, in its own language
+            return None
+        forced = self.answer_to(pending, norm)       # "which level?" or "which one?" asked by the call itself
+        if forced is None:
+            self.lang = asked_in
+            return None
+        try:
+            call = self.pack.domain.call_with_reply(pending["call"], forced)
+            result = self.run_stored_call(call)
+            if pending.get("unread"):   # answered at once, unchecked, when it asked back: still unchecked
+                reading = self.pack.domain.describe_call(self.pack, call["tool"], call["args"], self.lang)
+                result["reply"]["text"] = self.say("read_as_unchecked", words=pending["unread"], reading=reading) \
+                    + "\n" + result["reply"]["text"]
+            return result
+        except ValueError as exc:       # the reply made a call the pack does not know: say so, guess nothing
+            self.step("router", "skill", "the completed call was refused", str(exc))
+            return self.finish("fallback", Parsed(norm=""), text=self.say("refused"), keep=False)
+
+    def run_stored_call(self, call: dict[str, Any]) -> dict[str, Any]:
+        """Answer with a call the LLM proposed (in the skill's form), through the same playbook and handler."""
+        intent, parsed, state, lang = self.pack.domain.reading_from_args(self.pack, call["tool"], call["args"])
+        self.session.update(state)
+        self.lang, self.call_in_use, self.skill_call = lang, call, call
+        self.read_as = self.pack.domain.describe_call(self.pack, call["tool"], call["args"], lang)
+        self.reading = Reading(norm=self.reading.norm if self.reading else "", parsed=parsed, intent=intent,
+                               reason="the LLM's call, checked by router/check.py")
+        self.step("router", "skill", f'answered with the LLM\'s call: {call["tool"]}',
+                  json.dumps(call["args"], ensure_ascii=False))
+        return self.answer(intent)
+
+    def say_list(self, key: str) -> list[str]:
+        langs = self.pack.languages
+        return (langs.by_code.get(self.lang) or langs.by_code[DEFAULT]).data.get(key) \
+            or langs.by_code[DEFAULT].data[key]
 
     def finish(self, intent: str, p: Parsed, text: str, items: list | None = None, options: list | None = None,
                remember: dict | None = None, keep: bool = True, missed: bool = False,
@@ -333,12 +484,10 @@ class Turn:
         if intent == "fallback":
             if keep and p.blocked != "referent":
                 self.agent.add_candidate(self.text, s["turn"], list(p.unknown) or list(p.unused), p.partial,
-                                         p.blocked)
+                                         p.blocked, self.context)
                 self.step("eval", "eval", "kept as a candidate for review; learned only after a person approves it")
         else:
             s["last_intent"] = intent
-        if self.read_as:
-            text = self.say("read_as", question=self.read_as) + "\n" + text
         # What this answer left for "it" and "them" to point at; None when it left nothing new.
         listed = s.get(referent) if referent and referent in (remember or {}) else None
         viewer = self.viewer_action(**shown)
@@ -351,6 +500,7 @@ class Turn:
             "skill_call": self.skill_call,
             "listed": listed,
             "failed": self.failed,             # a tool failed: the reply says so, and holds no answer
+            "llm": self.llm_record,            # what the LLM proposed and what router/check.py made of it (or None)
             "session": s,
             "memory": {"tool_cache": {"entries": len(self.agent.tool_memory.cache),
                                       "calls": self.agent.tool_memory.calls, "hits": self.agent.tool_memory.hits}},

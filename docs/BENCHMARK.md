@@ -4,14 +4,17 @@ The rules answer what the glossary and the learned routes list, and refuse the r
 model widens that. This page measures both sides of the trade on the public Snowdon pack: how many refused
 questions a planner turns into right answers, and how many refusals it turns into wrong ones.
 
-Everything here can be rerun:
+These runs (2026-12-10) measured an earlier form of the LLM's part: it picked one of the questions the agent
+already knows, and the answer showed `Read as: "..."`. Today the LLM proposes one tool call, still only when the
+rules cannot read a question, and the agent asks "Did you mean ...?" before it answers, unless the call only
+puts every match in an order ([METHOD.md](METHOD.md#with-an-llm)). Every recorded pick can be played through today's check:
 
 ```
-python scripts/bench_planner.py packs/snowdon                    # rules only
-python scripts/bench_planner.py packs/snowdon --planner jev --runs 5     # rules + Jev; needs TYPESAFE_API_KEY
-python scripts/bench_planner.py packs/snowdon --planner claude --model claude-sonnet-5-5 --transport cli
 python scripts/replay_benchmark.py                               # the saved rows again, no key needed
 ```
+
+All 232 rows come out the same; 88 of them are now answered only after a confirmation. New runs use
+`scripts/bench_router.py` and `scripts/score_router.py` ([CUSTOMIZE.md](CUSTOMIZE.md#1-add-an-llm)).
 
 ## The two sets
 
@@ -72,11 +75,11 @@ The questions that were not answered right by every planner:
 | Claude Opus 5.5, 1 run | 11 | 2 |
 
 The rules were improved after this run. `scripts/replay_benchmark.py` plays every recorded row again through the
-current rules (232 rows, all runs): the outcome and the number of assets shown are the same for all of them. Offers
-that were not used were not saved: seven that the guard rejected, and any that the rules could not read. Those rows
-are played with no offer, so they show that the rules still refuse them, not that the guard still would. The guard
-itself is tested with fake planners in `tests/test_architecture.py`. The golden refusals were not run again with a
-model.
+current rules and check (232 rows, all runs): the outcome and the number of assets shown are the same for all of
+them, once the confirmation is answered yes. Offers that were not used were not saved: seven that the guard
+rejected, and any that the rules could not read. Those rows are played with no offer, so they show that the rules
+still refuse them, not that the check still would. The check itself is tested with fake models in
+`tests/test_check.py` and `tests/test_architecture.py`. The golden refusals were not run again with a model.
 
 Raw results, every run and every question, are in `docs/benchmark/`. Each planner was called 82 times per run
 (only for the questions the rules refuse).
@@ -102,7 +105,8 @@ How to read the table:
     are on the highest floor" read as "assets on L5". The second is actually correct: the rules cannot read
     "highest floor", the model can. The golden set counts it as a change because it was written for the rules.
   In every case the rewrite kept what the rules had read and added a condition, so no rule can tell it from a
-  correct one. The reply showed `Read as: "..."` each time. That line is the defence, and it needs a reader.
+  correct one. The reply showed `Read as: "..."` each time. That line was the defence, and it needed a reader;
+  today the agent asks "Did you mean ...?" before such an answer.
 - **Jev was the most conservative and the fastest; Opus read the most and cost the most time.** Jev chose
   "none" where the Claude models took a guess ("anything out of order"), which cost it right answers and saved
   it wrong ones. On this task it is about five times faster than Sonnet and eight times faster than Opus.
@@ -111,9 +115,9 @@ How to read the table:
   here as labelled, and it shows how thin the line is between a trap and a paraphrase.
 - **The guard did real work, and the benchmark improved it.** The first Jev run turned two more refusals into
   answers: "what is not broken" became "operating assets", and "rooms on L4 with assets" became a list of
-  assets. The guard now requires that a negation survives the rewrite and that a question about rooms stays
-  about rooms. Sonnet then showed the limit of the first check: it kept the negation and still inverted the
-  meaning.
+  assets. The guard was changed to require that a negation survives the rewrite and that a question about
+  rooms stays about rooms. Sonnet then showed the limit of the first check: it kept the negation and still
+  inverted the meaning. Today such a reading is never answered without a confirmation.
 - **The benchmark also found a bug in the rules.** "who installed 50031" was answered with the year built,
   because "who" was listed as a filler. It is fixed and is a golden case.
 - **Some phrasings stay refused with every planner**: "gear up on the penthouse level", and "what is the
@@ -123,8 +127,8 @@ How to read the table:
 ## What the table shows, and what it does not
 
 **What it shows:** any planner helps a lot (0 of 17 becomes 11 to 14 of 17). No planner is safe on its own:
-each one answered at least one question that must be refused. The `Read as` line is the defence, and it needs
-a person to read it.
+each one answered at least one question that must be refused. The `Read as` line was the defence, and it
+needed a person to read it; today that person is asked to confirm the reading first.
 
 **What it does not show:** which planner is best. The question sets are small and were written by the author
 of the rules. The differences (1 to 3 questions) are too small, and the Claude runs too few, to rank them.
@@ -137,15 +141,14 @@ and the fastest. That is not proof that it is more accurate.
 Jev (TypeSafe) is a model that answers typed questions: given a state and a closed list of choices, it returns
 one of them. It does not write text. `agent_core/llm_planners/jev.py` asks it one thing: which of the questions the agent
 already knows means the same as this one, or none. It cannot invent a condition, because it can only pick from
-the list, and what it picks still passes every check a rewrite passes (`route.rewrite_fault`).
+the list, and what it picks is checked like any other call (`agent_core/router/check.py`).
 
 The limit is the same property: a choice is a whole question, so Jev cannot carry a new level, room or number
 into it. "which machines are offline on L3" stays refused, which is correct here and is also a ceiling.
 
-`agent_core/llm_planners/claude.py` gives a Claude model the same task, which is what makes the rows above comparable. Any
-model fits the slot: implement `plan(question, memory)` and return one question or `None` (`agent_core/llm_planners/`).
-A model that writes a free rewrite can carry levels and numbers, and needs the guard more; that use was not
-measured.
+In these runs `agent_core/llm_planners/claude.py` gave a Claude model the same task, which is what makes the rows
+above comparable. Today it fills in the tool's arguments instead, so it can carry a level or a number; any model
+fits by implementing `route(question, memory, tools)` (`agent_core/llm_planners/`).
 
 ## Where this sits next to the field result
 

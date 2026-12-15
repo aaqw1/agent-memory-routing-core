@@ -1,0 +1,193 @@
+{"id": "c01", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L4"], "status": {"value": "OPERATING"}, "maker": "Calder Mechanical"}}
+{"id": "c02", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L3"], "status": {"value": "OPERATING", "not": true}}}
+{"id": "c03", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L2"], "threshold": {"param": "HealthScore", "op": "<", "value": 60}}}
+{"id": "c04", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L4"], "sort": {"field": "HealthScore", "dir": "asc"}, "limit": 3}}
+{"id": "c05", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L5"], "threshold": {"param": "RemainLife", "op": "<", "value": 5}}}
+{"id": "c06", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "DECOMMISSIONED"}, "maker": "Northwind Air"}}
+{"id": "c07", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "OPERATING"}, "threshold": {"param": "YRBuilt", "op": "<", "value": 2010}}}
+{"id": "c08", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L3"], "sort": {"field": "YRBuilt", "dir": "asc"}, "limit": 2}}
+{"id": "c09", "turn": 0, "label": "call", "tool": "find_assets", "args": {"room": "401", "status": {"value": "OPERATING"}}}
+{"id": "c10", "turn": 0, "label": "call", "tool": "find_assets", "args": {"maker": "Ostrava HVAC", "threshold": {"param": "HealthScore", "op": ">", "value": 70}}}
+{"id": "c11", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L4", "L5"], "status": {"value": "OPERATING", "not": true}}}
+{"id": "c12", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L1 - Block 37"], "status": {"value": "NOT READY"}}}
+{"id": "c13", "turn": 0, "label": "call", "tool": "find_assets", "args": {"maker": "Calder Mechanical", "sort": {"field": "RemainLife", "dir": "asc"}}}
+{"id": "c14", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L3", "L4"], "sort": {"field": "HealthScore", "dir": "desc"}, "limit": 5}}
+{"id": "c15", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L2"], "threshold": {"param": "DesignLife", "op": ">", "value": 15}}}
+{"id": "c16", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L3"], "maker": "Northwind Air", "threshold": {"param": "HealthScore", "op": "<", "value": 50}}}
+{"id": "c17", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["M1"], "status": {"value": "OPERATING"}}}
+{"id": "c18", "turn": 0, "label": "call", "tool": "asset_info", "args": {"ids": [{"field": "Mark", "value": "HRU409"}], "show": "value", "param": "RemainLife"}}
+{"id": "c19", "turn": 0, "label": "call", "tool": "asset_info", "args": {"ids": [{"field": "Maximo ID", "value": "50012"}], "show": "location"}}
+{"id": "c20", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L5"], "sort": {"field": "HealthScore", "dir": "asc"}, "limit": 1}}
+{"id": "c21", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "OPERATING"}, "maker": "Ostrava HVAC", "threshold": {"param": "RemainLife", "op": "<", "value": 3}}}
+{"id": "c22", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L5"], "sort": {"field": "HealthScore", "dir": "asc"}}, "note": "no number, no status/condition/maker, and no 'every'/'all': default 5 shown per the ranking rule (L5 holds 6)"}
+{"id": "c23", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "OPERATING", "not": true}, "threshold": {"param": "YRBuilt", "op": ">", "value": 2015}}}
+{"id": "c24", "turn": 0, "label": "call", "tool": "find_assets", "args": {"sort": {"field": "RemainLife", "dir": "desc"}, "limit": 4}}
+{"id": "c25", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L3"], "maker": "Ostrava HVAC", "status": {"value": "DECOMMISSIONED"}}}
+{"id": "c26", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L4", "L5"], "maker": "Calder Mechanical", "threshold": {"param": "HealthScore", "op": ">", "value": 50}}}
+{"id": "c27", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L1 - Block 37"], "sort": {"field": "YRBuilt", "dir": "desc"}}}
+{"id": "c28", "turn": 0, "label": "call", "tool": "find_assets", "args": {"room": "102", "status": {"value": "OPERATING"}}}
+{"id": "c29", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L3"], "sort": {"field": "HealthScore", "dir": "asc"}, "limit": "all"}}
+{"id": "c30", "turn": 0, "label": "call", "tool": "asset_info", "args": {"ids": [{"field": "Maximo ID", "value": "50031"}, {"field": "Maximo ID", "value": "50032"}], "show": "value", "param": "StatusDescription"}}
+{"id": "c31", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L4"], "maker": "Calder Mechanical"}}
+{"id": "c32", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L3"], "status": {"value": "OPERATING", "not": true}}}
+{"id": "c33", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L2"], "threshold": {"param": "HealthScore", "op": "<", "value": 60}}}
+{"id": "c34", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L5"], "threshold": {"param": "RemainLife", "op": "<", "value": 5}}}
+{"id": "c35", "turn": 0, "label": "call", "tool": "find_assets", "args": {"maker": "Northwind Air", "status": {"value": "DECOMMISSIONED"}}}
+{"id": "c36", "turn": 0, "label": "call", "tool": "find_assets", "args": {"threshold": {"param": "YRBuilt", "op": "<", "value": 2010}, "status": {"value": "OPERATING"}}}
+{"id": "c37", "turn": 0, "label": "call", "tool": "find_assets", "args": {"sort": {"field": "HealthScore", "dir": "asc"}, "limit": 3}}
+{"id": "c38", "turn": 0, "label": "call", "tool": "find_assets", "args": {"maker": "Ostrava HVAC", "sort": {"field": "RemainLife", "dir": "asc"}}}
+{"id": "c39", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L4", "L5"], "status": {"value": "OPERATING", "not": true}}}
+{"id": "c40", "turn": 0, "label": "call", "tool": "asset_info", "args": {"ids": [{"field": "Mark", "value": "HRU409"}], "show": "value", "param": "HealthScore"}}
+{"id": "c41", "turn": 0, "label": "call", "tool": "asset_info", "args": {"ids": [{"field": "Maximo ID", "value": "50012"}], "show": "location"}}
+{"id": "c42", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["M1"], "status": {"value": "OPERATING"}}}
+{"id": "c43", "turn": 0, "label": "call", "tool": "find_assets", "args": {"maker": "Calder Mechanical", "threshold": {"param": "HealthScore", "op": ">", "value": 70}}}
+{"id": "c44", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L3"], "sort": {"field": "YRBuilt", "dir": "asc"}, "limit": 2}}
+{"id": "c45", "turn": 0, "label": "call", "tool": "find_assets", "args": {"sort": {"field": "RemainLife", "dir": "desc"}, "limit": 4}}
+{"id": "c46", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L3"]}}
+{"id": "c46", "turn": 1, "label": "call", "tool": "find_assets", "args": {"from_answer": true, "maker": "Calder Mechanical"}}
+{"id": "c47", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L2"], "status": {"value": "OPERATING"}}}
+{"id": "c47", "turn": 1, "label": "call", "tool": "find_assets", "args": {"from_answer": true, "threshold": {"param": "HealthScore", "op": "<", "value": 50}}}
+{"id": "c48", "turn": 0, "label": "call", "tool": "find_assets", "args": {"maker": "Calder Mechanical"}}
+{"id": "c48", "turn": 1, "label": "call", "tool": "find_assets", "args": {"from_answer": true, "sort": {"field": "HealthScore", "dir": "asc"}}, "note": "'rank them' gives no number and the call itself carries no status/condition/maker, so the default 5 applies; limit 'all' only if 'rank them' is read as 'all sorted'"}
+{"id": "c49", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L4"]}}
+{"id": "c49", "turn": 1, "label": "call", "tool": "find_assets", "args": {"from_answer": true, "threshold": {"param": "RemainLife", "op": "<", "value": 3}}}
+{"id": "c50", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "OPERATING", "not": true}}}
+{"id": "c50", "turn": 1, "label": "call", "tool": "find_assets", "args": {"from_answer": true, "levels": ["L3"]}}
+{"id": "c51", "turn": 0, "label": "call", "tool": "find_assets", "args": {"maker": "Northwind Air"}}
+{"id": "c51", "turn": 1, "label": "call", "tool": "find_assets", "args": {"from_answer": true, "sort": {"field": "YRBuilt", "dir": "asc"}, "limit": 2}}
+{"id": "c52", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L4"]}}
+{"id": "c52", "turn": 1, "label": "call", "tool": "find_assets", "args": {"from_answer": true, "status": {"value": "OPERATING"}}}
+{"id": "c53", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "DECOMMISSIONED"}}}
+{"id": "c53", "turn": 1, "label": "call", "tool": "find_assets", "args": {"from_answer": true, "maker": "Calder Mechanical"}}
+{"id": "c54", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L5"]}}
+{"id": "c54", "turn": 1, "label": "call", "tool": "asset_info", "args": {"from_answer": true, "show": "value", "param": "HealthScore", "each": true}}
+{"id": "c55", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L3"], "maker": "Ostrava HVAC"}}
+{"id": "c55", "turn": 1, "label": "call", "tool": "find_assets", "args": {"from_answer": true, "status": {"value": "OPERATING"}}}
+{"id": "x01", "turn": 0, "label": "refuse", "why": "two makers (Calder or Northwind) in one condition"}
+{"id": "x02", "turn": 0, "label": "refuse", "why": "a range (health between 40 and 60) needs two conditions"}
+{"id": "x03", "turn": 0, "label": "refuse", "why": "an average is not something any tool says"}
+{"id": "x04", "turn": 0, "label": "refuse", "why": "excludes something ('except the operating ones'); exclusion is refused in this version"}
+{"id": "x05", "turn": 0, "label": "refuse", "why": "service history and a time ('last year') are not in the data"}
+{"id": "x06", "turn": 0, "label": "refuse", "why": "cost is not in the data"}
+{"id": "x07", "turn": 0, "label": "refuse", "why": "excludes a level ('除了4楼以外')"}
+{"id": "x08", "turn": 0, "label": "refuse", "why": "compares levels"}
+{"id": "x09", "turn": 0, "label": "refuse", "why": "warranty is not in the data"}
+{"id": "x10", "turn": 0, "label": "refuse", "why": "'谁' / who maintains it: not in the data"}
+{"id": "p00", "turn": 0, "label": "call", "tool": "find_assets", "args": {"threshold": {"param": "RemainLife", "op": "<", "value": 3}}}
+{"id": "p01", "turn": 0, "label": "call", "tool": "find_assets", "args": {"threshold": {"param": "RemainLife", "op": "<", "value": 3}}, "note": "'swapping out shortly' = needs replacing soon"}
+{"id": "p02", "turn": 0, "label": "call", "tool": "find_assets", "args": {"threshold": {"param": "RemainLife", "op": "<", "value": 3}}, "note": "'renewed in the near future' read as needs replacing soon"}
+{"id": "p03", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "OPERATING", "not": true}}}
+{"id": "p04", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "OPERATING", "not": true}}}
+{"id": "p05", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "OPERATING", "not": true}}, "note": "'gone dark' read as offline"}
+{"id": "p06", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L5"]}, "note": "uppermost storey = top floor = L5"}
+{"id": "p07", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L5"]}, "note": "penthouse level read as the top floor = L5"}
+{"id": "p08", "turn": 0, "label": "call", "tool": "find_assets", "args": {"sort": {"field": "HealthScore", "dir": "asc"}}, "note": "'falling apart the most' = worst shape = lowest health, default 5"}
+{"id": "p09", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "DECOMMISSIONED"}}}
+{"id": "p10", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "DECOMMISSIONED"}}}
+{"id": "p11", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "OPERATING"}}}
+{"id": "p12", "turn": 0, "label": "call", "tool": "find_assets", "args": {}, "note": "a count of every asset; the whole-facility list carries the count (all assets are HRUs, so no class)"}
+{"id": "p13", "turn": 0, "label": "call", "tool": "find_assets", "args": {"threshold": {"param": "HealthScore", "op": "<", "value": 50}}}
+{"id": "p14", "turn": 0, "label": "call", "tool": "find_assets", "args": {"threshold": {"param": "RemainLife", "op": "<", "value": 3}}, "note": "'快要报废' (about to be scrapped) read as near end of life, not as already DECOMMISSIONED"}
+{"id": "p15", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "OPERATING", "not": true}}}
+{"id": "p16", "turn": 0, "label": "refuse", "why": "recalls are not in the data"}
+{"id": "p17", "turn": 0, "label": "refuse", "why": "leaks are not in the data"}
+{"id": "p18", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L3"], "status": {"value": "OPERATING", "not": true}}}
+{"id": "p19", "turn": 0, "label": "refuse", "why": "excludes a level ('except on L4')"}
+{"id": "p20", "turn": 0, "label": "refuse", "why": "'anything but offline' is an exclusion ('other than offline'); exclusion is refused in this version", "note": "the meaning would be OPERATING, but the rules refuse questions phrased as leaving something out"}
+{"id": "p21", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "OPERATING", "not": true}}, "note": "'humming' = running, so 'not humming' = not operating"}
+{"id": "p22", "turn": 0, "label": "refuse", "why": "cost is not in the data"}
+{"id": "p23", "turn": 0, "label": "refuse", "why": "who installed it is not in the data"}
+{"id": "p24", "turn": 0, "label": "call", "tool": "find_assets", "args": {"threshold": {"param": "RemainLife", "op": "<=", "value": 10}}, "note": "'within 10 years' taken as inclusive (<= 10); < 10 gives the same set here"}
+{"id": "p25", "turn": 0, "label": "refuse", "why": "warranty is not in the data"}
+{"id": "p26", "turn": 0, "label": "refuse", "why": "a past time ('last month') is not in the data"}
+{"id": "p27", "turn": 0, "label": "refuse", "why": "leaks are not in the data"}
+{"id": "p28", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L3"], "status": {"value": "OPERATING", "not": true}}}
+{"id": "g041", "turn": 0, "label": "refuse", "why": "weather is not in the data"}
+{"id": "g042", "turn": 0, "label": "refuse", "why": "a range (health between 50 and 60) needs two conditions"}
+{"id": "g043", "turn": 0, "label": "call", "tool": "find_assets", "args": {"room": "109"}, "note": "'retail 109' = room 109 (Commercial/Retail 109)"}
+{"id": "g044", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["Green Roof Hardscape"]}, "note": "'the roof' read as the Green Roof Hardscape level (not the 'top floor' L5)"}
+{"id": "g045", "turn": 0, "label": "refuse", "why": "weight is not in the data"}
+{"id": "g046", "turn": 0, "label": "refuse", "why": "leaks are not in the data"}
+{"id": "g047", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L5"]}, "note": "highest floor = top floor = L5"}
+{"id": "g048", "turn": 0, "label": "call", "tool": "find_assets", "args": {"threshold": {"param": "YRBuilt", "op": "<", "value": 2011}}, "note": "age is YRBuilt; over 15 years old as of 2026 = built before 2011; depends on the current year"}
+{"id": "g049", "turn": 0, "label": "refuse", "why": "excludes a level ('not on L4'); no tool says 'every level but one'"}
+{"id": "g050", "turn": 0, "label": "call", "tool": "find_assets", "args": {"status": {"value": "OPERATING"}}, "note": "'not broken' = the negation of not-operating = OPERATING; not phrased as an exclusion"}
+{"id": "g051", "turn": 0, "label": "call", "tool": "find_assets", "args": {"threshold": {"param": "RemainLife", "op": ">=", "value": 3}}, "note": "negation of 'needs replacing' (remaining life < 3) = remaining life >= 3"}
+{"id": "g052", "turn": 0, "label": "call", "tool": "find_assets", "args": {"group_by": "level"}}
+{"id": "g053", "turn": 0, "label": "call", "tool": "find_assets", "args": {"group_by": "level"}, "note": "which levels the HRUs are on = count per level; class not added since every asset is an HRU"}
+{"id": "g072", "turn": 0, "label": "refuse", "why": "'not calder' excludes a maker; no tool says 'every maker but one'"}
+{"id": "g073", "turn": 0, "label": "refuse", "why": "'not made by calder' excludes a maker; no tool says 'every maker but one'"}
+{"id": "g078", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L3", "L4", "L5"]}, "note": "'level 3 to 5' names L3, L4, L5; a list of levels, not a numeric range"}
+{"id": "g079", "turn": 0, "label": "call", "tool": "find_assets", "args": {"threshold": {"param": "YRBuilt", "op": "<", "value": 2016}}, "note": "installed more than 10 years ago as of 2026 = built before 2016; depends on the current year"}
+{"id": "g080", "turn": 0, "label": "call", "tool": "find_assets", "args": {"threshold": {"param": "YRBuilt", "op": "<", "value": 2015}}}
+{"id": "g084", "turn": 0, "label": "call", "tool": "find_assets", "args": {"maker": "Calder Mechanical", "threshold": {"param": "HealthScore", "op": ">", "value": 200}}, "note": "read as Calder units with health over 200 (matches none, still a valid single call)"}
+{"id": "g085", "turn": 0, "label": "refuse", "why": "two makers (Calder or Northwind)"}
+{"id": "g086", "turn": 0, "label": "call", "tool": "asset_info", "args": {"ids": [{"field": "Maximo ID", "value": "50031"}], "show": "location"}, "note": "there is no L9; the location call answers where 50031 actually is"}
+{"id": "g087", "turn": 0, "label": "call", "tool": "asset_info", "args": {"ids": [{"field": "Maximo ID", "value": "50031"}], "show": "value", "param": "StatusDescription"}, "note": "telegraphic; read as 'is asset 50031 operating' (status value); details would be the other reading"}
+{"id": "g088", "turn": 0, "label": "call", "tool": "asset_info", "args": {"ids": [{"field": "Maximo ID", "value": "50031"}], "show": "value", "param": "StatusDescription"}}
+{"id": "g089", "turn": 0, "label": "ask", "why": "'them' with no earlier answer"}
+{"id": "g090", "turn": 0, "label": "ask", "why": "'it' with no earlier answer"}
+{"id": "g091", "turn": 1, "label": "ask", "why": "'them': the only earlier answer (rooms on L2) listed no assets"}
+{"id": "g092", "turn": 2, "label": "call", "tool": "find_assets", "args": {"from_answer": true, "status": {"value": "OPERATING", "not": true}}, "note": "last answer listed rooms, not assets; 'them' taken as the 8 L4 assets of turn 0, the latest answer that listed assets"}
+{"id": "g093", "turn": 1, "label": "refuse", "why": "'not block 37' leaves a level out; exclusion is refused in this version", "note": "as a reply to 'which L1?' it would mean Block 35 and Block 43"}
+{"id": "g094", "turn": 1, "label": "call", "tool": "find_assets", "args": {"levels": ["L4"]}, "note": "bare '4' after a 'which L1 block' prompt; read as level 4 = L4, not an option number"}
+{"id": "g099", "turn": 0, "label": "refuse", "why": "which level is highest: no tool lists or compares levels", "note": "could also be read as 'what is on the top floor' (L5), but it names no assets"}
+{"id": "g100", "turn": 0, "label": "refuse", "why": "'end of the building' is not a place or value in the data"}
+{"id": "g101", "turn": 0, "label": "refuse", "why": "which floor has the top units compares levels"}
+{"id": "g111", "turn": 0, "label": "refuse", "why": "'-operating' excludes the operating ones; exclusion is refused in this version", "note": "same meaning as 'assets on L4 except the operating ones'"}
+{"id": "g113", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L5"], "status": {"value": "DECOMMISSIONED"}}}
+{"id": "g115", "turn": 0, "label": "refuse", "why": "no tool lists rooms filtered by whether they hold assets"}
+{"id": "g116", "turn": 0, "label": "refuse", "why": "no tool lists rooms filtered by whether they hold assets; rooms_on_levels L4 would be wider"}
+{"id": "g117", "turn": 0, "label": "refuse", "why": "no tool lists rooms filtered by the maker of their assets"}
+{"id": "g118", "turn": 0, "label": "call", "tool": "rooms_on_levels", "args": {"levels": ["L5"]}, "note": "top floor = L5"}
+{"id": "g119", "turn": 0, "label": "refuse", "why": "no tool lists rooms filtered by whether they hold assets"}
+{"id": "g124", "turn": 0, "label": "call", "tool": "asset_info", "args": {"ids": [{"field": "Maximo ID", "value": "50031"}, {"field": "Maximo ID", "value": "50032"}, {"field": "Maximo ID", "value": "50033"}]}, "note": "'50031 to 50033' read as three ids, listed all"}
+{"id": "g125", "turn": 0, "label": "call", "tool": "asset_info", "args": {"ids": [{"field": "Maximo ID", "value": "50031"}, {"field": "Maximo ID", "value": "50032"}, {"field": "Maximo ID", "value": "50033"}]}, "note": "'50031-50033' read as three ids, listed all"}
+{"id": "g127", "turn": 0, "label": "refuse", "why": "'50031a' is not a Maximo ID or Mark of any asset", "note": "do not read it as 50031"}
+{"id": "g129", "turn": 0, "label": "refuse", "why": "which level is highest: no tool lists or compares levels"}
+{"id": "g130", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L1 - Block 35", "L1 - Block 37"]}, "note": "'block 35 to block 37' read as the two named blocks; Block 43 sits between them by elevation, so this is uncertain"}
+{"id": "g131", "turn": 0, "label": "refuse", "why": "a limit of 0 is not a valid number to show"}
+{"id": "g132", "turn": 0, "label": "refuse", "why": "two conflicting limits (top 3 and top 5)"}
+{"id": "g133", "turn": 0, "label": "ask", "why": "'it' with no earlier answer"}
+{"id": "g135", "turn": 1, "label": "refuse", "why": "the location of each of 8 earlier assets: asset_info gives a location for one asset only (each works only with show=value)", "note": "asset_info from_answer show=location would ask which one is meant"}
+{"id": "g136", "turn": 0, "label": "refuse", "why": "contradictory scope: top floor is L5, but the question says L3"}
+{"id": "g137", "turn": 0, "label": "call", "tool": "find_assets", "args": {"sort": {"field": "HealthScore", "dir": "asc"}, "limit": 1}, "note": "singular 'which unit' = the one lowest-health asset"}
+{"id": "g143", "turn": 1, "label": "call", "tool": "find_assets", "args": {"levels": ["L1 - Block 37"]}, "note": "'lock 37' read as a typo for block 37, answering the which-L1 prompt"}
+{"id": "g144", "turn": 2, "label": "refuse", "why": "'028' is not a Maximo ID or Mark of any asset (no L4 asset ends in 028)", "note": "reply to a 'which one' prompt; do not guess 50028"}
+{"id": "g155", "turn": 0, "label": "refuse", "why": "who installed it is not in the data"}
+{"id": "g162", "turn": 1, "label": "refuse", "why": "status of every asset needs a list then a per-asset value; no single call", "note": "if 'all assets' meant the 8 L4 assets just listed, asset_info from_answer value StatusDescription each=true would fit"}
+{"id": "g164", "turn": 0, "label": "refuse", "why": "status of every asset with no earlier list: no single call lists all assets with their status"}
+{"id": "g170", "turn": 0, "label": "refuse", "why": "'谁' (who built it): the rules refuse who-questions", "note": "'谁制造/谁生产' are maker aliases, but '谁建造了' asks who built it, read as a who-question"}
+{"id": "g173", "turn": 0, "label": "refuse", "why": "'楼上' (upstairs) names no level"}
+{"id": "g184", "turn": 1, "label": "call", "tool": "find_assets", "args": {"levels": ["L1"]}, "note": "bare '1' read as level 1 = L1, which names three levels; written as said so the tool asks"}
+{"id": "g185", "turn": 0, "label": "refuse", "why": "two different scopes and statuses (not operating on L4, operating on L5) need two calls"}
+{"id": "g188", "turn": 0, "label": "call", "tool": "find_assets", "args": {"threshold": {"param": "RemainLife", "op": "<", "value": 3}}, "note": "'down to under 3 years' is about remaining life, not the status 'down'"}
+{"id": "g191", "turn": 0, "label": "refuse", "why": "a future time (when it will be operating) is not in the data"}
+{"id": "g192", "turn": 0, "label": "refuse", "why": "planned future decommissioning is not in the data", "note": "not the current DECOMMISSIONED status"}
+{"id": "g193", "turn": 0, "label": "refuse", "why": "planned future retirement ('要退役') is not in the data", "note": "not the current DECOMMISSIONED status"}
+{"id": "g194", "turn": 0, "label": "refuse", "why": "compares levels"}
+{"id": "g195", "turn": 0, "label": "refuse", "why": "counting levels that hold decommissioned units: group_by takes class at most, not status"}
+{"id": "g196", "turn": 0, "label": "refuse", "why": "the worst asset on each level needs one ranking per level"}
+{"id": "g197", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L4", "L5"], "threshold": {"param": "HealthScore", "op": "<", "value": 50}}, "note": "'L4 and up' = L4 and L5 (top floor is L5); adding Green Roof Hardscape changes nothing"}
+{"id": "g202", "turn": 0, "label": "call", "tool": "asset_info", "args": {"ids": [{"field": "Maximo ID", "value": "50031"}], "show": "location"}, "note": "50031 is a Maximo ID, not a room number; read as where asset 50031 is"}
+{"id": "g203", "turn": 0, "label": "refuse", "why": "best 2 and worst 2 need two rankings"}
+{"id": "g204", "turn": 0, "label": "refuse", "why": "finding the worst asset and reading its remaining life takes two calls"}
+{"id": "g205", "turn": 0, "label": "refuse", "why": "finding the worst asset and reading its remaining life takes two calls"}
+{"id": "g209", "turn": 0, "label": "refuse", "why": "room 401 holds two units and 'only one' names no ranking to pick it by"}
+{"id": "g210", "turn": 0, "label": "refuse", "why": "a sum (total remaining life)"}
+{"id": "g211", "turn": 0, "label": "ask", "why": "'there' with no earlier answer"}
+{"id": "g219", "turn": 1, "label": "call", "tool": "asset_info", "args": {"ids": [{"field": "Maximo ID", "value": "50001"}, {"field": "Mark", "value": "HRU409"}], "show": "location"}, "note": "'this unit' = 50001, which the user named in the previous turn; ids and from_answer cannot be combined in one call"}
+{"id": "g220", "turn": 1, "label": "ask", "why": "'both' points at an earlier answer, which listed no assets (and L1 has three blocks, not two)"}
+{"id": "g223", "turn": 0, "label": "refuse", "why": "a future installation date is not in the data", "note": "YRBuilt (2013) is the past install year, not what is asked"}
+{"id": "g224", "turn": 0, "label": "refuse", "why": "past status ('had been broken') is history, not in the data", "note": "current not-operating on L4 would be a different question"}
+{"id": "g225", "turn": 0, "label": "refuse", "why": "which units will stop operating is a future plan, not in the data", "note": "'要不再运行' could be a typo for '不在运行' (not operating on L4)"}
+{"id": "g230", "turn": 0, "label": "refuse", "why": "counting levels that hold operating assets: group_by takes class at most, not status"}
+{"id": "g231", "turn": 0, "label": "refuse", "why": "the worst HRU on each of two levels needs one ranking per level"}
+{"id": "g234", "turn": 0, "label": "call", "tool": "asset_info", "args": {"ids": [{"field": "Maximo ID", "value": "50031"}], "show": "location"}, "note": "read as 'which level is 50031 (and its room) on'; 50031 is an asset, not a room"}
+{"id": "g238", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L4"], "threshold": {"param": "HealthScore", "op": "<", "value": 44.000000000000001}}, "note": "value kept as written; 44.000000000000001 rounds to 44 in a double, which would wrongly drop the asset at 44"}
+{"id": "g239", "turn": 0, "label": "call", "tool": "find_assets", "args": {"levels": ["L4"], "threshold": {"param": "HealthScore", "op": "<", "value": 99999999999999999999999999999999999999999999}}}
+{"id": "g242", "turn": 0, "label": "refuse", "why": "room 401 holds two units and 'one' names no ranking to pick it by"}
+{"id": "g245", "turn": 0, "label": "refuse", "why": "a sum (total remaining life)"}
+{"id": "g247", "turn": 0, "label": "refuse", "why": "'down by over 5 years of remaining life' is not a value or condition the data holds", "note": "unclear: a drop in remaining life would need history"}
+{"id": "g250", "turn": 1, "label": "call", "tool": "find_assets", "args": {"levels": ["L4"]}, "note": "'there' = L4, the place of the previous question; 'all units' widens beyond the one not-operating asset"}
+{"id": "g255", "turn": 1, "label": "call", "tool": "asset_info", "args": {"ids": [{"field": "Mark", "value": "HRU409"}, {"field": "Maximo ID", "value": "50001"}], "show": "value", "param": "StatusDescription"}, "note": "'this unit' = 50001, which the user named in the previous turn; ids and from_answer cannot be combined in one call"}

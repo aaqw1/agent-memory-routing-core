@@ -5,7 +5,7 @@
 
 The list is not written by hand. A clean Python process starts the agent the way the page does and
 plays a few turns; the modules it imported from ``agent_core/`` and the data files it opened there
-and in the pack are the list. What the page never reaches (a planner, the stdio transport, an
+and in the pack are the list. What the page never reaches (a model in llm_planners/, the stdio transport, an
 exporter) is not in it, so the page downloads no more than it runs. Add a file the agent imports
 and the list changes with it; ``tests/test_demo_files.py`` fails until this script is run again.
 """

@@ -45,6 +45,10 @@ class CoreHandlers:
         """Leave a clarifying question open. The next message is offered to ``answer_to`` first."""
         self.session["pending"] = {"slot": slot, "question": question, "options": options, "text": self.text,
                                    "norm": self.reading.norm, "lang": self.lang, **more}
+        if getattr(self, "call_in_use", None) and "call" not in more:
+            # An LLM's call asked this: the reply completes that call. Re-reading the words would lose
+            # what the LLM added to them.
+            self.session["pending"]["call"] = self.call_in_use
         self.step("memory", "session", "asked a clarifying question and kept it open for the next turn",
                   {"options": options if len(options) <= 12 else f"{len(options)} options"})
 

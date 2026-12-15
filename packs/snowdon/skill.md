@@ -7,7 +7,7 @@ capability off.
 
 The `tools:` line is enforced by the engine (a handler that calls anything else
 is stopped). The rules below it are the handler's contract, written for people
-and for an LLM planner; the handler code is what keeps them, and the golden set
+and for the LLM (it is given the first one); the handler code is what keeps them, and the golden set
 (`evals.jsonl`) is what checks it.
 
 ## asset_lookup

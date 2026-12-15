@@ -1,26 +1,30 @@
-"""LLM planners: the slot a question goes to when no handler matches, and the models that fit it.
+"""The LLM, and the models that fit it.
 
-Off by default, and off in the demo. A planner gets the question plus the
-injected memory (playbooks, glossary terms, learned routes, session slots;
-see ``memory/injected.py``) and may return ONE canonical question for the
-router to try again. It never answers, never calls tools, and its rewrite
-still has to reach a handler.
+Off by default, and off in the demo. Rules first: the LLM is asked only when the rules did not read
+every word of a question. It gets the question, the injected memory (the site's words and rules, the
+playbooks, the state of the conversation; see ``memory/injected.py``) and the skill tools, and gives
+back ONE tool call. It never answers, and never sees facility data. ``router/check.py`` compares the
+call with what the rules did read: the agent answers, asks "did you mean ...?" first, or refuses.
 
-    class MyPlanner:
-        def plan(self, question: str, memory: dict) -> str | None:
-            ...  # call your model; return e.g. "assets on L4" or None
+    class MyLLM:
+        def route(self, question: str, memory: dict, tools: list) -> dict:
+            ...  # call your model with the tools; return one of:
+            # {"tool": "find_assets", "args": {...}}   one call, in the tools' own form
+            # {"question": "assets not operating"}     a model that can only pick: one of memory["known_questions"]
+            # {"none": "why"}                          no tool fits
+            # {"error": "what failed"}                 the model failed: the agent refuses, it does not guess
 
-    agent = Agent(pack, planner=MyPlanner())
+    agent = Agent(pack, llm=MyLLM())
 
-The planners in this folder are loaded by name, and only when asked for:
+The models in this folder are loaded by name, and only when asked for:
 
     from agent_core import llm_planners
-    agent = Agent(pack, planner=llm_planners.load("jev"))       # reads TYPESAFE_API_KEY
+    agent = Agent(pack, llm=llm_planners.load("claude", model="claude-sonnet-5-5"))
+    agent = Agent(pack, llm=llm_planners.load("jev"))       # reads TYPESAFE_API_KEY
 
-To add one, put ``<name>.py`` in this folder: a class with ``plan``, and the
-line ``PLANNER = YourClass``. No list has to be edited. Nothing outside this
-folder imports a planner module, so the rest of the package runs without any
-of them, and so does the browser demo.
+To add one, put ``<name>.py`` in this folder: a class with ``route``, and the line
+``PLANNER = YourClass``. No list has to be edited. Nothing outside this folder imports one of
+these modules, so the rest of the package runs without any of them, and so does the browser demo.
 """
 from __future__ import annotations
 
@@ -31,14 +35,14 @@ from .. import registry
 
 
 class Planner(Protocol):
-    def plan(self, question: str, memory: dict[str, Any]) -> str | None: ...
+    def route(self, question: str, memory: dict[str, Any], tools: list[dict[str, Any]]) -> dict[str, Any]: ...
 
 
 def names() -> list[str]:
-    """The planners in this folder."""
+    """The models in this folder."""
     return registry.names(sys.modules[__name__])
 
 
 def load(name: str, **options: Any) -> Planner:
-    """The planner ``name``, made with ``options`` (for example ``model=``). Keys come from the environment."""
-    return registry.find(sys.modules[__name__], name, "planner").PLANNER(**options)
+    """The model ``name``, made with ``options`` (for example ``model=``). Keys come from the environment."""
+    return registry.find(sys.modules[__name__], name, "LLM").PLANNER(**options)

@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from agent_core import Agent, Pack
+from agent_core.mcp.skills import UNCHECKED
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "packs" / "snowdon"
@@ -147,7 +148,7 @@ class SkillCallTest(unittest.TestCase):
             ("find_assets", {"status": {"value": "BROKEN"}}, "OPERATING"),
             ("find_assets", {"maker": "Acme"}, "Calder Mechanical"),
             ("find_assets", {"sort": {"field": "HealthScore", "dir": "asc"}, "limit": 0}, "whole number"),
-            ("find_assets", {"status": {"value": "OPERATING"}, "limit": "all"}, "limit goes with sort"),
+            ("find_assets", {"status": {"value": "OPERATING"}, "limit": 3}, "limit goes with sort"),
             ("find_assets", {"levels": ["not L4"]}, "says more than a level"),
             ("find_assets", {"levels": ["L4 and above"]}, "says more than a level"),
             ("rooms_on_levels", {"levels": ["everything except L4"]}, "says more than a level"),
@@ -157,7 +158,8 @@ class SkillCallTest(unittest.TestCase):
             ("asset_info", {}, "ids or asset_keys"),
             ("asset_info", {"ids": [{"field": "Colour", "value": "1"}]}, "Maximo ID"),
             ("asset_info", {"ids": [{"field": "Maximo ID", "value": "50031"}], "show": "value"}, "param"),
-            ("asset_info", {"ids": [{"field": "Maximo ID", "value": "50031"}], "param": "HealthScore"}, "show=value"),
+            ("asset_info", {"ids": [{"field": "Maximo ID", "value": "50031"}], "show": "details",
+                            "param": "HealthScore"}, "show=value"),
             ("rooms_on_levels", {}, "levels must be a list"),
             ("find_assets", {"language": "fr"}, "en"),
         ]
@@ -165,6 +167,19 @@ class SkillCallTest(unittest.TestCase):
             with self.assertRaises(ValueError, msg=(tool, args)) as caught:
                 self.agent.call_skill(tool, args)
             self.assertIn(says, str(caught.exception), (tool, args))
+
+    def test_a_param_alone_asks_for_that_value(self):
+        alone = self.call("asset_info", ids=[{"field": "Maximo ID", "value": "50031"}], param="HealthScore")
+        shown = self.call("asset_info", ids=[{"field": "Maximo ID", "value": "50031"}], param="HealthScore",
+                          show="value")
+        self.assertEqual(shown["reply"]["text"], alone["reply"]["text"])
+
+    def test_every_match_without_an_order_is_every_match(self):
+        # Without sort every match is shown, so limit "all" adds nothing: the same answer, not a refusal.
+        plain = self.call("find_assets", status={"value": "OPERATING"}, levels=["L4"])
+        every = self.call("find_assets", status={"value": "OPERATING"}, levels=["L4"], limit="all")
+        self.assertEqual(plain["reply"]["text"], every["reply"]["text"])
+        self.assertEqual(plain["listed"], every["listed"])
 
     def test_values_are_read_as_the_rules_read_them(self):
         spaced = self.call("asset_info", ids=[{"field": "Mark", "value": "HRU 409"}])
@@ -228,7 +243,12 @@ class SkillServerTest(unittest.TestCase):
         answer = replies[4]["result"]
         self.assertFalse(answer["isError"])
         self.assertEqual(8, len(answer["structuredContent"]["asset_keys"]))
-        self.assertEqual(answer["structuredContent"]["text"], answer["content"][0]["text"])
+        self.assertEqual(answer["structuredContent"]["text"] + "\n" + UNCHECKED, answer["content"][0]["text"])
+        self.assertIs(False, answer["structuredContent"]["checked"])
+        told = replies[1]["result"]["instructions"]        # the site's words and rules, never its data
+        self.assertIn("ground floor", told)
+        self.assertNotIn("asset-0", told)
+        self.assertNotIn("50031", told)
         self.assertTrue(replies[5]["result"]["isError"])
         self.assertIn("does not take colour", replies[5]["result"]["content"][0]["text"])
         self.assertEqual(-32602, replies[6]["error"]["code"])

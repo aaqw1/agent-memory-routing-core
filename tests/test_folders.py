@@ -42,7 +42,7 @@ class PlannerFolderTest(unittest.TestCase):
         self.assertEqual(["claude", "jev"], llm_planners.names())
         planner = llm_planners.load("jev", api_key="placeholder", model="some-model")
         self.assertEqual("some-model", planner.model)
-        self.assertTrue(callable(planner.plan))
+        self.assertTrue(callable(planner.route))
 
     def test_a_name_cannot_reach_outside_the_folder(self):
         for name in ("nosuch", "../jev", "agent_core.agent", "jev.py", "os", "", "Jev", None):

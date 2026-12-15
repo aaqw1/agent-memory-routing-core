@@ -18,40 +18,47 @@ change one and keep the rest.
 Two LLMs are included. Each needs a key in your environment:
 
 ```
-python -m agent_core --planner claude --model claude-sonnet-5-5 --trace   # pip install anthropic; ANTHROPIC_API_KEY
-python -m agent_core --planner jev --trace                                # TYPESAFE_API_KEY
+python -m agent_core --llm claude --model claude-sonnet-5-5 --trace   # pip install anthropic; ANTHROPIC_API_KEY
+python -m agent_core --llm jev --trace                                # TYPESAFE_API_KEY
 ```
 
-- **What the LLM gets**: the question and the memory. The two included planners send the model the glossary,
-  the level names, the questions the agent already knows (the learned wordings among them) and what the
-  conversation is about. It gets no tools and no equipment records.
-- **What it gives back**: the question it thinks you mean, in words the router knows, or nothing. The router
-  checks it, and the reply starts with `Read as: "..."` so that you can check it too.
-- **When it is asked**: today, when the router cannot read a question in full.
+- **When it is asked**: only when the router cannot read every word of a question.
+- **What it gets**: the question, the memory (glossary, level names, the rules the handlers count by, learned
+  wordings, the conversation) and the three tools as it sees them ("them" is `from_answer`, never asset keys).
+  No facility data.
+- **What it gives back**: one tool call, or "no tool fits". Jev writes no arguments: it picks one of the
+  questions the agent already knows, and the router reads that into the call.
+- **What happens next**: `agent_core/router/check.py` checks the call, and you confirm the reading or it is
+  refused ([METHOD.md](METHOD.md#with-an-llm)).
 
 To add your own model, put one file in `agent_core/llm_planners/`:
 
 ```python
 # agent_core/llm_planners/mine.py
-class MyPlanner:
-    def plan(self, question, memory):
-        answer = ask_my_model(question, memory)    # your call to your model
-        return answer or None                      # a question the agent knows, or None
+class MyLLM:
+    def route(self, question, memory, tools):
+        call = ask_my_model(question, memory, tools)     # tools: JSON schemas, one per skill
+        if call is None:
+            return {"none": "no tool fits"}
+        return {"tool": call.name, "args": call.args}
+        # A model that can only pick: return {"question": one of memory["known_questions"]}.
+        # On a failure: return {"error": "..."}. The agent refuses; it does not guess.
 
 
-PLANNER = MyPlanner
+PLANNER = MyLLM
 ```
 
-Then run `python -m agent_core --planner mine --trace`. The file is found by its name; nothing else changes.
-
-Test it before you trust it:
+Then run `python -m agent_core --llm mine --trace`. Test it before you trust it, and run it several times: an
+LLM does not answer the same way every time.
 
 ```
-python scripts/bench_planner.py packs/snowdon --planner mine --runs 5
+python scripts/bench_router.py packs/snowdon --llm mine --out mine.jsonl    # every test set, as the agent runs
+python scripts/score_router.py mine.jsonl                                  # right, wrong, refused, by label
+python scripts/replay_router.py mine.jsonl                                 # the recording again, no model
 ```
 
-It counts the new wordings it got right, refused or got wrong, and the questions it answered that it must
-refuse. Run it several times: an LLM does not answer the same way every time. How Claude and Jev did:
+`bench_router.py --every-question` also asks the model about questions the router reads in full, to measure
+how often it reads them the same way; the agent itself never does that. How Claude and Jev did:
 [BENCHMARK.md](BENCHMARK.md).
 
 ## 2. Use your own data
@@ -165,7 +172,9 @@ is asked about (`choose`), and the model calls again with one or more of the opt
 source is an error, not an answer.
 
 What a call does not get is the router's check that the arguments say what the user meant: the model chooses
-them, and nothing compares them with the user's own words. In the chat, every answer a tool can give shows
+them, and nothing compares them with the user's own words. Every result says so (`checked: false`). To help
+the model read the user's words the way this site does, the server's `initialize` reply carries
+`instructions`: the glossary and the rules the handlers count by, never the building's data. In the chat, every answer a tool can give shows
 the same call in its trace (`as a skill call`).
 
 Add `--live mcp_server` to answer from live data (set `MCP_SERVER_COMMAND` as in part 2; in the client

@@ -25,6 +25,7 @@
   "agent_core/pack.py",
   "agent_core/registry.py",
   "agent_core/router/__init__.py",
+  "agent_core/router/check.py",
   "agent_core/router/handlers.py",
   "agent_core/router/learned.py",
   "agent_core/router/route.py",

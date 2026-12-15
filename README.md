@@ -19,14 +19,20 @@ flowchart TD
     R -- "yes" --> H["Handler"]
     H --> T["MCP tools<br/>built-in snapshot<br/>or your MCP server"]
     T --> A(["Answer + 3D highlight"])
-    R -- "no" --> P["LLM planner, optional<br/>Claude, Jev, your own"]
-    P -- "offers one known question" --> R
-    P -- "none, or no planner" --> X(["I did not understand: ..."])
+    R -- "no" --> P["LLM, optional<br/>Claude, Jev, your own"]
+    P -- "no tool fits, or no LLM" --> X(["I did not understand: ..."])
+    P -- "one tool call" --> K{"Check<br/>against what the<br/>router did read"}
+    K -- "keeps all of it;<br/>you confirm" --> H
+    K -- "drops or changes it" --> X
     X --> E["Eval<br/>a person says what it means"]
     E -- "passes the golden set" --> L["Learned route"]
     L --> M
     C(["LLM app<br/>Claude Code, Claude Desktop, ..."]) -- "calls a handler as an MCP tool<br/>the router does not check it" --> H
 ```
+
+Rules first. The LLM is asked only when the router cannot read every word, and it proposes one tool call, which
+the router checks against what it did read ([METHOD.md](docs/METHOD.md#with-an-llm)). The data still comes only
+from the MCP tools: the LLM chooses the call, the handler fetches the answer.
 
 | Part | What it does | Code |
 |---|---|---|
@@ -69,7 +75,7 @@ python -m agent_core.eval packs/snowdon       # the golden set
 ```
 agent_core/
   memory/  router/  eval/  mcp/  locale/   the core: the same for every site
-  llm_planners/    which model helps when the rules refuse (claude.py, jev.py)
+  llm_planners/    the LLM asked when the rules cannot read every word (claude.py, jev.py)
   systems/         where the facts come from (mcp_server/, revit/)
   domains/         the field of work (aec/: buildings)
 packs/snowdon/     one site: playbooks, word list, learned phrasings, tests, data
@@ -80,26 +86,30 @@ docs/              METHOD (how it works), CUSTOMIZE (your own LLM, data, buildin
 ## Connect an LLM
 
 In real use an LLM is connected. The demo leaves it out, so that anyone can run it without a key: a question the
-rules cannot read is refused. Add a planner and the refused question goes to a model. The model reads the
-injected memory and may offer one question the agent already knows. It never answers and never calls a tool.
-The rules check its offer, and the answer shows `Read as: "..."`.
+rules cannot read is refused. With an LLM, that question goes to the model with the injected memory: the site's
+words and rules, never facility data. The model proposes one tool call; it never answers. The router checks the
+call, and you confirm the reading ("Did you mean ...?") before the answer. Only a call that puts every match in
+an order is answered at once, with the unread words named.
 
 ```
-python -m agent_core --planner claude --model claude-sonnet-5-5 --trace   # needs: pip install anthropic, ANTHROPIC_API_KEY
-python -m agent_core --planner jev --trace                                # TypeSafe Jev; needs TYPESAFE_API_KEY
+python -m agent_core --llm claude --model claude-sonnet-5-5 --trace   # needs: pip install anthropic, ANTHROPIC_API_KEY
+python -m agent_core --llm jev --trace                                # TypeSafe Jev; needs TYPESAFE_API_KEY
 ```
 
-- **A general LLM.** Claude is included (`llm_planners/claude.py`). Any other model is one file with a
-  `plan(question, memory)` method and a `PLANNER` line.
-- **TypeSafe Jev.** A model that picks from a closed list of choices and writes no text
-  (`llm_planners/jev.py`).
+- **A general LLM.** Claude is included (`llm_planners/claude.py`). It fills in the tool's arguments, so it can
+  carry a level or a number. Any other model is one file with a `route(question, memory, tools)` method and a
+  `PLANNER` line.
+- **TypeSafe Jev.** A model that picks from a closed list of choices and writes no text (`llm_planners/jev.py`):
+  it picks one of the questions the agent already knows, and the router reads that into the call.
 
 How to add one, step by step: [docs/CUSTOMIZE.md](docs/CUSTOMIZE.md#1-add-an-llm).
 
-Benchmark on this repository's Snowdon pack, 17 new phrasings that the rules alone refuse. **Refused** means the
-agent said "I did not understand"; it did not give a wrong answer.
+Benchmark on this repository's Snowdon pack, 17 new phrasings that the rules alone refuse, run (2026-12-10) when
+every model picked one known question. Played again through today's check, every outcome is the same, but each
+answer, right or wrong, now comes only after you confirm the reading. **Refused** means the agent said "I did not
+understand"; it did not give a wrong answer.
 
-| Planner | Right | Refused to answer | Wrong answer | Model time per call (median) |
+| LLM | Right | Refused to answer | Wrong answer | Model time per call (median) |
 |---|---|---|---|---|
 | None (rules only) | 0 of 17 | 17 | 0 | none |
 | Jev, 5 runs | 12 of 17 | 5 | 0 | 0.14 s |
@@ -108,8 +118,8 @@ agent said "I did not understand"; it did not give a wrong answer.
 
 Per call, Jev was about 5 times faster than Claude Sonnet 5.5 (the two times are measured differently, so read
 this as a rough guide). The test is small and the Claude models ran
-once, so it does not say which planner is more accurate. In a second test, of questions that must be refused,
-every planner answered at least one. Which questions, and the caveats: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+once, so it does not say which model is more accurate. In a second test, of questions that must be refused,
+every model answered at least one. Which questions, and the caveats: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 On the private production system this came from, Jev and Gemini 3.1 Pro both answered 70 of 70 facility
 questions with the same tools and memory: 6.6 s against 13.7 s on average ([post](https://lnkd.in/p/gdSgbTKE)).
