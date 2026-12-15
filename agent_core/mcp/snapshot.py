@@ -99,6 +99,8 @@ class SnapshotMcpServer:
             if method == "initialize":
                 result = {"protocolVersion": PROTOCOL_VERSION, "capabilities": {"tools": {}},
                           "serverInfo": {"name": f"tandem-snapshot ({self.name})", "version": "0.1.0"}}
+            elif method == "ping":
+                result = {}
             elif method == "tools/list":
                 result = {"tools": [
                     {"name": n, "description": d,

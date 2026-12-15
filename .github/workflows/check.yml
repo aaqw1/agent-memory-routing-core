@@ -14,5 +14,7 @@ jobs:
         run: python -m unittest discover -s tests
       - name: Golden set
         run: python -m agent_core.eval packs/snowdon
+      - name: Recorded benchmark choices replay the same
+        run: python scripts/replay_benchmark.py
       - name: Leak scan (built-in patterns; the private word list is never in CI)
         run: python scripts/check_leaks.py

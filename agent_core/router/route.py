@@ -25,9 +25,11 @@ class Reading:
     def signature(self, intent: str | None = None) -> tuple:
         """How the question was read, as plain values: equal signatures give equal answers."""
         p = self.parsed
+        group = p.level_group or {}
         return (intent or self.intent, tuple(p.ids), p.klass, p.param, p.status, p.manufacturer, tuple(p.levels),
-                (p.level_group or {}).get("group"), p.level_unknown, p.room_ref, p.threshold, p.sort, p.limit,
-                (p.gap or {}).get("id"), tuple(sorted(p.flags & {"where", "count", "set", "one"})))
+                group.get("group"), tuple(group.get("members") or ()), p.level_unknown, p.room_ref, p.threshold,
+                p.sort, p.limit, (p.gap or {}).get("id"),
+                tuple(sorted(p.flags & {"where", "count", "set", "one", "every", "same", "level_apart", "levels"})))
 
 
 
