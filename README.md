@@ -33,7 +33,8 @@ flowchart TD
 | **MCP** | Every fact comes from a tool call: a recorded snapshot in the demo, a live MCP server in production. | `agent_core/mcp/`, `agent_core/systems/` |
 | **Eval** | A refused question waits for a person. The person says what it means, and every question of the golden set (256 fixed test cases) is read again before it is kept: none may be read differently. | `agent_core/eval/`, `packs/snowdon/evals.jsonl` |
 
-Two examples, step by step, and what each word means: [docs/METHOD.md](docs/METHOD.md).
+Read more in [docs/METHOD.md](docs/METHOD.md): [two questions, step by step](docs/METHOD.md#the-router-from-a-question-to-an-answer),
+[how it learns a new wording](docs/METHOD.md#eval-how-it-learns-a-new-wording) and [what each word means](docs/METHOD.md#what-the-words-in-this-repository-mean).
 
 ## Things to try
 
@@ -47,15 +48,16 @@ In the [demo](https://aaqw1.github.io/agent-memory-routing-core/demo/):
 - Ask in Chinese (the "Chinese examples" button). It replies in the language you ask in.
 - Click a unit in the 3D view.
 
-Each answer shows the steps it took (the trace) on the right.
+Each answer shows the steps it took (the trace) in the "This answer" tab.
 
 On your computer (Python 3.10 or newer, standard library only):
 
 ```
 git clone https://github.com/aaqw1/agent-memory-routing-core
 cd agent-memory-routing-core
+# Run these one at a time. The demo keeps running: use a second terminal for the others.
 python scripts/serve_demo.py                  # the demo, at http://127.0.0.1:8030/demo/
-python -m agent_core --trace                  # chat in the terminal
+python -m agent_core --trace                  # chat in the terminal; type quit to leave
 python -m unittest discover -s tests          # tests
 python -m agent_core.eval packs/snowdon       # the golden set
 ```
@@ -70,20 +72,15 @@ agent_core/
   domains/         the field of work (aec/: buildings)
 packs/snowdon/     one site: playbooks, word list, learned phrasings, tests, data
 demo/              the browser demo
-docs/              see below
+docs/              METHOD (how it works), CUSTOMIZE (your own LLM, data, building), BENCHMARK
 ```
-
-| Read this | If you want to |
-|---|---|
-| [METHOD](docs/METHOD.md) | understand how it works (2 minutes) |
-| [EXTENDING](docs/EXTENDING.md) | connect your own LLM, system or building |
-| [BENCHMARK](docs/BENCHMARK.md) | see how each LLM did, and where it went wrong |
 
 ## Connect an LLM
 
-The demo has no LLM: a question the rules cannot read is refused. Add a planner and the refused question goes
-to a model. The model reads the injected memory and may offer one question the agent already knows. It never
-answers and never calls a tool. The rules check its offer, and the answer shows `Read as: "..."`.
+In real use an LLM is connected. The demo leaves it out, so that anyone can run it without a key: a question the
+rules cannot read is refused. Add a planner and the refused question goes to a model. The model reads the
+injected memory and may offer one question the agent already knows. It never answers and never calls a tool.
+The rules check its offer, and the answer shows `Read as: "..."`.
 
 ```
 python -m agent_core --planner claude --model claude-sonnet-5-5 --trace   # needs: pip install anthropic, ANTHROPIC_API_KEY
@@ -91,9 +88,11 @@ python -m agent_core --planner jev --trace                                # Type
 ```
 
 - **A general LLM.** Claude is included (`llm_planners/claude.py`). Any other model is one file with a
-  `plan(question, memory)` method.
+  `plan(question, memory)` method and a `PLANNER` line.
 - **TypeSafe Jev.** A model that picks from a closed list of choices and writes no text
   (`llm_planners/jev.py`).
+
+How to add one, step by step: [docs/CUSTOMIZE.md](docs/CUSTOMIZE.md#1-add-an-llm).
 
 Benchmark on this repository's Snowdon pack, 17 new phrasings that the rules alone refuse. **Refused** means the
 agent said "I did not understand"; it did not give a wrong answer.
@@ -105,7 +104,8 @@ agent said "I did not understand"; it did not give a wrong answer.
 | Claude Sonnet 5.5, 1 run | 11 of 17 | 5 | 1 | 0.70 s |
 | Claude Opus 5.5, 1 run | 14 of 17 | 3 | 0 | 1.13 s |
 
-Per call, Jev was about 5 times faster than Claude Sonnet 5.5. The test is small and the Claude models ran
+Per call, Jev was about 5 times faster than Claude Sonnet 5.5 (the two times are measured differently, so read
+this as a rough guide). The test is small and the Claude models ran
 once, so it does not say which planner is more accurate. In a second test, of questions that must be refused,
 every planner answered at least one. Which questions, and the caveats: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
@@ -113,22 +113,23 @@ On the private production system this came from, Jev and Gemini 3.1 Pro both ans
 questions with the same tools and memory: 6.6 s against 13.7 s on average
 ([post](https://lnkd.in/p/gdSgbTKE)). This repository does not reproduce those numbers.
 
-## Connect a system, a site, a language
+## Use it for your own
 
-| You want | What to do |
-|---|---|
-| A live system | `--live mcp_server` for an MCP server that already has the tool names; an adapter for one that does not (`systems/tandem/` is the example for [tandem-mcp](https://github.com/wallabyway/tandem-mcp)) |
-| Another site | A new pack: a folder like `packs/snowdon/`. No code |
-| Another language | One more JSON file in `agent_core/locale/`. A language written in Latin letters, like English, also needs a few lines of code to tell the two apart |
-| Another domain | A folder in `agent_core/domains/`. Not a drop-in yet |
+| You want | What to do | Read |
+|---|---|---|
+| Live data | An MCP server: `--live mcp_server`. For Autodesk Tandem, [tandem-mcp](https://github.com/wallabyway/tandem-mcp) with `--live tandem` | [Your own data](docs/CUSTOMIZE.md#2-use-your-own-data) |
+| Your own building | A new pack: a folder like `packs/snowdon/`. No code | [Your own building](docs/CUSTOMIZE.md#3-use-your-own-building) |
+| Another language | One more JSON file in `agent_core/locale/` | [Add a language](docs/CUSTOMIZE.md#4-add-a-language) |
+| Your own 3D viewer | A small adapter with `apply` and `reset` | [Your own viewer](docs/CUSTOMIZE.md#5-use-your-own-viewer) |
+| Another field than buildings | A folder in `agent_core/domains/`. Not a drop-in yet | [Another field](docs/CUSTOMIZE.md#6-another-field) |
 
-Steps and code: [docs/EXTENDING.md](docs/EXTENDING.md).
+## Not built yet, and gaps
 
-## Gaps
-
-It finds, filters, ranks and counts; it does not explain why. Without an LLM it knows only the wordings it was
-taught, and refuses the rest on purpose. What it cannot do, and which of that can be added:
-[docs/METHOD.md](docs/METHOD.md#gaps-what-it-cannot-do).
+- **Not built yet**: two values of one property ("made by A or B"), a range of numbers ("between 50 and 80"),
+  leaving something out ("all except 50031"), adding up and averages. Each is a small addition to the code, not a new idea. Until
+  then it says which part it cannot use. [More](docs/METHOD.md#not-built-yet).
+- **Gaps**: what the data does not hold (history, plans, recalls), why something failed, and data that is
+  wrong. [More](docs/METHOD.md#gaps).
 
 ## Data and license
 
@@ -136,4 +137,3 @@ taught, and refuses the rest on purpose. What it cannot do, and which of that ca
   (status, remaining life, manufacturer) is invented and describes no real equipment. The sample models remain
   Autodesk's.
 - MIT license for the code.
-- Background: [from 20 minutes to 19 seconds](https://lnkd.in/p/gGBPtbBn).
