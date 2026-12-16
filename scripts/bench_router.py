@@ -69,7 +69,7 @@ def play(pack, llm, conversation: tuple[str, int, list[dict]], run: int, every_q
             "set": kind, "case": number, "turn": index, "run": run, "q": turn["q"],
             "expected": {k: turn[k] for k in ("intent", "assets", "refuse") if k in turn},
             "answered_by_rules": {"intent": reply["intent"], "listed": result["listed"],
-                                  "skill_call": result["skill_call"], "asked_back": bool(reply["options"])},
+                                  "handler_call": result["handler_call"], "asked_back": bool(reply["options"])},
             "shadow": result["llm"],          # None: the rules read every word, and the LLM was not asked
         })
     return rows
@@ -85,7 +85,7 @@ def summary(rows: list[dict]) -> dict:
 
     asked = [r for r in rows if r["shadow"]]
     golden = [r for r in rows if r["set"] == "golden"]
-    by_rules = [r for r in golden if r["answered_by_rules"]["skill_call"] and r["shadow"]]
+    by_rules = [r for r in golden if r["answered_by_rules"]["handler_call"] and r["shadow"]]
     refused = [r for r in golden if r["answered_by_rules"]["intent"] == "fallback"]
     out = {
         "questions": len(rows), "asked the LLM": len(asked),

@@ -133,14 +133,15 @@ problems. Nearly all are fixed, and most are now test questions. There will be o
 | Word | Meaning |
 |---|---|
 | Glossary | The words people use at this site and what they mean: "garage" means Parking. The demo calls this memory "Semantic" |
-| Skill | For each kind of question: which tools may be used |
+| Skill | For each kind of question: which tools may be used, and the rules to follow (`skill.md`). Only this file is called a skill |
 | Session | What we are talking about now, so that "it" and "them" work |
 | Memory | The glossary, the skills and the session, plus what the tools returned in the last few minutes |
 | Learned wording | A new way to ask, taught by a person in Eval and kept in `routes.jsonl`. The code calls it a learned route |
 | Router | The code that reads the question and picks a handler |
 | Handler | A small function that answers one kind of question |
-| Tool | A call that fetches building data, such as `list_assets_on_level`. An LLM sees three larger tools instead (`asset_info`, `find_assets`, `rooms_on_levels`); each runs a handler |
-| MCP | A common way for software to ask another system for data. Here: for the building records |
+| Tool | A call that fetches building data, such as `list_assets_on_level` |
+| Handler tool | One of three larger tools (`asset_info`, `find_assets`, `rooms_on_levels`). Each runs a handler with arguments instead of words. The LLM proposes one, and an LLM app can call them over MCP |
+| MCP | A common way for software to ask another system for data. Here: for the building records, and to offer the handler tools to an LLM app |
 | Eval | Teaching a new wording, and checking that the saved test questions are still read the same way |
 | Golden set | The saved test questions and the answers they must get, including the ones it must refuse (`evals.jsonl`) |
 | Pack | One site's folder: its glossary, skills, learned wordings, test questions and building data (`packs/snowdon/`) |

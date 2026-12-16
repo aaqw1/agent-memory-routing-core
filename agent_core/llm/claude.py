@@ -1,6 +1,6 @@
 """The LLM, backed by a Claude model: one tool call for a question the rules did not read in full.
 
-The model gets the site's words and rules (``memory``) and the skill tools, and calls exactly one
+The model gets the site's words and rules (``memory``) and the handler tools, and calls exactly one
 of them, or ``no_tool_fits``. It never answers, and sees no facility data.
 
 Two ways to reach the model:
@@ -42,7 +42,7 @@ class ClaudePlanner:
 
     # ------------------------------------------------------------ routing
     def route(self, question: str, memory: dict[str, Any], tools: list[dict[str, Any]]) -> dict[str, Any]:
-        """One skill call for the question, or why none fits (see ``route_task``). Never raises for what the
+        """One handler-tool call for the question, or why none fits (see ``route_task``). Never raises for what the
         model says; a failure comes back as {"error": ...}, kept apart from "no tool fits"."""
         system, user, defs = route_task(question, memory, tools)
         started = time.perf_counter()
@@ -126,7 +126,7 @@ def route_task(question: str, memory: dict[str, Any], tools: list[dict[str, Any]
 
 def _strict(tool: dict[str, Any]) -> dict[str, Any]:
     """A tool definition in the form strict tool use takes: every object closed, no number or size limits
-    (the skill checks those itself and says what is wrong)."""
+    (the handler tool checks those itself and says what is wrong)."""
     def clean(node: Any) -> Any:
         if isinstance(node, dict):
             return {k: clean(v) for k, v in node.items() if k not in ("minimum", "maximum", "minItems", "maxItems")}

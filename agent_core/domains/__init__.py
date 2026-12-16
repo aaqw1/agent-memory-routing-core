@@ -10,7 +10,9 @@ room or a unit is. A domain supplies that:
                        "it" and "them" point at
 - ``router_context``   what the LLM is told about this site's words and rules
 - ``taught_terms``     the glossary terms Eval may teach a new word for
-- ``skill_tools``      optional: the handlers as MCP tools, called with arguments instead of words
+- ``handler_tools``    optional: the handlers as tools, called with arguments instead of words. The LLM
+                       proposes one, ``router/check.py`` compares calls in this form, and an LLM app
+                       can call them over MCP (``mcp/handler_server.py``)
 
 This is logic, not memory: what the words of one site mean, its playbooks and
 its learned routes are data, and live in that site's pack (``packs/<site>/``).
@@ -75,51 +77,51 @@ class Domain:
         return entry.setdefault("aliases", []), [section, term, "aliases"]
 
 
-    # ----------------------------------------------------------------- skills
-    def skill_tools(self, pack) -> list[dict[str, Any]]:
+    # ---------------------------------------------------------- handler tools
+    def handler_tools(self, pack) -> list[dict[str, Any]]:
         """The handlers as MCP tools (name, description, inputSchema, ...). A domain may offer none."""
         return []
 
-    def skill_call(self, reading, intent: str, session: dict[str, Any], lang: str) -> dict[str, Any] | None:
-        """The same answer as one skill call, ``{"tool", "args"}``; None when the answer is not a skill's
+    def handler_call(self, reading, intent: str, session: dict[str, Any], lang: str) -> dict[str, Any] | None:
+        """The same answer as one handler-tool call, ``{"tool", "args"}``; None when no handler tool gives it
         (help, a known gap, no handler, a question the router asks before any handler runs)."""
         return None
 
     def reading_from_args(self, pack, tool: str, args: dict[str, Any]) -> tuple[str, Any, dict[str, Any], str]:
-        """(intent, reading, session keys, reply language) for a skill call. Raises ValueError for a tool or
+        """(intent, reading, session keys, reply language) for a handler-tool call. Raises ValueError for a tool or
         an argument the pack does not know."""
-        raise ValueError(f'this domain offers no skills (asked for "{tool}")')
+        raise ValueError(f'this domain offers no handler tools (asked for "{tool}")')
 
-    def skill_output(self, result: dict[str, Any]) -> dict[str, Any]:
-        """What a skill call returns to an MCP client, from the turn's result."""
+    def handler_output(self, result: dict[str, Any]) -> dict[str, Any]:
+        """What a handler-tool call returns to an MCP client, from the turn's result."""
         return {"text": result["reply"]["text"]}
 
-    # Checking an LLM's call against the rules' reading (router/check.py). A domain without skills has none.
+    # Checking an LLM's call against the rules' reading (router/check.py). A domain without handler tools has none.
     def plan_tools(self, pack) -> list[dict[str, Any]]:
-        """The skills as the LLM sees them (no asset keys)."""
+        """The handler tools as the LLM sees them (no asset keys)."""
         return []
 
     def call_from_plan(self, tool: str, args: dict[str, Any], session: dict[str, Any], lang: str) -> dict[str, Any]:
-        """An LLM's call as the skill takes it. LookupError: it refers to an earlier list there is none of."""
+        """An LLM's call as the handler tool takes it. LookupError: it refers to an earlier list there is none of."""
         raise ValueError("this domain offers no skills")
 
     def plan_form(self, call: dict[str, Any], session: dict[str, Any]) -> dict[str, Any]:
-        """A skill call (as ``skill_call`` gives it) in the form the LLM writes, for ``call_from_plan``."""
+        """A handler-tool call (as ``handler_call`` gives it) in the form the LLM writes, for ``call_from_plan``."""
         return {"tool": call["tool"], "args": dict(call["args"])}
 
     def call_with_reply(self, call: dict[str, Any], reply: dict[str, Any]) -> dict[str, Any]:
         """A call that asked a question back, completed by the reply (what ``answer_to`` read from it)."""
         raise ValueError("this domain offers no skills")
 
-    def skill_facts(self, pack, tool: str, args: dict[str, Any]) -> frozenset:
+    def call_facts(self, pack, tool: str, args: dict[str, Any]) -> frozenset:
         """What a call asks, as plain values: equal facts, equal answers. ValueError for a call it cannot run."""
         raise ValueError("this domain offers no skills")
 
-    def skill_missing(self, pack, parsed, facts: frozenset) -> list[str]:
+    def call_missing(self, pack, parsed, facts: frozenset) -> list[str]:
         """What the rules read in a question that a call with these facts leaves out or changes."""
         return []
 
-    def skill_numbers(self, args: dict[str, Any]) -> set[str]:
+    def call_numbers(self, args: dict[str, Any]) -> set[str]:
         """Every number a call's arguments carry."""
         return set()
 

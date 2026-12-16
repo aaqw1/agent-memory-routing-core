@@ -1,4 +1,4 @@
-"""The handlers as skills: a call with arguments gives the same answer as the question it stands for."""
+"""The handlers as handler tools: a call with arguments gives the same answer as the question it stands for."""
 import json
 import subprocess
 import sys
@@ -7,11 +7,11 @@ import unittest
 from pathlib import Path
 
 from agent_core import Agent, Pack
-from agent_core.mcp.skills import UNCHECKED
+from agent_core.mcp.handler_server import UNCHECKED
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "packs" / "snowdon"
-NOT_SKILLS = {"help", "known_gap", "fallback", "clarify_level"}     # answered by the agent itself
+NO_HANDLER_TOOL = {"help", "known_gap", "fallback", "clarify_level"}     # answered by the agent itself
 
 
 HOW_TO_ANSWER = ("reply_one_or_all", "call_with_levels", "call_with_ids")
@@ -35,41 +35,41 @@ def options(pack, result: dict) -> list:
     return [o for o in reply["options"] if o != every] or list(pending.get("options") or [])
 
 
-class SkillCallTest(unittest.TestCase):
+class HandlerCallTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.pack = Pack.load(PACK)
         cls.agent = Agent(cls.pack)
 
     def call(self, tool, **args):
-        return self.agent.call_skill(tool, args)
+        return self.agent.call_handler(tool, args)
 
-    def test_every_golden_answer_is_the_same_as_its_skill_call(self):
+    def test_every_golden_answer_is_the_same_as_its_handler_tool_call(self):
         checked, differ, missing = 0, [], []
         for case in self.pack.evals:
             agent, session = Agent(self.pack), None
             for turn in case.get("turns", [case]):
                 asked = agent.turn(turn["q"], session)
                 session = asked["session"]
-                call = asked["skill_call"]
-                if asked["reply"]["intent"] in NOT_SKILLS:
+                call = asked["handler_call"]
+                if asked["reply"]["intent"] in NO_HANDLER_TOOL:
                     self.assertIsNone(call, turn["q"])
                     continue
                 if call is None:
                     missing.append(turn["q"])
                     continue
                 args = json.loads(json.dumps(call["args"]))         # as it would arrive over MCP
-                called = Agent(self.pack).call_skill(call["tool"], args)
+                called = Agent(self.pack).call_handler(call["tool"], args)
                 checked += 1
                 if seen(self.pack, asked) != seen(self.pack, called) \
                         or options(self.pack, asked) != called["reply"]["options"]:
                     differ.append(f'{turn["q"]!r} as {call["tool"]}({json.dumps(args, ensure_ascii=False)})')
-        self.assertEqual([], missing, "answers with no skill call")
+        self.assertEqual([], missing, "answers with no handler-tool call")
         self.assertEqual([], differ, "calls that answer differently")
         self.assertGreater(checked, 200)
 
     def test_three_tools_with_the_packs_own_values(self):
-        tools = {t["name"]: t for t in self.pack.domain.skill_tools(self.pack)}
+        tools = {t["name"]: t for t in self.pack.domain.handler_tools(self.pack)}
         self.assertEqual({"asset_info", "find_assets", "rooms_on_levels"}, set(tools))
         status = tools["find_assets"]["inputSchema"]["properties"]["status"]["properties"]["value"]["enum"]
         self.assertEqual(sorted(self.pack.semantic.vocab["status_values"]), status)
@@ -90,7 +90,7 @@ class SkillCallTest(unittest.TestCase):
 
     def test_a_level_that_names_several_is_asked_about(self):
         r = self.call("find_assets", levels=["ground floor"])
-        offered = self.pack.domain.skill_output(r)["choose"]["options"]
+        offered = self.pack.domain.handler_output(r)["choose"]["options"]
         self.assertIsNone(r["listed"])
         self.assertNotIn("all", offered)        # a stateless call has nothing for "all" to complete
         self.assertIn("Call again", r["reply"]["text"])
@@ -102,7 +102,7 @@ class SkillCallTest(unittest.TestCase):
         keys = self.call("find_assets", room="401")["listed"]
         self.assertEqual(2, len(keys))
         where = self.call("asset_info", asset_keys=keys, show="location")
-        offered = self.pack.domain.skill_output(where)["choose"]["options"]
+        offered = self.pack.domain.handler_output(where)["choose"]["options"]
         self.assertEqual(2, len(offered))
         again = self.call("asset_info", ids=[{"field": "Maximo ID", "value": offered[0]}], show="location")
         self.assertEqual("asset_location", again["reply"]["intent"])
@@ -117,12 +117,12 @@ class SkillCallTest(unittest.TestCase):
                 self.call("find_assets", room=said)
 
     def test_class_on_asset_info_names_and_does_not_filter(self):
-        tools = {t["name"]: t for t in self.pack.domain.skill_tools(self.pack)}
+        tools = {t["name"]: t for t in self.pack.domain.handler_tools(self.pack)}
         self.assertIn("does not filter", tools["asset_info"]["inputSchema"]["properties"]["class"]["description"])
         self.assertIn("only assets", tools["find_assets"]["inputSchema"]["properties"]["class"]["description"])
 
     def test_a_failing_data_source_is_an_error_not_an_answer(self):
-        from agent_core.mcp.skills import SkillMcpServer
+        from agent_core.mcp.handler_server import HandlerMcpServer
 
         class Broken:
             def call(self, name, args):
@@ -130,7 +130,7 @@ class SkillCallTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as folder:
             log = Path(folder) / "calls.jsonl"
-            r = SkillMcpServer(Agent(self.pack, tools=Broken()), log=log).call("find_assets", {"levels": ["L4"]})
+            r = HandlerMcpServer(Agent(self.pack, tools=Broken()), log=log).call("find_assets", {"levels": ["L4"]})
             receipt = json.loads(log.read_text(encoding="utf-8"))
         self.assertTrue(r["isError"])
         self.assertTrue(receipt["refused"].startswith("failed:"))
@@ -165,7 +165,7 @@ class SkillCallTest(unittest.TestCase):
         ]
         for tool, args, says in cases:
             with self.assertRaises(ValueError, msg=(tool, args)) as caught:
-                self.agent.call_skill(tool, args)
+                self.agent.call_handler(tool, args)
             self.assertIn(says, str(caught.exception), (tool, args))
 
     def test_a_param_alone_asks_for_that_value(self):
@@ -195,7 +195,7 @@ class SkillCallTest(unittest.TestCase):
     def test_a_call_leaves_no_open_question_behind(self):
         asked = self.agent.turn("assets on the ground floor")
         self.assertTrue(asked["session"].get("pending"))
-        called = self.agent.call_skill("find_assets", {"levels": ["L4"]}, asked["session"])
+        called = self.agent.call_handler("find_assets", {"levels": ["L4"]}, asked["session"])
         self.assertFalse(called["session"].get("pending"))
         # "all" no longer answers the ground-floor question, as after the same question in words.
         words = self.agent.turn("show assets on level L4", asked["session"])
@@ -206,16 +206,16 @@ class SkillCallTest(unittest.TestCase):
         self.assertTrue(back["reply"]["options"])
         self.assertFalse(back["session"].get("pending"))
 
-    def test_a_chat_turn_shows_its_skill_call_in_the_trace(self):
+    def test_a_chat_turn_shows_its_handler_tool_call_in_the_trace(self):
         r = self.agent.turn("which units made by Calder are not operating on L4")
-        self.assertEqual("find_assets", r["skill_call"]["tool"])
+        self.assertEqual("find_assets", r["handler_call"]["tool"])
         self.assertEqual({"levels": ["L4"], "status": {"value": "OPERATING", "not": True},
                           "maker": "Calder Mechanical", "language": "en"},
-                         {k: v for k, v in r["skill_call"]["args"].items() if k != "class"})
-        self.assertTrue(any(s["layer"] == "skill" for s in r["trace"]))
+                         {k: v for k, v in r["handler_call"]["args"].items() if k != "class"})
+        self.assertTrue(any(s["layer"] == "handler_tool" for s in r["trace"]))
 
 
-class SkillServerTest(unittest.TestCase):
+class HandlerServerTest(unittest.TestCase):
     def test_the_server_answers_over_stdio_from_any_folder(self):
         with tempfile.TemporaryDirectory(prefix="any folder ") as folder:      # not this repository, a space in it
             log = Path(folder) / "calls.jsonl"
@@ -230,7 +230,7 @@ class SkillServerTest(unittest.TestCase):
                  "params": {"name": "find_assets", "arguments": {"colour": "red"}}},
                 {"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "no_such_tool", "arguments": {}}},
             ]
-            done = subprocess.run([sys.executable, str(ROOT / "scripts" / "skill_server.py"), str(PACK), "--log", str(log)],
+            done = subprocess.run([sys.executable, str(ROOT / "scripts" / "handler_server.py"), str(PACK), "--log", str(log)],
                                   input="".join(json.dumps(m) + "\n" for m in messages), capture_output=True,
                                   text=True, encoding="utf-8", cwd=folder, timeout=60)
             receipts = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
@@ -263,7 +263,7 @@ class SkillServerTest(unittest.TestCase):
             b"\xff\xfe not utf-8\n", ping(4),
             json.dumps({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": ["x"]}).encode() + b"\n", ping(6),
         ]
-        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "skill_server.py"), str(PACK)],
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "handler_server.py"), str(PACK)],
                               input=b"".join(lines), capture_output=True, timeout=60)
         self.assertEqual(0, done.returncode, done.stderr[-2000:].decode("utf-8", "replace"))
         replies = {r["id"]: r for r in map(json.loads, done.stdout.decode("utf-8").splitlines())}

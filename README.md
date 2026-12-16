@@ -67,7 +67,7 @@ router chooses the call, the handler fetches the answer.
 |---|---|---|
 | **Memory** | Four kinds. *Skill*: one playbook per handler, listing the tools it may call. *Glossary*: what words mean on this site. *Tool calls*: what a tool just returned, kept for minutes. *Session*: what this conversation is about. Memory is injected into the router, which uses it to pick a tool. Memory never answers a question. | `agent_core/memory/`, `packs/snowdon/` |
 | **Router: rules, then the LLM** | Rules read the question. If every word is understood and one handler can use them all, that is the route. If not, and an LLM is connected, the LLM proposes one tool call and the check compares it with what the rules did read: answer, ask "Did you mean ...?" first, or refuse. Without an LLM, the agent names the words it did not understand. It does not guess. | `agent_core/router/`, `agent_core/llm/` |
-| **Handlers and MCP** | A handler answers one kind of question, and every fact it uses comes from an MCP tool call: a recorded snapshot in the demo, a live MCP server in production. The handlers are MCP tools too, for an LLM app that calls tools itself; the app's model then chooses the arguments and words the reply. | `agent_core/domains/aec/`, `agent_core/mcp/`, `agent_core/systems/` |
+| **Handlers and MCP** | A handler answers one kind of question, and every fact it uses comes from an MCP tool call: a recorded snapshot in the demo, a live MCP server in production. The handlers are also offered over MCP as three handler tools, for an LLM app that calls tools itself; the app's model then chooses the arguments and words the reply. | `agent_core/domains/aec/`, `agent_core/mcp/`, `agent_core/systems/` |
 | **Eval** | A refused question waits for a person. The person says what it means, and every question of the golden set (256 fixed test cases) is read again before it is kept: none may be read differently. | `agent_core/eval/`, `packs/snowdon/evals.jsonl` |
 
 Read more in [docs/METHOD.md](docs/METHOD.md):
@@ -169,7 +169,7 @@ a room's contents. This repository does not reproduce those numbers.
 | Another language | One more JSON file in `agent_core/locale/` | [Add a language](docs/CUSTOMIZE.md#4-add-a-language) |
 | Your own 3D viewer | A small adapter with `apply` and `reset` | [Your own viewer](docs/CUSTOMIZE.md#5-use-your-own-viewer) |
 | Another field than buildings | A folder in `agent_core/domains/`. Not a drop-in yet | [Another field](docs/CUSTOMIZE.md#6-another-field) |
-| An LLM app that calls tools itself | The handlers as three MCP tools: `python scripts/skill_server.py` | [Handlers as MCP tools](docs/CUSTOMIZE.md#7-call-the-handlers-as-mcp-tools) |
+| An LLM app that calls tools itself | The handlers as three MCP tools: `python scripts/handler_server.py` | [Handlers as MCP tools](docs/CUSTOMIZE.md#7-call-the-handlers-as-mcp-tools) |
 
 ## Gaps
 

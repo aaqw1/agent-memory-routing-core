@@ -128,8 +128,8 @@ class Agent:
         self.candidates = [c for c in self.candidates if not review.now_answered(self.pack, c["text"])]
         return json.dumps({"ok": True, **result}, ensure_ascii=False)
 
-    def call_skill(self, tool: str, args: dict[str, Any], session: dict[str, Any] | None = None) -> dict[str, Any]:
-        """Run one skill (a handler called with arguments instead of words), as a turn without a router.
+    def call_handler(self, tool: str, args: dict[str, Any], session: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Run one handler tool (a handler called with arguments instead of words), as a turn without a router.
 
         The domain turns the arguments into the reading a question would have had, so the same
         playbook, tool calls and answer follow. Raises ValueError when the arguments are not ones the
@@ -173,11 +173,11 @@ class Turn:
         self.playbook: dict[str, Any] | None = None
         self.reading: Reading | None = None
         self.read_as = ""          # the LLM's call in plain words, when the answer is that call's
-        self.skill_call: dict[str, Any] | None = None     # the same answer as one skill call, when there is one
+        self.handler_call: dict[str, Any] | None = None     # the same answer as one handler-tool call, when there is one
         self.llm_record: dict[str, Any] | None = None     # what the LLM proposed and what followed, when asked
         self.outcome = None                 # what router/check.py decided about the LLM's call
         self.call_in_use: dict[str, Any] | None = None     # an LLM's call this turn answers with
-        self.called = False        # a skill call: a question back is answered by calling again, not by a reply
+        self.called = False        # a handler-tool call: a question back is answered by calling again, not by a reply
         self.context: list = []    # where in the conversation this was asked, for Eval (see Agent.add_candidate)
         self.failed = False
         self.lang = self.pack.languages.detect(self.text)   # reply in the language of the question
@@ -265,20 +265,20 @@ class Turn:
                 if acted is not None:
                     return acted
         intent = self.reading.intent
-        self.skill_call = self.pack.domain.skill_call(self.reading, intent, self.session, self.lang)
-        if self.skill_call:
-            self.step("router", "skill", f'as a skill call: {self.skill_call["tool"]}',
-                      json.dumps(self.skill_call["args"], ensure_ascii=False))
+        self.handler_call = self.pack.domain.handler_call(self.reading, intent, self.session, self.lang)
+        if self.handler_call:
+            self.step("router", "handler_tool", f'as a handler-tool call: {self.handler_call["tool"]}',
+                      json.dumps(self.handler_call["args"], ensure_ascii=False))
         return self.answer(intent)
 
     def run_call(self, tool: str, intent: str, parsed: Parsed, lang: str) -> dict[str, Any]:
-        """A skill called with arguments: the reading is given, so no router and no LLM."""
+        """A handler tool called with arguments: the reading is given, so no router and no LLM."""
         self.session["turn"] = int(self.session.get("turn") or 0) + 1
         self.session["pending"] = None      # a call is a new question: an older one is no longer open
         self.lang, self.called = lang, True
-        self.step("input", "skill", f"skill call: {tool}", self.text)
+        self.step("input", "handler_tool", f"handler-tool call: {tool}", self.text)
         self.reading = Reading(norm="", parsed=parsed, intent=intent, reason=f"called as {tool}")
-        self.step("router", "skill", f"handler: {intent}", f"from the arguments of {tool}")
+        self.step("router", "handler_tool", f"handler: {intent}", f"from the arguments of {tool}")
         result = self.answer(intent)
         # A question back is answered by calling again with one of its options, not by a chat reply:
         # the call has no words for a reply to complete.
@@ -362,7 +362,7 @@ class Turn:
         if self.agent.llm_mode == "shadow" and outcome.call and outcome.action in (LLM_ANSWER, CONFIRM, CHOOSE, CHECKED):
             # What the LLM's call would have shown, on the same data. A copy of the session: nothing is kept.
             try:
-                result = self.agent.call_skill(outcome.call["tool"], outcome.call["args"], self.session)
+                result = self.agent.call_handler(outcome.call["tool"], outcome.call["args"], self.session)
                 ran = {"intent": result["reply"]["intent"], "listed": result["listed"],
                        "asked_back": bool(result["reply"]["options"]), "failed": result["failed"]}
             except ValueError as exc:
@@ -442,18 +442,18 @@ class Turn:
                     + "\n" + result["reply"]["text"]
             return result
         except ValueError as exc:       # the reply made a call the pack does not know: say so, guess nothing
-            self.step("router", "skill", "the completed call was refused", str(exc))
+            self.step("router", "handler_tool", "the completed call was refused", str(exc))
             return self.finish("fallback", Parsed(norm=""), text=self.say("refused"), keep=False)
 
     def run_stored_call(self, call: dict[str, Any]) -> dict[str, Any]:
-        """Answer with a call the LLM proposed (in the skill's form), through the same playbook and handler."""
+        """Answer with a call the LLM proposed (a handler-tool call), through the same playbook and handler."""
         intent, parsed, state, lang = self.pack.domain.reading_from_args(self.pack, call["tool"], call["args"])
         self.session.update(state)
-        self.lang, self.call_in_use, self.skill_call = lang, call, call
+        self.lang, self.call_in_use, self.handler_call = lang, call, call
         self.read_as = self.pack.domain.describe_call(self.pack, call["tool"], call["args"], lang)
         self.reading = Reading(norm=self.reading.norm if self.reading else "", parsed=parsed, intent=intent,
                                reason="the LLM's call, checked by router/check.py")
-        self.step("router", "skill", f'answered with the LLM\'s call: {call["tool"]}',
+        self.step("router", "handler_tool", f'answered with the LLM\'s call: {call["tool"]}',
                   json.dumps(call["args"], ensure_ascii=False))
         return self.answer(intent)
 
@@ -497,7 +497,7 @@ class Turn:
                       "not_used": list(p.unused), "read_as": self.read_as},
             "trace": self.trace,
             "tool_calls": self.tool_calls,
-            "skill_call": self.skill_call,
+            "handler_call": self.handler_call,
             "listed": listed,
             "failed": self.failed,             # a tool failed: the reply says so, and holds no answer
             "llm": self.llm_record,            # what the LLM proposed and what router/check.py made of it (or None)

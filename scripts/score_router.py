@@ -133,7 +133,7 @@ def outcome_of(row: dict) -> dict:
     rules = row["answered_by_rules"]
     action = {"fallback": "refuse_by_rules", "known_gap": "known_gap"}.get(rules["intent"], "answer")
     return {"row": 0, "action": action, "call": None,
-            "rules_call": rules["skill_call"], "added": []}
+            "rules_call": rules["handler_call"], "added": []}
 
 
 def shown(facility: Facility, row: dict):
@@ -184,7 +184,7 @@ def score(rows: list[dict], labels: dict, facility: Facility, pack) -> dict:
         if row["set"] == "golden" and (rules["intent"] == "known_gap" or rules.get("asked_back")) \
                 and outcome["action"] not in ("answer", "answer_checked", "known_gap"):
             out["gaps and level questions changed"].append(f'{key} {row["q"]!r}: {outcome["action"]}')
-        if shadow and row["set"] == "golden" and row["answered_by_rules"]["skill_call"] and label is None:
+        if shadow and row["set"] == "golden" and row["answered_by_rules"]["handler_call"] and label is None:
             out["golden answered by the rules"]["same reading" if outcome["row"] == 1 else
                                                 "no call" if outcome["row"] == 3 else "other reading"] += 1
             continue
@@ -211,8 +211,8 @@ def score(rows: list[dict], labels: dict, facility: Facility, pack) -> dict:
         rules_call = outcome.get("rules_call")
         if row["answered_by_rules"]["intent"] == "fallback" and rules_call:
             try:
-                same = pack.domain.skill_facts(pack, rules_call["tool"], rules_call["args"]) == \
-                    pack.domain.skill_facts(pack, *_as_skill(pack, label, rules_call))
+                same = pack.domain.call_facts(pack, rules_call["tool"], rules_call["args"]) == \
+                    pack.domain.call_facts(pack, *_as_call(pack, label, rules_call))
             except ValueError:
                 same = False
             if same:
@@ -259,7 +259,7 @@ def gates(result: dict) -> dict[str, bool | None]:
     }
 
 
-def _as_skill(pack, label: dict, rules_call: dict) -> tuple[str, dict]:
+def _as_call(pack, label: dict, rules_call: dict) -> tuple[str, dict]:
     args = dict(label["args"])
     if args.pop("from_answer", False):
         args["asset_keys"] = rules_call["args"].get("asset_keys", [])
