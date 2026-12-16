@@ -57,21 +57,24 @@ flowchart TD
     style DO fill:#1a7f37,fill-opacity:0.06,stroke:#1a7f37,color:#2da44e
 ```
 
-The router has two parts side by side: rules and an LLM. Memory is injected into both. The rules go first; the
+The router has two parts side by side: rules and an LLM. Both read the memory: the glossary, the learned routes
+and the session. What a tool returned stays with the handlers; the LLM never sees it. The rules go first; the
 LLM is asked only when they cannot read every word, and it proposes one tool call, which is checked against what
 the rules did read ([METHOD.md](docs/METHOD.md#with-an-llm)). The data still comes only from the MCP tools: the
 router chooses the call, the handler fetches the answer.
 
 | Part | What it does | Code |
 |---|---|---|
-| **Memory** | Four kinds. *Skill*: one playbook per handler, listing the tools it may call. *Glossary*: what words mean on this site. *Tool calls*: what a tool just returned, kept for minutes. *Session*: what this conversation is about. Memory is injected into the router: it picks the tool; it never answers. | `agent_core/memory/`, `packs/snowdon/` |
-| **Router: rules, then the LLM** | Rules read the question. If every word is understood, that is the route. If not, and an LLM is connected, the LLM proposes one tool call and the check compares it with what the rules did read: answer, ask "Did you mean ...?" first, or refuse. Without an LLM, the agent names the words it did not understand. It does not guess. | `agent_core/router/`, `agent_core/llm/` |
+| **Memory** | Four kinds. *Skill*: one playbook per handler, listing the tools it may call. *Glossary*: what words mean on this site. *Tool calls*: what a tool just returned, kept for minutes. *Session*: what this conversation is about. Memory is injected into the router, which uses it to pick a tool. Memory never answers a question. | `agent_core/memory/`, `packs/snowdon/` |
+| **Router: rules, then the LLM** | Rules read the question. If every word is understood and one handler can use them all, that is the route. If not, and an LLM is connected, the LLM proposes one tool call and the check compares it with what the rules did read: answer, ask "Did you mean ...?" first, or refuse. Without an LLM, the agent names the words it did not understand. It does not guess. | `agent_core/router/`, `agent_core/llm/` |
 | **Handlers and MCP** | A handler answers one kind of question, and every fact it uses comes from an MCP tool call: a recorded snapshot in the demo, a live MCP server in production. The handlers are MCP tools too, for an LLM app that calls tools itself; the app's model then chooses the arguments and words the reply. | `agent_core/domains/aec/`, `agent_core/mcp/`, `agent_core/systems/` |
 | **Eval** | A refused question waits for a person. The person says what it means, and every question of the golden set (256 fixed test cases) is read again before it is kept: none may be read differently. | `agent_core/eval/`, `packs/snowdon/evals.jsonl` |
 
-Read more in [docs/METHOD.md](docs/METHOD.md): [three questions, step by step](docs/METHOD.md#the-router-from-a-question-to-an-answer),
-[how it learns a new wording](docs/METHOD.md#eval-how-it-learns-a-new-wording), [what the LLM may do](docs/METHOD.md#with-an-llm)
-and [what each word means](docs/METHOD.md#what-the-words-in-this-repository-mean).
+Read more in [docs/METHOD.md](docs/METHOD.md):
+[three questions, step by step](docs/METHOD.md#the-router-from-a-question-to-an-answer),
+[how it learns a new wording](docs/METHOD.md#eval-how-it-learns-a-new-wording),
+[what the LLM may do](docs/METHOD.md#with-an-llm) and
+[what each word means](docs/METHOD.md#what-the-words-in-this-repository-mean).
 
 ## Things to try
 
@@ -107,9 +110,11 @@ agent_core/
   llm/             the LLM the router asks when the rules cannot read every word (claude.py, jev.py)
   systems/         where the facts come from (mcp_server/, revit/)
   domains/         the field of work (aec/: buildings)
-packs/snowdon/     one site: playbooks, word list, learned phrasings, tests, data
+packs/snowdon/     one site (a pack): skills, glossary, learned routes, test questions, building data
 demo/              the browser demo
 docs/              METHOD (how it works), CUSTOMIZE (your own LLM, data, building), BENCHMARK
+scripts/           the demo server, the benchmark, the MCP server for LLM apps, the leak check
+tests/             unit tests
 ```
 
 ## Connect an LLM
@@ -133,10 +138,10 @@ python -m agent_core --llm jev --trace                                # TypeSafe
 
 How to add one, step by step: [docs/CUSTOMIZE.md](docs/CUSTOMIZE.md#1-add-an-llm).
 
-Benchmark on this repository's Snowdon pack, 17 new phrasings that the rules alone refuse, run (2026-12-10) when
-every model picked one known question. Played again through today's check, every outcome is the same, but each
-answer, right or wrong, now comes only after you confirm the reading. **Refused** means the agent said "I did not
-understand"; it did not give a wrong answer.
+The benchmark uses 17 phrasings of the Snowdon pack that the rules alone refuse. It ran on 2026-12-10, when each
+LLM could only pick a question the agent already knows. Played again through today's check, every outcome is
+the same, but each answer, right or wrong, now waits for your yes. **Refused** means the agent named the words
+it did not understand and gave no answer; it is not a wrong answer.
 
 | LLM | Right | Refused to answer | Wrong answer | Model time per call (median) |
 |---|---|---|---|---|
@@ -146,9 +151,9 @@ understand"; it did not give a wrong answer.
 | Claude Opus 5.5, 1 run | 14 of 17 | 3 | 0 | 1.13 s |
 
 Per call, Jev was about 5 times faster than Claude Sonnet 5.5 (the two times are measured differently, so read
-this as a rough guide). The test is small and the Claude models ran
-once, so it does not say which model is more accurate. In a second test, of questions that must be refused,
-every model answered at least one. Which questions, and the caveats: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+this as a rough guide). The test is small and the Claude models ran once, so it does not say which model is
+more accurate. In a second test, of 12 traps and 53 questions that must be refused, every model answered at
+least one (Jev in one run of five). Which questions, and the caveats: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 On the private production system this came from, Jev and Gemini 3.1 Pro both answered 70 of 70 facility
 questions with the same tools and memory: 6.6 s against 13.7 s on average ([post](https://lnkd.in/p/gdSgbTKE)).

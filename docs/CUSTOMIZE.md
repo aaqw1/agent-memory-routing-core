@@ -37,7 +37,7 @@ To add your own model, put one file in `agent_core/llm/`:
 # agent_core/llm/mine.py
 class MyLLM:
     def route(self, question, memory, tools):
-        call = ask_my_model(question, memory, tools)     # tools: JSON schemas, one per skill
+        call = ask_my_model(question, memory, tools)     # tools: JSON schemas of the three tools (part 7)
         if call is None:
             return {"none": "no tool fits"}
         return {"tool": call.name, "args": call.args}
@@ -45,7 +45,7 @@ class MyLLM:
         # On a failure: return {"error": "..."}. The agent refuses; it does not guess.
 
 
-PLANNER = MyLLM
+PLANNER = MyLLM                                          # the name the agent looks for
 ```
 
 Then run `python -m agent_core --llm mine --trace`. Test it before you trust it, and run it several times: an
@@ -58,7 +58,8 @@ python scripts/replay_router.py mine.jsonl                                 # the
 ```
 
 `bench_router.py --every-question` also asks the model about questions the router reads in full, to measure
-how often it reads them the same way; the agent itself never does that. How Claude and Jev did:
+how often it reads them the same way; the agent itself never does that. The labels say what a correct call is
+for each question ([how they were made](router/LABELING.md)). How Claude and Jev did:
 [BENCHMARK.md](BENCHMARK.md).
 
 ## 2. Use your own data
@@ -125,9 +126,8 @@ lines of code in `agent_core/lang.py`.
 ## 5. Use your own viewer
 
 A reply that names assets, rooms or levels also says what to show: `viewer_action` lists what to isolate and
-zoom to. Your
-viewer needs a small adapter with two methods, `apply(action)` and `reset()`. The demo's adapter is
-`demo/viewer.js` (three.js).
+zoom to. Your viewer needs a small adapter with two methods, `apply(action)` and `reset()`. The demo's adapter
+is `demo/viewer.js` (three.js).
 
 ## 6. Another field
 
@@ -137,9 +137,8 @@ handlers do. They live in `agent_core/domains/aec/`. For another field, add a fo
 `"domain": "aec"`).
 
 Not finished: the code that reads a question (`agent_core/router/rules.py`), the test checker and the Claude
-prompt still know about levels and rooms.
-A field shaped like a building is the closest fit: places that hold tagged equipment, such as a plant or a
-campus. It has not been tried.
+prompt still know about levels and rooms. A field shaped like a building is the closest fit: places that hold
+tagged equipment, such as a plant or a campus. It has not been tried.
 
 ## 7. Call the handlers as MCP tools
 
@@ -166,16 +165,20 @@ In the MCP settings of Claude Desktop, Claude Code or another client, with full 
 
 Each call runs the same handler as a question in the chat, so the numbers are counted by code, not by the
 model. The app's model still words the reply to the user from the tool's text: check the reply against it.
-A status or a maker the pack does not know is refused with the values it does know, so the model can try again.
-A level the facility does not have is answered as such. A name for several levels, or "it" for several assets,
-is asked about (`choose`), and the model calls again with one or more of the options. A failure of the data
-source is an error, not an answer.
+
+What a call gets back:
+
+- A status or a maker the pack does not know: refused, with the values it does know, so the model can try again.
+- A level the facility does not have: answered as such.
+- A name for several levels, or "it" for several assets: a question back (`choose`). The model calls again with
+  one or more of the options.
+- A failure of the data source: an error, not an answer.
 
 What a call does not get is the router's check that the arguments say what the user meant: the model chooses
 them, and nothing compares them with the user's own words. Every result says so (`checked: false`). To help
 the model read the user's words the way this site does, the server's `initialize` reply carries
-`instructions`: the glossary and the rules the handlers count by, never the building's data. In the chat, every answer a tool can give shows
-the same call in its trace (`as a skill call`).
+`instructions`: the glossary and the rules the handlers count by, never the building's data. In the chat,
+every answer a tool can give shows the same call in its trace (`as a skill call`).
 
 Add `--live mcp_server` to answer from live data (set `MCP_SERVER_COMMAND` as in part 2; in the client
 settings, under `"env"`), and `--log calls.jsonl` to keep one line per call.

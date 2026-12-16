@@ -21,7 +21,7 @@ Two rules explain the rest of this page:
 
 1. It knows "units". It does not know "recalled", and the data says nothing about recalls.
 2. It could list all 37 units. That would look like an answer, and it would be wrong.
-3. So it replies: I did not understand "recalled".
+3. So it replies: `I understood part of that, but not: "recalled".`
 
 **A question that could mean several things.** You ask: `what is on the ground floor`. Snowdon has a level 1
 in each of three blocks, so it asks which one.
@@ -34,8 +34,8 @@ You ask: `which machines are offline`. It does not know "machines" or "offline",
 
 1. The question waits in a list (the Eval tab of the demo).
 2. A person says what it means: "assets not operating".
-3. The agent reads its saved test questions again, one by one. If any of them would now be read differently,
-   the new wording is refused.
+3. The agent reads its saved test questions (the golden set) again, one by one. If any of them would now be
+   read differently, the new wording is refused.
 4. If nothing changed, it is learned. `which machines are offline on L4` now works too.
 
 A wording is a new way to ask for something the data already has. It cannot add what the data lacks: do not
@@ -51,8 +51,8 @@ In real use an LLM is connected. The demo leaves it out, so there a question the
 The rules still go first. When the router reads every word, a handler answers and the LLM is not asked. When
 it does not:
 
-1. **The LLM gets** the question and the memory: the glossary, the rules the handlers count by, the learned
-   wordings, and what the conversation is about. It gets no asset data.
+1. **The LLM gets** the question and the memory: the glossary, the level names, the rules the handlers count
+   by, the learned wordings, and what the conversation is about. It gets no asset data.
 2. **The LLM proposes** one tool call, or says that no tool fits. It never writes the answer, so it cannot
    make up a number.
 3. **The router checks** the call against the words it did read (`agent_core/router/check.py`):
@@ -64,8 +64,8 @@ it does not:
    | Drops or changes what the router read, leaves out a number you typed, or adds nothing | Refuses |
    | No call: no tool fits, or the model failed | Refuses |
 
-   When the router read nothing it can check against (no level, room, status, number or name), it asks
-   "Did you mean: ...?" about any call that keeps every number you typed.
+   If the router read nothing it can check the call against (no level, room, status, number or name), it
+   asks "Did you mean: ...?" before any call that keeps every number you typed.
 4. **Eval gets** every reading that came from the LLM, with the LLM's call and your yes or no. A person can
    then teach the wording, and the router reads it without the LLM next time.
 
@@ -77,8 +77,9 @@ The two refused questions from above, with an LLM connected:
   LLM finds no tool for it, and there is still no answer. All three LLMs in the benchmark did so.
 
 A few questions are never sent to the LLM, because no call could change what happens: "it" or "them" with
-nothing to point at (the agent asks what you mean), and "except" or "who" (refused, see
-[Not built yet](#not-built-yet)).
+nothing to point at (the agent says it does not know what "it" means), "except" or "who" (refused, see
+[Not built yet](#not-built-yet)), and a known gap such as a temperature (the agent says the data does not hold
+it, see [Gaps](#gaps)).
 
 How to connect an LLM: [CUSTOMIZE.md](CUSTOMIZE.md#1-add-an-llm). How well Claude and Jev did:
 [BENCHMARK.md](BENCHMARK.md). An LLM app can also call the handlers directly, as MCP tools
@@ -135,10 +136,14 @@ problems. Nearly all are fixed, and most are now test questions. There will be o
 | Skill | For each kind of question: which tools may be used |
 | Session | What we are talking about now, so that "it" and "them" work |
 | Memory | The glossary, the skills and the session, plus what the tools returned in the last few minutes |
+| Learned wording | A new way to ask, taught by a person in Eval and kept in `routes.jsonl`. The code calls it a learned route |
 | Router | The code that reads the question and picks a handler |
 | Handler | A small function that answers one kind of question |
+| Tool | A call that fetches building data, such as `list_assets_on_level`. An LLM sees three larger tools instead (`asset_info`, `find_assets`, `rooms_on_levels`); each runs a handler |
 | MCP | A common way for software to ask another system for data. Here: for the building records |
 | Eval | Teaching a new wording, and checking that the saved test questions are still read the same way |
+| Golden set | The saved test questions and the answers they must get, including the ones it must refuse (`evals.jsonl`) |
+| Pack | One site's folder: its glossary, skills, learned wordings, test questions and building data (`packs/snowdon/`) |
 | Refused | The agent gave no answer, and said why. This is not a wrong answer |
 | LLM | An optional AI language model, asked only when the router cannot read every word |
 
