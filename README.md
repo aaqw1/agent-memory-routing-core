@@ -69,8 +69,9 @@ router chooses the call, the handler fetches the answer.
 | **Handlers and MCP** | A handler answers one kind of question, and every fact it uses comes from an MCP tool call: a recorded snapshot in the demo, a live MCP server in production. The handlers are MCP tools too, for an LLM app that calls tools itself; the app's model then chooses the arguments and words the reply. | `agent_core/domains/aec/`, `agent_core/mcp/`, `agent_core/systems/` |
 | **Eval** | A refused question waits for a person. The person says what it means, and every question of the golden set (256 fixed test cases) is read again before it is kept: none may be read differently. | `agent_core/eval/`, `packs/snowdon/evals.jsonl` |
 
-Read more in [docs/METHOD.md](docs/METHOD.md): [two questions, step by step](docs/METHOD.md#the-router-from-a-question-to-an-answer),
-[how it learns a new wording](docs/METHOD.md#eval-how-it-learns-a-new-wording) and [what each word means](docs/METHOD.md#what-the-words-in-this-repository-mean).
+Read more in [docs/METHOD.md](docs/METHOD.md): [three questions, step by step](docs/METHOD.md#the-router-from-a-question-to-an-answer),
+[how it learns a new wording](docs/METHOD.md#eval-how-it-learns-a-new-wording), [what the LLM may do](docs/METHOD.md#with-an-llm)
+and [what each word means](docs/METHOD.md#what-the-words-in-this-repository-mean).
 
 ## Things to try
 
@@ -165,13 +166,14 @@ a room's contents. This repository does not reproduce those numbers.
 | Another field than buildings | A folder in `agent_core/domains/`. Not a drop-in yet | [Another field](docs/CUSTOMIZE.md#6-another-field) |
 | An LLM app that calls tools itself | The handlers as three MCP tools: `python scripts/skill_server.py` | [Handlers as MCP tools](docs/CUSTOMIZE.md#7-call-the-handlers-as-mcp-tools) |
 
-## Not built yet, and gaps
+## Gaps
 
+- **The data is the backbone.** Every answer comes from the building data, so what the data does not hold
+  (history, causes, recalls) has no answer, even with an LLM, and data that is wrong is repeated as it is.
+  Better data closes these gaps; a better model does not. [More](docs/METHOD.md#gaps).
 - **Not built yet**: two values of one property ("made by A or B"), a range of numbers ("between 50 and 80"),
-  leaving something out ("all except 50031"), adding up and averages. Each is a small addition to the code, not a new idea. Until
-  then it says which part it cannot use. [More](docs/METHOD.md#not-built-yet).
-- **Gaps**: what the data does not hold (history, plans, recalls), why something failed, and data that is
-  wrong. [More](docs/METHOD.md#gaps).
+  leaving something out ("all except 50031"), sums and averages. The data could answer them; the code does not
+  read them yet, and says which part it cannot use. [More](docs/METHOD.md#not-built-yet).
 
 ## Data and license
 
