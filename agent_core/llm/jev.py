@@ -7,8 +7,8 @@ returns ``{"question": ...}``. The rules read that question into the tool call, 
 ``router/check.py`` checks the call like any other.
 
     export TYPESAFE_API_KEY=...            # never in the repository
-    from agent_core import Agent, Pack, llm_planners
-    agent = Agent(Pack.load("packs/snowdon"), llm=llm_planners.load("jev"))
+    from agent_core import Agent, Pack, llm
+    agent = Agent(Pack.load("packs/snowdon"), llm=llm.load("jev"))
 
 Limit: the choices are whole questions, so Jev cannot carry a new level, room or number into its
 pick. A question that needs one stays refused.

@@ -139,16 +139,16 @@ and the fastest. That is not proof that it is more accurate.
 ## How Jev is used here
 
 Jev (TypeSafe) is a model that answers typed questions: given a state and a closed list of choices, it returns
-one of them. It does not write text. `agent_core/llm_planners/jev.py` asks it one thing: which of the questions the agent
+one of them. It does not write text. `agent_core/llm/jev.py` asks it one thing: which of the questions the agent
 already knows means the same as this one, or none. It cannot invent a condition, because it can only pick from
 the list, and what it picks is checked like any other call (`agent_core/router/check.py`).
 
 The limit is the same property: a choice is a whole question, so Jev cannot carry a new level, room or number
 into it. "which machines are offline on L3" stays refused, which is correct here and is also a ceiling.
 
-In these runs `agent_core/llm_planners/claude.py` gave a Claude model the same task, which is what makes the rows
+In these runs `agent_core/llm/claude.py` gave a Claude model the same task, which is what makes the rows
 above comparable. Today it fills in the tool's arguments instead, so it can carry a level or a number; any model
-fits by implementing `route(question, memory, tools)` (`agent_core/llm_planners/`).
+fits by implementing `route(question, memory, tools)` (`agent_core/llm/`).
 
 ## Where this sits next to the field result
 
@@ -164,7 +164,7 @@ Here the rules route, and the model is asked only when they cannot.
 ## Not measured
 
 - Gemini. A comparison was planned; the key available for this work had expired.
-- The Claude models through the API (`transport="sdk"` in `agent_core/llm_planners/claude.py`). That path is written against
+- The Claude models through the API (`transport="sdk"` in `agent_core/llm/claude.py`). That path is written against
   the official SDK and was not run here, for lack of a key.
 - More than one run of the Claude models.
 - Cost per call, and behaviour under load or rate limits.

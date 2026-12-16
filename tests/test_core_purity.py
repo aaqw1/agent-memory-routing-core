@@ -16,11 +16,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "agent_core"
-FOLDERS = ("domains", "systems", "llm_planners")
+FOLDERS = ("domains", "systems", "llm")
 
 # Old import paths that still work. Each hands over to the new place and does nothing else.
 # A whole-file shim replaces itself in sys.modules; a lazy one imports inside ``__getattr__`` only.
-FILE_SHIMS = {"jev.py": "agent_core.llm_planners.jev", "claude.py": "agent_core.llm_planners.claude"}
+FILE_SHIMS = {"jev.py": ("agent_core.llm.jev",), "claude.py": ("agent_core.llm.claude",),
+              "llm_planners.py": ("agent_core.llm.claude", "agent_core.llm.jev")}
 LAZY_SHIMS = {"router/__init__.py": "agent_core.domains.aec.handlers"}
 
 # Names that belong to buildings: session keys, fields of a reading, glossary sections, tool names.
@@ -36,12 +37,12 @@ import json, sys
 folder = sys.argv[1]
 sys.path.insert(0, folder)
 import agent_core
-from agent_core import Agent, Pack, domains, llm_planners, systems
+from agent_core import Agent, Pack, domains, llm, systems
 early = sorted(name for name in sys.modules if name.startswith(tuple("agent_core." + f + "." for f in sys.argv[2:])))
 reply = Agent(Pack.load(folder + "/packs/snowdon")).turn("show assets on level L4")["reply"]
 late = sorted(name for name in sys.modules if name.startswith(tuple("agent_core." + f + "." for f in sys.argv[2:])))
 print(json.dumps({"early": early, "late": late, "intent": reply["intent"], "assets": len(reply["viewer_action"]["assets"]),
-                  "domains": domains.names(), "systems": systems.names(), "planners": llm_planners.names()}))
+                  "domains": domains.names(), "systems": systems.names(), "planners": llm.names()}))
 """
 
 
@@ -85,12 +86,12 @@ class CorePurityTest(unittest.TestCase):
             hits = sorted({(module, lazy) for module, lazy in imports(rel, path) if concrete(module)})
             if hits:
                 found[rel] = hits
-        expected = {rel: [(module, False)] for rel, module in FILE_SHIMS.items()}
+        expected = {rel: [(module, False) for module in modules] for rel, modules in FILE_SHIMS.items()}
         expected.update({rel: [(module, True)] for rel, module in LAZY_SHIMS.items()})
         self.assertEqual(expected, found)
 
     def test_nothing_in_the_core_uses_an_old_path_shim(self):
-        shims = {"agent_core." + rel[:-3].replace("/", ".") for rel in FILE_SHIMS} | {"agent_core.llm"}
+        shims = {"agent_core." + rel[:-3].replace("/", ".") for rel in FILE_SHIMS}
         for rel, path in core_files():
             used = {module for module, _ in imports(rel, path)} & shims
             self.assertEqual(set(), used, f"{rel} imports an old path")
@@ -118,7 +119,7 @@ class CorePurityTest(unittest.TestCase):
                 for child in (copy / "agent_core" / name).iterdir():
                     if child.name != "__init__.py":
                         shutil.rmtree(child) if child.is_dir() else child.unlink()
-            for rel in (*FILE_SHIMS, "llm.py"):
+            for rel in FILE_SHIMS:
                 (copy / "agent_core" / rel).unlink()
             done = subprocess.run([sys.executable, "-I", "-B", "-c", PLAY, str(copy), *FOLDERS], capture_output=True,
                                   text=True, encoding="utf-8", cwd=folder)

@@ -14,8 +14,8 @@ Two ways to reach the model:
   time says nothing about the model; the model's own time is taken from what
   the command reports.
 
-    from agent_core import Agent, Pack, llm_planners
-    agent = Agent(Pack.load("packs/snowdon"), llm=llm_planners.load("claude", model="claude-sonnet-5-5"))
+    from agent_core import Agent, Pack, llm
+    agent = Agent(Pack.load("packs/snowdon"), llm=llm.load("claude", model="claude-sonnet-5-5"))
 
 No key is read from or written to any file of this repository.
 """

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agent_core import Agent, Pack, Planner, domains, llm_planners, systems
+from agent_core import Agent, Pack, Planner, domains, llm, systems
 from agent_core.agent import Turn, turn_class
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,27 +39,32 @@ for line in sys.stdin:
 
 class PlannerFolderTest(unittest.TestCase):
     def test_a_planner_is_loaded_by_its_name(self):
-        self.assertEqual(["claude", "jev"], llm_planners.names())
-        planner = llm_planners.load("jev", api_key="placeholder", model="some-model")
+        self.assertEqual(["claude", "jev"], llm.names())
+        planner = llm.load("jev", api_key="placeholder", model="some-model")
         self.assertEqual("some-model", planner.model)
         self.assertTrue(callable(planner.route))
 
     def test_a_name_cannot_reach_outside_the_folder(self):
         for name in ("nosuch", "../jev", "agent_core.agent", "jev.py", "os", "", "Jev", None):
             with self.assertRaises(ValueError, msg=repr(name)) as caught:
-                llm_planners.load(name)
+                llm.load(name)
             self.assertIn("claude, jev", str(caught.exception))        # the refusal says what does exist
 
     def test_the_old_import_paths_are_the_same_objects(self):
         import agent_core.claude
         import agent_core.jev
-        import agent_core.llm
-        import agent_core.llm_planners.claude as claude
-        import agent_core.llm_planners.jev as jev
+        import agent_core.llm.claude as claude
+        import agent_core.llm.jev as jev
+        import agent_core.llm_planners
+        import agent_core.llm_planners.claude
+        import agent_core.llm_planners.jev
         from agent_core.memory import injected_memory
 
         self.assertIs(jev, agent_core.jev)                  # one module: patching one name patches the other
         self.assertIs(claude, agent_core.claude)
+        self.assertIs(llm, agent_core.llm_planners)         # the folder's old name
+        self.assertIs(claude, agent_core.llm_planners.claude)
+        self.assertIs(jev, agent_core.llm_planners.jev)
         self.assertIs(Planner, agent_core.llm.Planner)
         self.assertIs(injected_memory, agent_core.llm.injected_memory)
 

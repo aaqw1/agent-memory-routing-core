@@ -247,7 +247,7 @@ function renderRouter(out) {
       el("p", { class: "what" }, "Where a question goes when the rules do not read every word."),
       el("div", { class: "none" }, info.llm === "off"
         ? "Off in this demo. Questions no handler matches get an honest \"can't answer\" and go to Eval. " +
-          "Plug in an LLM (agent_core/llm_planners/). It is asked only when the rules do not read every word: it receives the glossary, the rules and the session, never facility data, and proposes one tool call, which the rules check before any handler runs."
+          "Plug in an LLM (agent_core/llm/). It is asked only when the rules do not read every word: it receives the glossary, the rules and the session, never facility data, and proposes one tool call, which the rules check before any handler runs."
         : "An LLM is configured.")));
   $("router").replaceChildren(box);
 }

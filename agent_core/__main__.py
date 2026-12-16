@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import Agent, Pack, llm_planners, systems
+from . import Agent, Pack, llm, systems
 
 
 def main() -> None:
@@ -21,16 +21,16 @@ def main() -> None:
     parser.add_argument("--trace", action="store_true", help="show every step of each turn")
     parser.add_argument("--llm", metavar="NAME",
                         help="an LLM, asked only when the rules do not read every word: it proposes one tool call, "
-                             "and the rules check it (off when left out): " + ", ".join(llm_planners.names()))
+                             "and the rules check it (off when left out): " + ", ".join(llm.names()))
     parser.add_argument("--model", help="the model the LLM uses (its own default when left out)")
     parser.add_argument("--live", metavar="NAME",
                         help="answer from a live system instead of the pack's snapshot; its address comes from "
                              "the environment: " + ", ".join(systems.names()))
     args = parser.parse_args()
-    llm = None
+    model = None
     if args.llm:
         try:
-            llm = llm_planners.load(args.llm, **({"model": args.model} if args.model else {}))
+            model = llm.load(args.llm, **({"model": args.model} if args.model else {}))
         except (TypeError, ValueError) as error:    # no such model, a missing key, or an option it does not take
             parser.error(str(error))
     elif args.model:
@@ -42,7 +42,7 @@ def main() -> None:
             tools = systems.connect(args.live, pack)
         except (ValueError, OSError, RuntimeError) as error:    # no such system, nothing in the environment,
             parser.error(str(error))                            # or a server that did not start or did not answer
-    agent = Agent(pack, tools=tools, llm=llm)
+    agent = Agent(pack, tools=tools, llm=model)
     try:
         chat(agent, args.trace)
     finally:

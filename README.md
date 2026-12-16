@@ -14,31 +14,59 @@ sign-up, no API key, no backend, no LLM.
 
 ```mermaid
 flowchart TD
-    U(["User prompt"]) --> M["Memory<br/>skill, glossary,<br/>tool calls, session"]
-    M --> R{"Router<br/>is every word<br/>understood?"}
-    R -- "yes" --> H["Handler"]
-    H --> T["MCP tools<br/>built-in snapshot<br/>or your MCP server"]
-    T --> A(["Answer + 3D highlight"])
-    R -- "no" --> P["LLM, optional<br/>Claude, Jev, your own"]
-    P -- "no tool fits, or no LLM" --> X(["I did not understand: ..."])
-    P -- "one tool call" --> K{"Check<br/>against what the<br/>router did read"}
+    M[("Memory<br/>skill, glossary,<br/>tool calls, session")]
+    U(["User question"])
+    subgraph ROUTER ["Router"]
+        RU["Rules router<br/>site words, learned routes"]
+        LLM["LLM router, optional<br/>Claude, Jev, your own"]
+        K{{"Check<br/>against what the rules read"}}
+    end
+    U --> RU
+    U -- "rules cannot read<br/>every word" --> LLM
+    M -.-> RU
+    M -. "injected" .-> LLM
+    C(["LLM app<br/>Claude Code,<br/>Claude Desktop, ..."]) -- "calls a handler as an MCP tool;<br/>the router does not check it" --> H
+    subgraph DO ["Handlers and MCP"]
+        H["Handler"] --> T["MCP tools<br/>snapshot or your server"]
+    end
+    RU -- "every word read" --> H
+    LLM -- "one tool call" --> K
     K -- "keeps all of it;<br/>you confirm" --> H
-    K -- "drops or changes it" --> X
+    T --> A(["Answer + 3D highlight"])
+    K -- "drops or changes it" --> X(["I did not understand: ..."])
+    LLM -- "no tool fits,<br/>or no LLM" --> X
     X --> E["Eval<br/>a person says what it means"]
     E -- "passes the golden set" --> L["Learned route"]
     L --> M
-    C(["LLM app<br/>Claude Code, Claude Desktop, ..."]) -- "calls a handler as an MCP tool<br/>the router does not check it" --> H
+
+    classDef io fill:#f6f8fa,stroke:#57606a,color:#1f2328
+    classDef mem fill:#fbefff,stroke:#8250df,color:#1f2328
+    classDef rules fill:#ddf4ff,stroke:#0969da,color:#1f2328
+    classDef llm fill:#fff1e5,stroke:#bc4c00,color:#1f2328
+    classDef check fill:#fff8c5,stroke:#9a6700,color:#1f2328
+    classDef work fill:#dafbe1,stroke:#1a7f37,color:#1f2328
+    classDef stop fill:#ffebe9,stroke:#cf222e,color:#1f2328
+    class U,A,C io
+    class M,L mem
+    class RU rules
+    class LLM llm
+    class K check
+    class H,T work
+    class X,E stop
+    style ROUTER fill:#0969da,fill-opacity:0.06,stroke:#0969da,color:#2f81f7
+    style DO fill:#1a7f37,fill-opacity:0.06,stroke:#1a7f37,color:#2da44e
 ```
 
-Rules first. The LLM is asked only when the router cannot read every word, and it proposes one tool call, which
-the router checks against what it did read ([METHOD.md](docs/METHOD.md#with-an-llm)). The data still comes only
-from the MCP tools: the LLM chooses the call, the handler fetches the answer.
+The router has two parts side by side: rules and an LLM. Memory is injected into both. The rules go first; the
+LLM is asked only when they cannot read every word, and it proposes one tool call, which is checked against what
+the rules did read ([METHOD.md](docs/METHOD.md#with-an-llm)). The data still comes only from the MCP tools: the
+router chooses the call, the handler fetches the answer.
 
 | Part | What it does | Code |
 |---|---|---|
-| **Memory** | Four kinds. *Skill*: one playbook per handler, listing the tools it may call. *Glossary*: what words mean on this site. *Tool calls*: what a tool just returned, kept for minutes. *Session*: what this conversation is about. Memory picks the tool; it never answers. | `agent_core/memory/`, `packs/snowdon/` |
-| **Router and handlers** | Rules read the question. If every word is understood, one handler runs. If not, the agent names the words it did not understand. It does not guess. | `agent_core/router/`, `agent_core/domains/aec/` |
-| **MCP** | Every fact comes from a tool call: a recorded snapshot in the demo, a live MCP server in production. The handlers are MCP tools too, for an LLM app that calls tools itself; the app's model then chooses the arguments and words the reply. | `agent_core/mcp/`, `agent_core/systems/` |
+| **Memory** | Four kinds. *Skill*: one playbook per handler, listing the tools it may call. *Glossary*: what words mean on this site. *Tool calls*: what a tool just returned, kept for minutes. *Session*: what this conversation is about. Memory is injected into the router: it picks the tool; it never answers. | `agent_core/memory/`, `packs/snowdon/` |
+| **Router: rules, then the LLM** | Rules read the question. If every word is understood, that is the route. If not, and an LLM is connected, the LLM proposes one tool call and the check compares it with what the rules did read: answer, ask "Did you mean ...?" first, or refuse. Without an LLM, the agent names the words it did not understand. It does not guess. | `agent_core/router/`, `agent_core/llm/` |
+| **Handlers and MCP** | A handler answers one kind of question, and every fact it uses comes from an MCP tool call: a recorded snapshot in the demo, a live MCP server in production. The handlers are MCP tools too, for an LLM app that calls tools itself; the app's model then chooses the arguments and words the reply. | `agent_core/domains/aec/`, `agent_core/mcp/`, `agent_core/systems/` |
 | **Eval** | A refused question waits for a person. The person says what it means, and every question of the golden set (256 fixed test cases) is read again before it is kept: none may be read differently. | `agent_core/eval/`, `packs/snowdon/evals.jsonl` |
 
 Read more in [docs/METHOD.md](docs/METHOD.md): [two questions, step by step](docs/METHOD.md#the-router-from-a-question-to-an-answer),
@@ -75,7 +103,7 @@ python -m agent_core.eval packs/snowdon       # the golden set
 ```
 agent_core/
   memory/  router/  eval/  mcp/  locale/   the core: the same for every site
-  llm_planners/    the LLM asked when the rules cannot read every word (claude.py, jev.py)
+  llm/             the LLM the router asks when the rules cannot read every word (claude.py, jev.py)
   systems/         where the facts come from (mcp_server/, revit/)
   domains/         the field of work (aec/: buildings)
 packs/snowdon/     one site: playbooks, word list, learned phrasings, tests, data
@@ -96,10 +124,10 @@ python -m agent_core --llm claude --model claude-sonnet-5-5 --trace   # needs: p
 python -m agent_core --llm jev --trace                                # TypeSafe Jev; needs TYPESAFE_API_KEY
 ```
 
-- **A general LLM.** Claude is included (`llm_planners/claude.py`). It fills in the tool's arguments, so it can
+- **A general LLM.** Claude is included (`llm/claude.py`). It fills in the tool's arguments, so it can
   carry a level or a number. Any other model is one file with a `route(question, memory, tools)` method and a
   `PLANNER` line.
-- **TypeSafe Jev.** A model that picks from a closed list of choices and writes no text (`llm_planners/jev.py`):
+- **TypeSafe Jev.** A model that picks from a closed list of choices and writes no text (`llm/jev.py`):
   it picks one of the questions the agent already knows, and the router reads that into the call.
 
 How to add one, step by step: [docs/CUSTOMIZE.md](docs/CUSTOMIZE.md#1-add-an-llm).

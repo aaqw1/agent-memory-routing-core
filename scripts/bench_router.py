@@ -15,7 +15,7 @@ with ``router/check.py`` and, where the agent would answer or confirm it, run on
 line per question and run is written to ``--out``; ``scripts/replay_router.py`` plays the file again
 offline and ``scripts/score_router.py`` scores it.
 
-``--llm`` is any model in ``agent_core/llm_planners/`` (claude by default). For claude, ``--transport
+``--llm`` is any model in ``agent_core/llm/`` (claude by default). For claude, ``--transport
 cli`` (the default) uses the local ``claude`` command and its login; ``sdk`` needs the ``anthropic``
 package and credentials in the environment. Every call costs money: the summary prints what the command
 reported. Nothing here reads or writes a key.
@@ -36,7 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from agent_core import Agent, Pack, llm_planners           # noqa: E402
+from agent_core import Agent, Pack, llm           # noqa: E402
 from agent_core.memory import routed_memory                # noqa: E402
 
 
@@ -136,7 +136,7 @@ def frozen(pack, folder: Path) -> dict[str, str]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pack", type=Path)
-    ap.add_argument("--llm", default="claude", help="a model in agent_core/llm_planners/: " + ", ".join(llm_planners.names()))
+    ap.add_argument("--llm", default="claude", help="a model in agent_core/llm/: " + ", ".join(llm.names()))
     ap.add_argument("--model", help="the model the LLM uses (its own default when left out)")
     ap.add_argument("--transport", choices=("cli", "sdk"), default="cli", help="claude only")
     ap.add_argument("--every-question", action="store_true",
@@ -152,7 +152,7 @@ def main() -> int:
     if args.llm == "claude":
         options.update(transport=args.transport, timeout=300)
     try:
-        llm = llm_planners.load(args.llm, **options)
+        model = llm.load(args.llm, **options)
     except (TypeError, ValueError) as error:    # no such model, a missing key, or an option it does not take
         ap.error(str(error))
     chats = conversations(pack, args.pack)
@@ -160,7 +160,7 @@ def main() -> int:
         chats = chats[:args.limit]
     commit = subprocess.run(["git", "-c", f"safe.directory={ROOT.as_posix()}", "rev-parse", "--short", "HEAD"],
                             cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    header = {"header": True, "llm": getattr(llm, "label", args.llm), "model": getattr(llm, "model", args.model),
+    header = {"header": True, "llm": getattr(model, "label", args.llm), "model": getattr(model, "model", args.model),
               "transport": options.get("transport"), "every_question": args.every_question, "runs": args.runs,
               "commit": commit, "memory_version": routed_memory(pack, pack.domain.new_session())["version"],
               "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "conversations": len(chats),
@@ -168,7 +168,7 @@ def main() -> int:
     rows: list[dict] = []
     for run in range(1, args.runs + 1):
         with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-            for played in pool.map(lambda chat: play(pack, llm, chat, run, args.every_question), chats):
+            for played in pool.map(lambda chat: play(pack, model, chat, run, args.every_question), chats):
                 rows += played
         print(f"run {run}: {len(rows)} questions so far", file=sys.stderr)
     result = summary(rows)

@@ -31,10 +31,10 @@ python -m agent_core --llm jev --trace                                # TYPESAFE
 - **What happens next**: `agent_core/router/check.py` checks the call, and you confirm the reading or it is
   refused ([METHOD.md](METHOD.md#with-an-llm)).
 
-To add your own model, put one file in `agent_core/llm_planners/`:
+To add your own model, put one file in `agent_core/llm/`:
 
 ```python
-# agent_core/llm_planners/mine.py
+# agent_core/llm/mine.py
 class MyLLM:
     def route(self, question, memory, tools):
         call = ask_my_model(question, memory, tools)     # tools: JSON schemas, one per skill

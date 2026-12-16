@@ -18,9 +18,9 @@ call with what the rules did read: the agent answers, asks "did you mean ...?" f
 
 The models in this folder are loaded by name, and only when asked for:
 
-    from agent_core import llm_planners
-    agent = Agent(pack, llm=llm_planners.load("claude", model="claude-sonnet-5-5"))
-    agent = Agent(pack, llm=llm_planners.load("jev"))       # reads TYPESAFE_API_KEY
+    from agent_core import llm
+    agent = Agent(pack, llm=llm.load("claude", model="claude-sonnet-5-5"))
+    agent = Agent(pack, llm=llm.load("jev"))       # reads TYPESAFE_API_KEY
 
 To add one, put ``<name>.py`` in this folder: a class with ``route``, and the line
 ``PLANNER = YourClass``. No list has to be edited. Nothing outside this folder imports one of
@@ -32,6 +32,7 @@ import sys
 from typing import Any, Protocol
 
 from .. import registry
+from ..memory.injected import injected_memory  # noqa: F401  old name, kept for ``agent_core.llm.injected_memory``
 
 
 class Planner(Protocol):
