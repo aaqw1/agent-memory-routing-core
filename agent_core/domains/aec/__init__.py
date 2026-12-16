@@ -1,14 +1,16 @@
 """AEC: buildings. Levels, rooms and tagged equipment, read from a twin or a model through MCP tools.
 
+- ``reader.py``         how a building question is read (levels, rooms, classes, status, makers), which
+                        handler it goes to, and the slots each handler uses
+- ``semantic.py``       the glossary lookups for buildings: level names, level aliases and groups
+- ``locale/``           the building words ("which floor", room and level patterns) and the replies of
+                        these handlers, one file per language, added to ``agent_core/locale``
 - ``handlers.py``       one handler per kind of question, the reading of an answer to "which level?" or
                         "which one?", and the viewer action (isolate and fit assets, rooms, levels)
 - ``handler_tools.py``  the same handlers as three tools, called with arguments instead of words
-- this file             what a conversation remembers and what Eval may teach (what the LLM is told:
-                        ``handler_tools.py``)
-
-Still outside this folder, and written for buildings: the rules that read a
-question (``router/rules.py``), the glossary lookups (``memory/semantic.py``)
-and the building words in ``locale/``.
+- ``snapshot.py``       the data tools, with the live server's names, over a pack's ``facility.json``
+- this file             what a conversation remembers, what Eval may teach, and how the LLM and the
+                        golden set speak of buildings
 """
 from __future__ import annotations
 

@@ -6,7 +6,7 @@
 
 Nothing here names a property of a particular data source: which field is the
 identifier, the tag, the status or the maker comes from ``pack.json``
-(``fields``), and every sentence comes from ``locale/``.
+(``fields``), and every sentence comes from this domain's ``locale/``.
 """
 from __future__ import annotations
 

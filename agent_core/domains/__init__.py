@@ -2,17 +2,27 @@
 
 The core reads a question word by word, remembers, learns a reviewed route,
 calls tools and refuses rather than guess. It does not know what a level, a
-room or a unit is. A domain supplies that:
+bin or a pallet is. A domain supplies that, as one ``Domain`` subclass:
 
-- ``handlers``         one ``do_<intent>(p)`` method per kind of question it answers; also how an open
-                       question is answered, and what a viewer is told to show
-- ``new_session``      what a conversation remembers between turns, and ``referent``, the key that
-                       "it" and "them" point at
-- ``router_context``   what the LLM is told about this site's words and rules
-- ``taught_terms``     the glossary terms Eval may teach a new word for
-- ``handler_tools``    optional: the handlers as tools, called with arguments instead of words. The LLM
-                       proposes one, ``router/check.py`` compares calls in this form, and an LLM app
-                       can call them over MCP (``mcp/handler_server.py``)
+- reading     ``reader``: a ``router.Reader`` subclass, the core's reading steps plus the domain's
+              own, in the order its words need; ``pick``: which handler a reading goes to; ``uses``:
+              the slots each handler does something with (any other word stops it); ``refer_back``:
+              what "them", "the ... ones" and "there" point at
+- words       ``locale``: its own words and replies, one ``<code>.json`` per language, merged over
+              ``agent_core/locale``; ``semantic``: the glossary lookups it needs, with
+              ``alias_sections`` and ``word_sections``
+- answering   ``handlers``: one ``do_<intent>(p)`` method per kind of question, also how an open
+              question is answered and what a viewer is told to show; ``new_session`` and
+              ``referent``: what a conversation remembers, and the key "it" and "them" point at
+- data        ``snapshot_tools``: its data tools over a pack's recorded ``facility.json``
+- LLM         ``router_context``: its words and rules; ``llm_brief``: how the instructions name its
+              subject; ``handler_tools`` (optional): the handlers as tools, called with arguments
+              instead of words. The LLM proposes one, ``router/check.py`` compares calls in this
+              form, and an LLM app can call them over MCP (``mcp/handler_server.py``)
+- Eval        ``taught_terms`` and ``alias_list``: the glossary terms Eval may teach a new word for;
+              ``clarifies``; ``golden_facts``: what a test question may check about an answer
+
+Every hook has a default (below), so a domain overrides only what it has.
 
 This is logic, not memory: what the words of one site mean, its playbooks and
 its learned routes are data, and live in that site's pack (``packs/<site>/``).
@@ -23,13 +33,10 @@ A pack names its domain in ``pack.json`` (``"domain": "aec"``).
     pack = Pack.load("packs/yours", domain=mine)    # or pass a Domain object from your own code
 
 To add a domain, add a folder here with ``DOMAIN = YourDomain()`` in its
-``__init__.py``. No list has to be edited. A name in ``pack.json`` must be a
-plain identifier, so a data file can only pick a domain that is in this folder.
-
-Not swappable yet: the rules that read a question (``router/rules.py``), the
-glossary lookups (``memory/semantic.py``) and the words in ``locale/`` are
-still written for buildings. Until they are split, a second domain can change
-how questions are answered, not how they are read.
+``__init__.py``. No list has to be edited, and no core file. A name in
+``pack.json`` must be a plain identifier, so a data file can only pick a domain
+that is in this folder. ``aec/`` is the full example; ``tests/test_second_domain.py``
+is a small one, a warehouse written in one file.
 """
 from __future__ import annotations
 

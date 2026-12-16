@@ -118,8 +118,9 @@ run it into a new folder and copy only the two scene files into your pack.
 ## 4. Add a language
 
 Add one file to `agent_core/locale/`, like `en.json` or `zh.json`. It holds the small words of the language
-(which, not, under ...) and the sentences of the replies. The words of your site (the glossary) are in the
-pack, so add the new language's words there too. The agent answers in the language of the question. It tells
+(which, not, under ...) and the agent's own replies. Add one more to each domain's `locale/` folder (for
+buildings: `agent_core/domains/aec/locale/`), with that field's words ("which floor") and the sentences of its
+replies. The words of your site (the glossary) are in the pack, so add the new language's words there too. The agent answers in the language of the question. It tells
 languages apart by their script, so a second language written in Latin letters, like English, also needs a few
 lines of code in `agent_core/lang.py`.
 
@@ -131,14 +132,28 @@ is `demo/viewer.js` (three.js).
 
 ## 6. Another field
 
-Memory, Eval, the test questions, the trace, the LLM and the MCP connection do not depend on buildings. The
-handlers do. They live in `agent_core/domains/aec/`. For another field, add a folder next to it with
-`DOMAIN = YourDomain()` in its `__init__.py`, and name it in your pack's `pack.json` (the demo has
-`"domain": "aec"`).
+Nothing in the core knows about buildings: memory, the shared reading steps, the checks, Eval, the test
+questions, the trace, the LLM and the MCP connection are the same for every field. All that is particular to
+buildings is in `agent_core/domains/aec/`. For another field, such as a warehouse, you add two folders and
+change nothing else:
 
-Not finished: the code that reads a question (`agent_core/router/rules.py`), the test checker and the Claude
-prompt still know about levels and rooms. A field shaped like a building is the closest fit: places that hold
-tagged equipment, such as a plant or a campus. It has not been tried.
+- `agent_core/domains/<name>/`, the code. Its `__init__.py` holds `DOMAIN = YourDomain()`, a subclass of
+  `Domain`. `agent_core/domains/__init__.py` lists every hook; each has a default. Most fields need:
+  - a reader: the core's reading steps plus one for each kind of word of your own ("bin A3"), in the order
+    they need
+  - which handler a question goes to (`pick`), and what each handler can use (`uses`)
+  - the handlers: one `do_<intent>` method per kind of question
+  - `locale/<code>.json`: your field's words and the sentences of your replies, per language, added to the
+    core's file of the same language
+  - the data tools over a recorded snapshot (`snapshot_tools`), for the demo and the tests; live data comes
+    from an MCP server (section 2)
+  - optionally: how the LLM is told about your field (`llm_brief`), and what a test question may check about
+    an answer (`golden_facts`)
+- `packs/<site>/`, the data of one site, as for a building (section 3), with `"domain": "<name>"` in
+  `pack.json`.
+
+`tests/test_second_domain.py` is a small working example: a warehouse with bins and pallets, written in one
+file, with no change to the core. `agent_core/domains/aec/` is the full one.
 
 ## 7. Call the handlers as MCP tools
 
