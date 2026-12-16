@@ -1,8 +1,11 @@
 """Languages are data: one ``locale/<code>.json`` per language.
 
-A locale holds everything that belongs to a language rather than to a building:
-question words, pronouns, negations, comparisons, filler words, level and room
-phrasings, and every reply template. The engine's own source stays ASCII.
+A locale holds everything that belongs to a language rather than to a site:
+question words, pronouns, negations, comparisons, filler words, and the replies
+the core gives itself. A domain adds its own words and replies in its own
+``locale/<code>.json`` (for buildings: level and room phrasings, "which floor",
+the replies of its handlers), merged over the core file of the same language
+(``merge``). The engine's own source stays ASCII.
 
 The reply language is the language of the question (``detect``): a locale with
 a ``script`` claims any question written in that script, anything else gets the
@@ -22,6 +25,12 @@ from .text import CJK, SYMBOLS, WORDS, mentions_all, normalize, rx
 
 DEFAULT = "en"
 FOLDER = Path(__file__).resolve().parent / "locale"
+# The keys whose words the language layer reads, even as a part of a phrase or of a pattern: Eval may not
+# give one of them a site meaning. A domain names the keys of its own locale files that are read so too.
+WORD_KEYS = ("fillers", "negations", "detached_negations", "all_replies", "both_replies", "help_exact", "range_words",
+             "rank_by", "belongs_to", "sum_words", "list_words", "question_forms")
+PATTERN_KEYS = ("limit_patterns", "question_patterns", "one_patterns", "one_refused_patterns", "singular_verb_patterns",
+                "which_ones_patterns", "there_patterns", "future_patterns")
 
 
 class Language:
@@ -40,8 +49,9 @@ class Language:
 
 
 class Languages:
-    def __init__(self, languages: list[Language]):
+    def __init__(self, languages: list[Language], word_keys: tuple = WORD_KEYS, pattern_keys: tuple = PATTERN_KEYS):
         self.all = languages
+        self.word_keys, self.pattern_keys = tuple(word_keys), tuple(pattern_keys)
         self.by_code = {lang.code: lang for lang in languages}
         words = [normalize(w) for lang in languages for w in lang.data.get("fillers", [])]
         self.fillers = frozenset(w for w in words if not CJK.search(w))
@@ -76,7 +86,7 @@ class Languages:
         """Every word the language layer reads, even as a part of a phrase or of a pattern.
 
         "up" is a part of "up to" and "lvl" a part of a level pattern: neither
-        may get a facility meaning, or the phrase stops working. Returns the
+        may get a site meaning, or the phrase stops working. Returns the
         Latin words, and the CJK phrases (a CJK alias is reserved when it is a
         piece of one of them).
         """
@@ -84,16 +94,13 @@ class Languages:
             phrases: list[str] = []
             for lang in self.all:
                 data = lang.data
-                for key in ("fillers", "negations", "detached_negations", "all_replies", "both_replies", "help_exact",
-                            "range_words", "rank_by", "belongs_to", "sum_words", "list_words", "level_suffixes", "question_forms"):
+                for key in self.word_keys:
                     phrases += data.get(key, [])
                 phrases += [p for group in lang.flags.values() for p in group]
                 phrases += list(lang.numbers)
                 for key in ("compare_before", "compare_after"):
                     phrases += [p for group in (data.get(key) or {}).values() for p in group]
-                for key in ("level_patterns", "room_patterns", "limit_patterns", "question_patterns", "one_patterns",
-                            "one_refused_patterns", "singular_verb_patterns", "which_ones_patterns",
-                            "there_patterns", "future_patterns"):
+                for key in self.pattern_keys:
                     for pattern in data.get(key, []):       # the literal words inside a pattern
                         plain = re.sub(r"\\.|\{\w+\}|\(\?[:=!<]+", " ", pattern)
                         phrases += re.findall(r"[a-z]{2,}", plain) + CJK.findall(plain)
@@ -185,14 +192,50 @@ class Languages:
         return out + SYMBOLS.findall(rest)
 
 
-_CACHE: Languages | None = None
+def merge(core: dict[str, Any], more: dict[str, Any], where: str = "") -> dict[str, Any]:
+    """A domain's locale file over the core's file of the same language.
+
+    The domain's replies (``messages``) win: it may say a core reply in its own words. Its word lists and
+    flags are added to the core's. Patterns are tried in order, so a pattern list belongs to one side only;
+    so does every other value. ValueError names a key both sides set.
+    """
+    out = dict(core)
+    for key, value in more.items():
+        if key not in out:
+            out[key] = value
+        elif key == "messages":
+            out[key] = {**out[key], **value}
+        elif key == "flags":
+            out[key] = {**out[key], **{flag: out[key].get(flag, []) + words for flag, words in value.items()}}
+        elif isinstance(value, list) and isinstance(out[key], list) and not key.endswith("_patterns"):
+            out[key] = out[key] + value
+        else:
+            raise ValueError(f'{where}: "{key}" is set by the core locale; a domain may add words, not change it')
+    return out
 
 
-def load() -> Languages:
-    """Every locale in ``locale/``; the default language first."""
-    global _CACHE
-    if _CACHE is None:
-        found = [Language(json.loads(path.read_text(encoding="utf-8"))) for path in sorted(FOLDER.glob("*.json"))]
+_CACHE: dict[tuple, Languages] = {}
+
+
+def load(folder: Path | None = None, word_keys: tuple = (), pattern_keys: tuple = ()) -> Languages:
+    """Every locale in ``locale/``; the default language first.
+
+    ``folder``: a domain's own locale files, each merged over the core file of the same language (``merge``).
+    ``word_keys``, ``pattern_keys``: the keys of those files that the language layer reads (see ``WORD_KEYS``).
+    """
+    key = (str(folder) if folder else None, tuple(word_keys), tuple(pattern_keys))
+    if key not in _CACHE:
+        if folder:
+            for path in sorted(Path(folder).glob("*.json")):
+                if not (FOLDER / path.name).exists():
+                    raise ValueError(f"{path}: the core has no locale {path.name}; a domain adds to a core language")
+        found = []
+        for path in sorted(FOLDER.glob("*.json")):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            extra = Path(folder) / path.name if folder else None
+            if extra is not None and extra.exists():
+                data = merge(data, json.loads(extra.read_text(encoding="utf-8")), str(extra))
+            found.append(Language(data))
         found.sort(key=lambda lang: lang.code != DEFAULT)
-        _CACHE = Languages(found)
-    return _CACHE
+        _CACHE[key] = Languages(found, WORD_KEYS + tuple(word_keys), PATTERN_KEYS + tuple(pattern_keys))
+    return _CACHE[key]

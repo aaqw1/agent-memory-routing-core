@@ -34,6 +34,7 @@ how questions are answered, not how they are read.
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 from typing import Any
 
 from .. import registry
@@ -57,6 +58,9 @@ class Domain:
     word_sections: tuple = ()           # glossary sections that are flat word lists
     reader: type = Reader               # reads a question into a Parsed: the core's steps and the domain's own
     uses: dict = {}                     # intent -> the slots its handler does something with; any other stops it
+    locale: Path | None = None          # its own words and replies: <code>.json, merged over agent_core/locale
+    locale_word_keys: tuple = ()        # keys of those files whose words the reader uses (Eval may not reuse them)
+    locale_pattern_keys: tuple = ()     # the same, for keys that hold patterns
 
     # ---------------------------------------------------------------- reading
     def pick(self, parsed: Parsed, session: dict[str, Any]) -> tuple[str, str]:
@@ -170,6 +174,16 @@ class Domain:
     def router_context(self, pack, session: dict[str, Any]) -> dict[str, Any]:
         """What the LLM is told about this site's words and rules, and the conversation (``session``): words and
         rules only, never facility data. The core adds the playbooks and the learned phrasings."""
+        return {}
+
+    def golden_facts(self, result: dict[str, Any]) -> dict[str, Any]:
+        """What a golden case (``evals.jsonl``) may state about one answer beyond the core's facts (intent,
+        language, the words not understood or not used, an open question, the reply text)."""
+        return {}
+
+    def llm_brief(self, pack) -> dict[str, Any]:
+        """How the LLM's instructions speak of this domain: some keys of ``memory.injected.BRIEF``. A key left
+        out keeps the default there ("one site")."""
         return {}
 
 

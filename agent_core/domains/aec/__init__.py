@@ -12,6 +12,7 @@ and the building words in ``locale/``.
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from .. import Domain
@@ -31,6 +32,9 @@ class AecDomain(Domain):
     word_sections = WORD_SECTIONS
     reader = rules.BuildingReader
     uses = rules.USES
+    locale = Path(__file__).resolve().parent / "locale"
+    locale_word_keys = ("level_suffixes",)
+    locale_pattern_keys = ("level_patterns", "room_patterns")
 
     # ---------------------------------------------------------------- reading
     def pick(self, parsed, session: dict[str, Any]) -> tuple[str, str]:
@@ -115,6 +119,17 @@ class AecDomain(Domain):
 
     def router_context(self, pack, session: dict[str, Any]) -> dict[str, Any]:
         return handler_tools.router_context(pack, session)
+
+    def golden_facts(self, result: dict[str, Any]) -> dict[str, Any]:
+        shown = result["reply"].get("viewer_action") or {}
+        assets = shown.get("assets") or []
+        return {"assets": len(assets), "ids": sorted(a["id"] for a in assets), "rooms": len(shown.get("rooms") or [])}
+
+    def llm_brief(self, pack) -> dict[str, Any]:
+        return {"subject": "one building", "arguments": "every level, number, condition and negation",
+                "hints": ["Use from_answer when the user means the assets of the last answer ('them', 'those', "
+                          "'which ones').", "Write levels by their names, or as the user said them."],
+                "off_topic": "not_about_the_building", "pick_state": {"vocabulary": "glossary", "levels": "levels"}}
 
     def describe_call(self, pack, tool: str, args: dict[str, Any], lang: str) -> str:
         return handler_tools.describe(pack, tool, args, lang)

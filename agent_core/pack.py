@@ -56,7 +56,7 @@ class Pack:
             domain = domains.load(domain or meta.get("domain"))
         facility_path = folder / "facility.json"
         facility = json.loads(facility_path.read_text(encoding="utf-8")) if facility_path.exists() else None
-        languages = lang.load()
+        languages = lang.load(domain.locale, domain.locale_word_keys, domain.locale_pattern_keys)
         return cls(
             name=meta.get("name", folder.name),
             meta=meta,

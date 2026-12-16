@@ -7,12 +7,12 @@ or a short conversation:
     {"turns": [{"q": "assets on level 1", "intent": "level_inventory", "asks": true},
                {"q": "block 37", "intent": "level_inventory", "assets": 5}]}
 
-What a turn may state: ``intent`` (the handler), ``assets`` (how many the
-viewer is told to show), ``ids`` (which ones), ``rooms`` (how many rooms the
-viewer is told to show), ``has`` (text the reply must
+What a turn may state: ``intent`` (the handler), ``has`` (text the reply must
 contain), ``lang`` (reply language), ``not_understood`` (the words the agent
 must name), ``not_used`` (words it understood but could not use, so it
-refused), ``asks`` (a clarifying question is left open).
+refused), ``asks`` (a clarifying question is left open), and what the domain
+observes in an answer (``Domain.golden_facts``). For buildings: ``assets``
+(how many the viewer is told to show), ``ids`` (which ones) and ``rooms``.
 
 Cases that must NOT be answered matter as much as the ones that must: a
 question whose condition the agent cannot read has ``"intent": "fallback"``.
@@ -26,14 +26,14 @@ from __future__ import annotations
 from typing import Any, Callable
 
 
-def check_turn(result: dict[str, Any], want: dict[str, Any]) -> list[str]:
+def check_turn(result: dict[str, Any], want: dict[str, Any],
+               facts: Callable[[dict[str, Any]], dict[str, Any]] | None = None) -> list[str]:
+    """What ``result`` does not keep of ``want``. ``facts``: the domain's own facts of an answer
+    (``pack.domain.golden_facts``); a list among them is compared as a sorted list."""
     reply = result["reply"]
-    shown = (reply.get("viewer_action") or {}).get("assets") or []
     got = {
-        "rooms": len((reply.get("viewer_action") or {}).get("rooms") or []),
+        **(facts(result) if facts else {}),
         "intent": reply["intent"],
-        "assets": len(shown),
-        "ids": sorted(a["id"] for a in shown),
         "lang": reply.get("language"),
         "not_understood": sorted(reply.get("not_understood") or []),
         "not_used": sorted(reply.get("not_used") or []),
@@ -47,7 +47,7 @@ def check_turn(result: dict[str, Any], want: dict[str, Any]) -> list[str]:
             if expected not in reply["text"]:
                 problems.append(f'reply does not contain "{expected}"')
             continue
-        if key in ("ids", "not_understood", "not_used"):
+        if isinstance(got.get(key), list) and isinstance(expected, list):
             expected = sorted(expected)
         if got.get(key) != expected:
             problems.append(f"{key}: expected {expected!r}, got {got.get(key)!r}")
@@ -62,6 +62,6 @@ def run(pack, make_agent: Callable[[], Any]) -> list[str]:
         for turn in case.get("turns", [case]):
             result = agent.turn(turn["q"], session)
             session = result["session"]
-            for problem in check_turn(result, turn):
+            for problem in check_turn(result, turn, pack.domain.golden_facts):
                 failures.append(f'case {number} "{turn["q"]}": {problem}')
     return failures

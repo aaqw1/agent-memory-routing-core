@@ -105,7 +105,7 @@ def approve_route(pack, phrase: str, canonical: str, reviewer: str = "") -> dict
     if (fault := dropped(current.parsed, target.parsed)):
         # "units out of action on L4" -> "assets not operating" would lose the L4 in every question it is used for.
         raise ValueError(f'"{phrase}" does not mean "{canonical}": {fault}. Teach only the new words, or say the '
-                         "same level, number or name in the meaning too")
+                         "same place, number or name in the meaning too")
     compact = re.sub(r"\s+", "", normalize(phrase))
     if (len(compact) < 4) if CJK.search(compact) else (len(pack.routes.content(normalize(phrase))) < 2):
         # One word taught as a whole question is rewritten inside every question that contains it:

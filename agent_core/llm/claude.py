@@ -27,6 +27,8 @@ import tempfile
 import time
 from typing import Any
 
+from ..memory.injected import BRIEF
+
 
 class ClaudePlanner:
     def __init__(self, model: str = "claude-opus-5-5", transport: str = "sdk", timeout: float = 120.0):
@@ -97,28 +99,30 @@ class ClaudePlanner:
 
 
 NO_TOOL = "no_tool_fits"
+# {subject}, {arguments} and the hints after it come from the domain (memory["brief"], see memory/injected.py).
 ROUTE_SYSTEM = (
-    "You route questions about one building to the tool that answers them. You see the site's words and rules "
+    "You route questions about {subject} to the tool that answers them. You see the site's words and rules "
     "below, never its data, and you never answer a question yourself. For every question, call exactly one "
-    "tool. Fill in the arguments so that they say all of what the user asked and nothing more: every level, "
-    "number, condition and negation. When no tool can say the whole question (a field, a time, a scope or a "
-    "comparison the tools do not have), call " + NO_TOOL + " instead of leaving part of the question out. "
-    "Use from_answer when the user means the assets of the last answer ('them', 'those', 'which ones'). "
-    "Write levels by their names, or as the user said them.")
+    "tool. Fill in the arguments so that they say all of what the user asked and nothing more: {arguments}. "
+    "When no tool can say the whole question (a field, a time, a scope or a comparison the tools do not have), "
+    "call " + NO_TOOL + " instead of leaving part of the question out.")
 
 
 def route_task(question: str, memory: dict[str, Any], tools: list[dict[str, Any]]) -> tuple[str, str, list]:
     """(system, user message, tool definitions) for routing one question. The system part holds only what
     does not change between questions, so it can be cached; the conversation's state goes with the question."""
+    brief = {**BRIEF, **(memory.get("brief") or {})}
     defs = [_strict(tool) for tool in tools] + [{
         "name": NO_TOOL, "description": "No tool can express the whole question. Say why.",
         "input_schema": {"type": "object", "additionalProperties": False, "required": ["reason", "detail"],
                          "properties": {"reason": {"type": "string", "enum": [
-                             "not_in_data", "not_expressible", "unclear", "not_about_the_building"]},
+                             "not_in_data", "not_expressible", "unclear", brief["off_topic"]]},
                                         "detail": {"type": "string"}}}}]
     # known_questions is the list a model that can only pick is given; this model is given the tools instead.
-    site = {k: v for k, v in memory.items() if k not in ("session", "version", "known_questions")}
-    system = ROUTE_SYSTEM + "\n\nThis site:\n" + json.dumps(site, ensure_ascii=False, sort_keys=True)
+    site = {k: v for k, v in memory.items() if k not in ("session", "version", "known_questions", "brief")}
+    system = (ROUTE_SYSTEM.format(subject=brief["subject"], arguments=brief["arguments"])
+              + "".join(" " + hint for hint in brief["hints"])
+              + "\n\nThis site:\n" + json.dumps(site, ensure_ascii=False, sort_keys=True))
     user = ("Conversation so far: " + json.dumps(memory.get("session") or {}, ensure_ascii=False, sort_keys=True)
             + "\n\nQuestion: " + question)
     return system, user, defs
