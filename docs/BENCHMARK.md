@@ -10,6 +10,7 @@ Everything here can be rerun:
 python scripts/bench_planner.py packs/snowdon                    # rules only
 python scripts/bench_planner.py packs/snowdon --planner jev --runs 5     # rules + Jev; needs TYPESAFE_API_KEY
 python scripts/bench_planner.py packs/snowdon --planner claude --model claude-sonnet-5-5 --transport cli
+python scripts/replay_benchmark.py                               # the saved rows again, no key needed
 ```
 
 ## The two sets
@@ -70,8 +71,12 @@ The questions that were not answered right by every planner:
 | Claude Sonnet 5.5, 1 run | 11 | 1 |
 | Claude Opus 5.5, 1 run | 11 | 2 |
 
-The rules were improved after this run. Replaying every recorded choice for the 29 questions below through the new
-rules gives the same results; the golden refusals were not run again with a model.
+The rules were improved after this run. `scripts/replay_benchmark.py` plays every recorded row again through the
+current rules (232 rows, all runs): the outcome and the number of assets shown are the same for all of them. Offers
+that were not used were not saved: seven that the guard rejected, and any that the rules could not read. Those rows
+are played with no offer, so they show that the rules still refuse them, not that the guard still would. The guard
+itself is tested with fake planners in `tests/test_architecture.py`. The golden refusals were not run again with a
+model.
 
 Raw results, every run and every question, are in `docs/benchmark/`. Each planner was called 82 times per run
 (only for the questions the rules refuse).
@@ -145,9 +150,10 @@ measured.
 ## Where this sits next to the field result
 
 The README quotes a result from the production system this skeleton came from: on 70 facility questions, Jev
-and Gemini 3.1 Pro, given the same MCP tools and the same memory, both answered 70 of 70, and Jev averaged
-6.6 s against 13.7 s. Those numbers are the author's, from a private facility, and nothing here reproduces
-them: the questions cannot be published.
+and Gemini 3.1 Pro, given the same MCP tools and the same memory, both answered 70 of 70, and Jev averaged 6.6 s
+against 13.7 s. The questions were made from 4 templates and cover 3 kinds: an asset's details or status by its ID,
+the room it is in, and what a room holds. Those numbers are the author's, from a private facility, and nothing
+here reproduces them: the questions cannot be published.
 
 This page is the reproducible counterpart, and it measures a different thing. There the model was the router.
 Here the rules route, and the model is asked only when they cannot.

@@ -235,6 +235,13 @@ class EvalGuardTest(unittest.TestCase):
         self.assertEqual(before, after)        # a refused approval leaves nothing behind
         return str(caught.exception)
 
+    def test_a_signature_tells_the_whole_list_from_the_top_five(self):
+        # "all units by lowest health" shows every unit in that order, "units by lowest health" the top five:
+        # an approval that turned one into the other must show up as a changed reading.
+        whole, top = reading(self.pack, "all units by lowest health"), reading(self.pack, "units by lowest health")
+        self.assertEqual(whole.intent, top.intent)
+        self.assertNotEqual(whole.signature(), top.signature())
+
     def test_a_route_may_not_capture_questions_that_already_work(self):
         # A question the agent already answers cannot be re-taught to mean something else ...
         self.assertIn("already answered", self.refused(approve_route, "show all assets", "assets not operating"))

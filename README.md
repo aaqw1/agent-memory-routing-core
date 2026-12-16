@@ -111,8 +111,9 @@ once, so it does not say which planner is more accurate. In a second test, of qu
 every planner answered at least one. Which questions, and the caveats: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 On the private production system this came from, Jev and Gemini 3.1 Pro both answered 70 of 70 facility
-questions with the same tools and memory: 6.6 s against 13.7 s on average
-([post](https://lnkd.in/p/gdSgbTKE)). This repository does not reproduce those numbers.
+questions with the same tools and memory: 6.6 s against 13.7 s on average ([post](https://lnkd.in/p/gdSgbTKE)).
+The questions were made from 4 templates and cover 3 kinds: an asset's details or status by its ID, its room, and
+a room's contents. This repository does not reproduce those numbers.
 
 ## Use it for your own
 
