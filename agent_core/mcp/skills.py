@@ -22,10 +22,12 @@ from pathlib import Path
 from typing import Any
 
 from ..agent import Agent
+from ..memory import routed_memory
 from ..pack import Pack
 
 PROTOCOL_VERSION = "2025-06-18"
 DEFAULT_PACK = Path(__file__).resolve().parents[2] / "packs" / "snowdon"
+UNCHECKED = "(Not checked: no router compared these arguments with the user's own words.)"
 
 
 class SkillMcpServer:
@@ -36,6 +38,15 @@ class SkillMcpServer:
         self.tools = agent.pack.domain.skill_tools(agent.pack)
         self.names = [tool["name"] for tool in self.tools]
         self.log = log
+        site = {k: v for k, v in routed_memory(agent.pack, agent.pack.domain.new_session()).items()
+                if k not in ("session", "version", "known_questions")}
+        # What a client's model is told once: the site's words and how the handlers count. The same memory
+        # the agent's LLM gets, so that a client reads "offline" or "ground floor" the way the site does.
+        self.instructions = ("Tools that answer questions about one building from its data. Fill in the "
+                             "arguments so they say all of what the user asked; when no tool can, say so "
+                             "instead of answering a narrower question. A word that is not in the glossary "
+                             "below is yours to confirm with the user. Results are not checked against the "
+                             "user's words. This site: " + json.dumps(site, ensure_ascii=False, sort_keys=True))
 
     def handle(self, message: dict[str, Any]) -> dict[str, Any] | None:
         method, msg_id = message.get("method"), message.get("id")
@@ -43,7 +54,8 @@ class SkillMcpServer:
             return None         # a notification, e.g. notifications/initialized
         if method == "initialize":
             result = {"protocolVersion": PROTOCOL_VERSION, "capabilities": {"tools": {"listChanged": False}},
-                      "serverInfo": {"name": f"skills ({self.agent.pack.name})", "version": "0.1.0"}}
+                      "serverInfo": {"name": f"skills ({self.agent.pack.name})", "version": "0.1.0"},
+                      "instructions": self.instructions}
         elif method == "ping":
             result = {}
         elif method == "tools/list":
@@ -74,8 +86,10 @@ class SkillMcpServer:
         if turn.get("failed"):          # the data source failed: the text says so, and it is not an answer
             self.receipt(name, args, f'failed: {out["text"]}')
             return {"content": [{"type": "text", "text": out["text"]}], "isError": True}
+        out["checked"] = False          # nothing compared the arguments with what the user said
         self.receipt(name, args, "")
-        return {"content": [{"type": "text", "text": out["text"]}], "structuredContent": out, "isError": False}
+        return {"content": [{"type": "text", "text": out["text"] + "\n" + UNCHECKED}], "structuredContent": out,
+                "isError": False}
 
     def receipt(self, name: str, args: Any, refused: str) -> None:
         if self.log:

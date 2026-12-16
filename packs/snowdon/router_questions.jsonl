@@ -1,0 +1,67 @@
+# Router set (phase 2): questions with two or more conditions, and questions that must be refused.
+# Labels are in router_labels.jsonl, written by two independent labelers under docs/router/LABELING.md.
+{"id": "c01", "turns": ["operating units on L4 made by Calder"]}
+{"id": "c02", "turns": ["which units on L3 are not operating"]}
+{"id": "c03", "turns": ["HRUs on L2 with health below 60"]}
+{"id": "c04", "turns": ["the 3 lowest-health units on L4"]}
+{"id": "c05", "turns": ["units on L5 with less than 5 years of remaining life"]}
+{"id": "c06", "turns": ["decommissioned units made by Northwind Air"]}
+{"id": "c07", "turns": ["operating units built before 2010"]}
+{"id": "c08", "turns": ["the 2 oldest units on L3"]}
+{"id": "c09", "turns": ["operating units in room 401"]}
+{"id": "c10", "turns": ["Ostrava units with a health score above 70"]}
+{"id": "c11", "turns": ["units on L4 or L5 that are not operating"]}
+{"id": "c12", "turns": ["units on L1 - Block 37 that are not ready"]}
+{"id": "c13", "turns": ["Calder units ranked by remaining life, lowest first"]}
+{"id": "c14", "turns": ["the 5 healthiest units on L3 and L4"]}
+{"id": "c15", "turns": ["units on L2 with a design life over 15 years"]}
+{"id": "c16", "turns": ["which Northwind units on L3 have health under 50"]}
+{"id": "c17", "turns": ["units on the mezzanine that are operating"]}
+{"id": "c18", "turns": ["what is the remaining life of HRU409"]}
+{"id": "c19", "turns": ["which level and room is 50012 in"]}
+{"id": "c20", "turns": ["the unit with the lowest health on L5"]}
+{"id": "c21", "turns": ["operating Ostrava units with less than 3 years left"]}
+{"id": "c22", "turns": ["units on the top floor ranked by health, worst first"]}
+{"id": "c23", "turns": ["not operating units built after 2015"]}
+{"id": "c24", "turns": ["the 4 units with the most remaining life"]}
+{"id": "c25", "turns": ["units on L3 made by Ostrava that are decommissioned"]}
+{"id": "c26", "turns": ["Calder units on L4 and L5 with health above 50"]}
+{"id": "c27", "turns": ["units on block 37 ranked by year built, newest first"]}
+{"id": "c28", "turns": ["which units in room 102 are operating"]}
+{"id": "c29", "turns": ["every unit on L3 sorted by health, lowest first"]}
+{"id": "c30", "turns": ["status of 50031 and 50032"]}
+{"id": "c31", "turns": ["4楼由Calder生产的设备有哪些"]}
+{"id": "c32", "turns": ["3楼哪些设备不在运行"]}
+{"id": "c33", "turns": ["2楼健康分低于60的设备"]}
+{"id": "c34", "turns": ["5楼剩余寿命不到5年的设备"]}
+{"id": "c35", "turns": ["Northwind Air的设备里哪些已退役"]}
+{"id": "c36", "turns": ["2010年以前建的设备里哪些在运行"]}
+{"id": "c37", "turns": ["健康分最低的3台设备"]}
+{"id": "c38", "turns": ["Ostrava的设备按剩余寿命从短到长排"]}
+{"id": "c39", "turns": ["4楼和5楼有哪些设备不在运行"]}
+{"id": "c40", "turns": ["HRU409的健康分是多少"]}
+{"id": "c41", "turns": ["50012在哪个房间"]}
+{"id": "c42", "turns": ["夹层上在运行的设备"]}
+{"id": "c43", "turns": ["Calder的设备里健康分高于70的有哪些"]}
+{"id": "c44", "turns": ["3楼最老的两台设备"]}
+{"id": "c45", "turns": ["剩余寿命最长的4台设备"]}
+{"id": "c46", "turns": ["show assets on level L3", "which of them are made by Calder"]}
+{"id": "c47", "turns": ["operating units on L2", "which of those have health below 50"]}
+{"id": "c48", "turns": ["Calder units", "rank them by health, worst first"]}
+{"id": "c49", "turns": ["units on L4", "which of them have less than 3 years of remaining life"]}
+{"id": "c50", "turns": ["units that are not operating", "which of them are on L3"]}
+{"id": "c51", "turns": ["Northwind units", "the 2 oldest of them"]}
+{"id": "c52", "turns": ["4楼的设备", "其中哪些在运行"]}
+{"id": "c53", "turns": ["已退役的设备", "其中哪些是Calder的"]}
+{"id": "c54", "turns": ["units on L5", "what is the health score of each of them"]}
+{"id": "c55", "turns": ["Ostrava units on L3", "which of them are operating"]}
+{"id": "x01", "turns": ["which units made by Calder or Northwind are not operating"]}
+{"id": "x02", "turns": ["units with health between 40 and 60"]}
+{"id": "x03", "turns": ["what is the average health of the units on L4"]}
+{"id": "x04", "turns": ["assets on L4 except the operating ones"]}
+{"id": "x05", "turns": ["which units on L2 were serviced last year"]}
+{"id": "x06", "turns": ["which units on L3 cost more than 10000"]}
+{"id": "x07", "turns": ["除了4楼以外哪些设备不在运行"]}
+{"id": "x08", "turns": ["2楼和3楼哪一层的设备更健康"]}
+{"id": "x09", "turns": ["哪些设备的保修快到期了"]}
+{"id": "x10", "turns": ["谁负责维护50031"]}

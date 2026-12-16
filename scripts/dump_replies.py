@@ -10,13 +10,12 @@ change of order shows too), and clock values are replaced by a marker:
 
 - golden.json       every turn of the golden set (evals.jsonl): the whole result of ``Agent.turn``
 - paraphrases.json  every question of paraphrases.jsonl, rules only
-- planner.json      the same questions with a planner that records the memory it is given and
-                    returns nothing, alone and as a follow-up to an answered question
-- rewrites.json     every paraphrase and every guard case, with every known question as the
-                    planner's rewrite: which rewrites the guard lets through, and why not
+- llm.json          the same questions with an LLM that records the memory it is given and
+                    proposes nothing, alone and as a follow-up to an answered question
+- picks.json        every paraphrase and every guard case, with every known question as the
+                    LLM's pick: what router/check.py lets through, and why not
 - review.json       ``describe_json``, the Eval review queue, and a fixed list of approvals with
                     what each one returned (accepted or refused)
-- bench.json        scripts/bench_planner.py, rules only
 
 Uses only the public API (``Agent``, ``Pack``), so the same script runs before and after a change.
 """
@@ -26,9 +25,7 @@ import argparse
 import copy
 import json
 import re
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -38,11 +35,10 @@ sys.path.insert(0, str(ROOT))
 from agent_core import Agent, Pack  # noqa: E402
 
 CLOCK = "<clock>"
-CLOCK_KEYS = {"ms", "age_s", "at", "approved", "seconds", "golden_seconds", "median_seconds", "max_seconds", "date",
-              "planner_median_seconds"}
+CLOCK_KEYS = {"ms", "age_s", "at", "approved", "seconds"}
 CLOCK_TEXT = ((re.compile(r", [0-9.]+ ms\b"), ", " + CLOCK), (re.compile(r"cached [0-9.]+ s ago"), "cached " + CLOCK))
 
-# Question and rewrite pairs the guard must hold against (the cases of tests/test_architecture.py).
+# Questions and picks the check must hold against (the cases of tests/test_architecture.py).
 GUARD_QUESTIONS = ("which units were recalled", "where is 50031 on L9", "units not on L4 that are operating",
                    "purple assets", "purple assets on L4", "purple 50031", "assets with health between 60 and 80",
                    "what is not broken", "rooms on L4 with assets", "anything out of order",
@@ -91,22 +87,24 @@ def jsonl(path: Path) -> list[dict]:
 
 
 class Recording:
-    """A planner that keeps what it was given and offers no rewrite."""
+    """An LLM that keeps what it was given and proposes nothing."""
 
     def __init__(self) -> None:
         self.seen: list[dict] = []
 
-    def plan(self, question: str, memory: dict) -> None:
-        self.seen.append({"question": question, "memory": copy.deepcopy(memory)})
-        return None
+    def route(self, question: str, memory: dict, tools: list) -> dict:
+        self.seen.append({"question": question, "memory": copy.deepcopy(memory), "tools": copy.deepcopy(tools)})
+        return {"none": "recording only"}
 
 
 class Fixed:
-    def __init__(self, rewrite: str) -> None:
-        self.rewrite = rewrite
+    """An LLM that always picks the same known question."""
 
-    def plan(self, question: str, memory: dict) -> str:
-        return self.rewrite
+    def __init__(self, pick: str) -> None:
+        self.pick = pick
+
+    def route(self, question: str, memory: dict, tools: list) -> dict:
+        return {"question": self.pick}
 
 
 def golden(pack) -> list:
@@ -121,33 +119,34 @@ def golden(pack) -> list:
     return out
 
 
-def with_recording_planner(pack, questions: list[str]) -> list:
+def with_recording_llm(pack, questions: list[str]) -> list:
     out = []
     for question in questions:
-        planner = Recording()
-        result = Agent(pack, planner=planner).turn(question)
-        out.append({"q": question, "given": planner.seen, "result": result})
-    for first in FOLLOW_UPS:        # the session part of the memory: a planner asked in the middle of a conversation
+        llm = Recording()
+        result = Agent(pack, llm=llm).turn(question)
+        out.append({"q": question, "given": llm.seen, "result": result})
+    for first in FOLLOW_UPS:        # the session part of the memory: the LLM asked in the middle of a conversation
         for question in questions[:3]:
-            planner = Recording()
-            agent = Agent(pack, planner=planner)
+            llm = Recording()
+            agent = Agent(pack, llm=llm)
             opened = agent.turn(first)
             result = agent.turn(question, opened["session"])
-            out.append({"after": first, "q": question, "given": planner.seen, "result": result})
+            out.append({"after": first, "q": question, "given": llm.seen, "result": result})
     return out
 
 
-def rewrites(pack, questions: list[str]) -> list:
+def picks(pack, questions: list[str]) -> list:
     probe = Recording()
-    Agent(pack, planner=probe).turn(GUARD_QUESTIONS[0])
+    Agent(pack, llm=probe).turn(GUARD_QUESTIONS[0])
     known = list(probe.seen[0]["memory"].get("known_questions") or []) if probe.seen else []
     offered = list(dict.fromkeys(known + list(GUARD_REWRITES)))
     out = []
     for question in list(dict.fromkeys(questions + list(GUARD_QUESTIONS))):
-        for rewrite in offered:
-            result = Agent(pack, planner=Fixed(rewrite)).turn(question)
+        for pick in offered:
+            result = Agent(pack, llm=Fixed(pick)).turn(question)
             reply = result["reply"]
-            out.append({"q": question, "rewrite": rewrite, "intent": reply["intent"], "read_as": reply["read_as"],
+            out.append({"q": question, "pick": pick, "intent": reply["intent"], "options": reply["options"],
+                        "outcome": (result["llm"] or {}).get("outcome"),
                         "shown": [a["id"] for a in (reply.get("viewer_action") or {}).get("assets") or []],
                         "llm": [step for step in result["trace"] if step["part"] == "llm"], "text": reply["text"]})
     return out
@@ -169,24 +168,15 @@ def review(folder: Path, questions: list[str]) -> dict:
     return out
 
 
-def bench(folder: Path) -> dict:
-    with tempfile.TemporaryDirectory() as tmp:
-        target = Path(tmp) / "bench.json"
-        subprocess.run([sys.executable, str(ROOT / "scripts" / "bench_planner.py"), str(folder), "--out", str(target)],
-                       check=True, capture_output=True, cwd=str(ROOT))
-        return json.loads(target.read_text(encoding="utf-8"))
-
-
 def dump(folder: Path, out: Path) -> None:
     pack = Pack.load(folder)
     asked = [case["q"] for case in jsonl(folder / "paraphrases.jsonl")]
     parts = {
         "golden": golden(pack),
         "paraphrases": [{"q": q, "result": Agent(pack).turn(q)} for q in asked],
-        "planner": with_recording_planner(pack, asked),
-        "rewrites": rewrites(pack, asked),
+        "llm": with_recording_llm(pack, asked),
+        "picks": picks(pack, asked),
         "review": review(folder, asked),
-        "bench": bench(folder),
     }
     out.mkdir(parents=True, exist_ok=True)
     for name, value in parts.items():

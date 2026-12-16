@@ -135,95 +135,113 @@ class EvalTest(unittest.TestCase):
         self.assertEqual([], agent.candidates)                # answered now, so it leaves the queue
 
 
-class PlannerTest(unittest.TestCase):
-    def test_llm_slot_only_rewrites(self):
-        seen = {}
+def pick(text):
+    """An LLM that can only pick, and always picks ``text`` from the known questions."""
+    class Picks:
+        def route(self, question, memory, tools):
+            return {"question": text}
+    return Picks()
+
+
+def confirmed(agent, question):
+    """Ask, and say yes when the agent asks "did you mean ...?"."""
+    r = agent.turn(question)
+    if (r["llm"] or {}).get("outcome", {}).get("action") == "confirm":
+        r = agent.turn(r["reply"]["options"][0], r["session"])
+    return r
+
+
+class LlmTest(unittest.TestCase):
+    """One LLM role: asked only when the rules did not read every word; one tool call, checked by the rules."""
+
+    def test_rules_first_and_no_facility_data(self):
+        seen = []
 
         class Fake:
-            def plan(self, question, memory):
-                seen.update(memory)
-                return "assets on L4"
+            def route(self, question, memory, tools):
+                seen.append((question, memory, tools))
+                return {"none": "unclear"}
 
-        agent = Agent(Pack.load(PACK), planner=Fake())
-        r = agent.turn("the floor with the corner offices")
-        self.assertEqual("level_inventory", r["reply"]["intent"])
-        self.assertIn("level_inventory", seen["handlers"])
-        self.assertNotIn("assets", seen)  # memory is injected, facility facts are not
+        agent = Agent(Pack.load(PACK), llm=Fake())
+        agent.turn("show assets on level L4")
+        self.assertEqual([], seen)                            # the rules read every word: no LLM
+        agent.turn("the floor with the corner offices")
+        self.assertEqual(["the floor with the corner offices"], [q for q, _, _ in seen])
+        _, memory, tools = seen[0]
+        self.assertIn("level_inventory", memory["handlers"])
+        self.assertNotIn("assets", memory)                    # memory is injected, facility facts are not
+        self.assertNotIn("asset_keys", json.dumps(tools))
 
-    def test_a_rewrite_the_rules_cannot_read_is_not_used(self):
-        class Wild:
-            def plan(self, question, memory):
-                return "assets on L4 that feel haunted"
-
-        r = Agent(Pack.load(PACK), planner=Wild()).turn("the floor with the corner offices")
+    def test_a_pick_the_rules_cannot_read_is_not_used(self):
+        r = Agent(Pack.load(PACK), llm=pick("assets on L4 that feel haunted")).turn("the floor with the corner offices")
         self.assertEqual("fallback", r["reply"]["intent"])
         self.assertEqual([], r["tool_calls"])
+        self.assertEqual(12, r["llm"]["outcome"]["row"])
 
-    def test_a_rewrite_that_only_drops_words_is_not_used(self):
+    def test_a_pick_that_only_drops_words_is_refused(self):
         # The model "explains" a question by leaving out what nobody understood, or a condition the
-        # rules did understand. Both would be the wider answer; neither reaches a tool.
-        for question, rewrite in (("which units were recalled", "which units"),
-                                  ("where is 50031 on L9", "where is 50031"),
-                                  ("units not on L4 that are operating", "operating units"),
-                                  ("purple assets", "list assets"),                        # nothing to compare with
-                                  ("purple assets on L4", "how many assets on L4"),        # only "how many" added
-                                  ("purple assets on L4", "heat recovery units on L4"),    # the only class there is
-                                  ("purple assets on L4", "assets on L4 and L5"),          # a longer list
-                                  ("purple 50031", "50031 and 50032"),
-                                  ("assets with health between 60 and 80", "assets with health over 60")):
-            class Lazy:
-                def plan(self, q, memory, rewrite=rewrite):
-                    return rewrite
-
-            r = Agent(Pack.load(PACK), planner=Lazy()).turn(question)
+        # rules did understand. Both would be the wider answer; neither reaches a tool or a confirmation.
+        for question, picked in (("where is 50031 on L9", "where is 50031"),
+                                 ("units not on L4 that are operating", "operating units"),
+                                 ("purple assets on L4", "how many assets on L4"),        # only "how many" added
+                                 ("purple assets on L4", "heat recovery units on L4"),    # the only class there is
+                                 ("assets with health between 60 and 80", "assets with health over 60"),
+                                 ("rooms on L4 with assets", "show assets on level L4")):  # rooms, answered with assets
+            r = Agent(Pack.load(PACK), llm=pick(picked)).turn(question)
             self.assertEqual("fallback", r["reply"]["intent"], question)
             self.assertEqual([], r["tool_calls"], question)
-            self.assertTrue(any("drops part of the question" in s["title"] for s in r["trace"]), question)
+            self.assertEqual([], r["reply"]["options"], question)
+            self.assertEqual("refuse", r["llm"]["outcome"]["action"], (question, r["llm"]["outcome"]["reason"]))
+        # A longer list may be what the unread words meant ("level 3 to 5"), and when the rules read none of
+        # it there is nothing to compare with. Such a call is never answered directly: the question says in
+        # plain words what it would answer, and nothing is shown before a yes.
+        for question, picked, row in (("purple assets on L4", "assets on L4 and L5", 4),
+                                      ("purple 50031", "50031 and 50032", 4),
+                                      ("which units were recalled", "which units", 8),
+                                      ("purple assets", "list assets", 8)):
+            r = Agent(Pack.load(PACK), llm=pick(picked)).turn(question)
+            self.assertEqual((row, "confirm"), (r["llm"]["outcome"]["row"], r["llm"]["outcome"]["action"]), question)
+            self.assertEqual([], r["tool_calls"], question)
 
-    def test_a_written_rewrite_may_carry_the_level_or_the_number_of_the_question(self):
-        # What a planner that only picks a known question cannot do (docs/CUSTOMIZE.md, "Add an LLM").
-        for question, rewrite, shown in (("which machines are offline on L3", "assets on L3 not operating", 3),
-                                         ("gear with a score lower than 60", "assets with health under 60", 12)):
-            class Writes:
-                def plan(self, q, memory, rewrite=rewrite):
-                    return rewrite
+    def test_a_call_may_carry_the_level_or_the_number_of_the_question(self):
+        # What a model that only picks a known question cannot do.
+        offline = {"value": "OPERATING", "not": True}
+        for question, args, shown in (("which machines are offline on L3", {"levels": ["L3"], "status": offline}, 3),
+                                      ("gear with a score lower than 60",
+                                       {"threshold": {"param": "HealthScore", "op": "<", "value": 60}}, 12)):
+            class Calls:
+                def route(self, q, memory, tools, args=args):
+                    return {"tool": "find_assets", "args": args}
 
-            r = Agent(Pack.load(PACK), planner=Writes()).turn(question)
+            r = confirmed(Agent(Pack.load(PACK), llm=Calls()), question)
             self.assertEqual("asset_filter", r["reply"]["intent"], question)
-            self.assertEqual(rewrite, r["reply"]["read_as"], question)
             self.assertEqual(shown, len(r["reply"]["viewer_action"]["assets"]), question)
 
         class DropsTheLevel:
-            def plan(self, q, memory):
-                return "assets not operating"
+            def route(self, q, memory, tools):
+                return {"tool": "find_assets", "args": {"status": offline}}
 
-        r = Agent(Pack.load(PACK), planner=DropsTheLevel()).turn("which machines are offline on L3")
+        r = Agent(Pack.load(PACK), llm=DropsTheLevel()).turn("which machines are offline on L3")
         self.assertEqual("fallback", r["reply"]["intent"])
         self.assertEqual([], r["tool_calls"])
 
-    def test_a_used_rewrite_is_shown_with_the_answer(self):
-        class Helpful:
-            def plan(self, question, memory):
-                return "assets not operating"
-
-        r = Agent(Pack.load(PACK), planner=Helpful()).turn("anything out of order")
+    def test_a_reading_the_rules_did_not_check_is_confirmed_first_and_shown(self):
+        agent = Agent(Pack.load(PACK), llm=pick("assets not operating"))
+        asked = agent.turn("anything out of order")
+        self.assertEqual([], asked["tool_calls"])
+        self.assertEqual(["yes", "no"], asked["reply"]["options"])
+        r = agent.turn("yes", asked["session"])
         self.assertEqual("asset_filter", r["reply"]["intent"])
-        self.assertEqual("assets not operating", r["reply"]["read_as"])
-        self.assertTrue(r["reply"]["text"].startswith('(Read as: "assets not operating")'))
+        self.assertEqual(10, len(r["reply"]["viewer_action"]["assets"]))
+        self.assertTrue(r["reply"]["read_as"])            # the reading answered, in plain words
 
-    def test_a_rewrite_may_not_resolve_a_negation_or_change_what_is_asked_about(self):
-        # Both were found by running a real model (docs/BENCHMARK.md).
-        for question, rewrite in (("what is not broken", "operating assets"),
-                                  ("rooms on L4 with assets", "show assets on level L4")):
-            class Plausible:
-                def plan(self, q, memory, rewrite=rewrite):
-                    return rewrite
+    def test_a_negation_the_rules_did_not_read_is_never_answered_without_a_confirmation(self):
+        # Found by running a real model (docs/BENCHMARK.md): "what is not broken" read as its opposite.
+        r = Agent(Pack.load(PACK), llm=pick("operating assets")).turn("what is not broken")
+        self.assertEqual("fallback", r["reply"]["intent"])
+        self.assertEqual([], r["tool_calls"])
 
-            r = Agent(Pack.load(PACK), planner=Plausible()).turn(question)
-            self.assertEqual("fallback", r["reply"]["intent"], question)
-            self.assertEqual([], r["tool_calls"], question)
-
-    def test_the_jev_planner_picks_a_known_question_or_none(self):
+    def test_the_jev_model_picks_a_known_question_or_none(self):
         from agent_core import jev
 
         asked = {}
@@ -235,14 +253,14 @@ class PlannerTest(unittest.TestCase):
 
         real, jev.ask = jev.ask, fake
         try:
-            planner = jev.JevPlanner(api_key="placeholder")
-            r = Agent(Pack.load(PACK), planner=planner).turn("equipment that has gone dark")
-            self.assertEqual("assets not operating", r["reply"]["read_as"])
+            llm = jev.JevPlanner(api_key="placeholder")
+            r = confirmed(Agent(Pack.load(PACK), llm=llm), "equipment that has gone dark")
             self.assertEqual(10, len(r["reply"]["viewer_action"]["assets"]))
             self.assertIn("none", asked["criteria"])
             self.assertNotIn("assets", asked["state"])           # glossary goes to the model, facility facts do not
-            refused = Agent(Pack.load(PACK), planner=planner).turn("which units were recalled")
+            refused = Agent(Pack.load(PACK), llm=llm).turn("which units were recalled")
             self.assertEqual("fallback", refused["reply"]["intent"])
+            self.assertEqual([], refused["reply"]["options"])
         finally:
             jev.ask = real
         with self.assertRaises(ValueError):
@@ -254,16 +272,17 @@ class PlannerTest(unittest.TestCase):
                 if saved is not None:
                     os.environ["TYPESAFE_API_KEY"] = saved
 
-    def test_a_failing_planner_is_visible(self):
+    def test_a_failing_llm_is_visible(self):
         class Down:
-            def plan(self, question, memory):
+            def route(self, question, memory, tools):
                 raise TimeoutError("model timed out")
 
-        r = Agent(Pack.load(PACK), planner=Down()).turn("the floor with the corner offices")
+        r = Agent(Pack.load(PACK), llm=Down()).turn("the floor with the corner offices")
         self.assertEqual("fallback", r["reply"]["intent"])
-        self.assertTrue(any(s["part"] == "llm" and "failed" in s["title"] for s in r["trace"]))
+        self.assertEqual(12, r["llm"]["outcome"]["row"])
+        self.assertTrue(any(s["part"] == "llm" and "TimeoutError" in json.dumps(s.get("detail")) for s in r["trace"]))
 
-    def test_no_planner_is_said_not_hidden(self):
+    def test_no_llm_is_said_not_hidden(self):
         r = Agent(Pack.load(PACK)).turn("the floor with the corner offices")
         self.assertEqual("fallback", r["reply"]["intent"])
         self.assertTrue(any(s["part"] == "llm" and "off" in s["title"] for s in r["trace"]))

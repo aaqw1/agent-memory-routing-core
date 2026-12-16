@@ -8,7 +8,7 @@ room or a unit is. A domain supplies that:
                        question is answered, and what a viewer is told to show
 - ``new_session``      what a conversation remembers between turns, and ``referent``, the key that
                        "it" and "them" point at
-- ``planner_context``  the part of memory an LLM planner is given
+- ``router_context``   what the LLM is told about this site's words and rules
 - ``taught_terms``     the glossary terms Eval may teach a new word for
 - ``skill_tools``      optional: the handlers as MCP tools, called with arguments instead of words
 
@@ -58,16 +58,6 @@ class Domain:
     def apply_answer(self, parsed, answer: dict[str, Any]) -> None:
         """Put the answer to an open question (what the handlers' ``answer_to`` returned) into the reading."""
 
-    # ---------------------------------------------------------------- planner
-    def planner_context(self, pack, session: dict[str, Any]) -> dict[str, Any]:
-        """What a planner is given besides the playbooks and the learned routes.
-
-        ``glossary`` (terms by section) and ``session`` (what the conversation
-        is about) are merged into the core's keys of those names; any other
-        key is passed on as it is. Words and rules only, never facts.
-        """
-        return {}
-
     # ------------------------------------------------------------------- eval
     def taught_terms(self, pack) -> dict[str, list[str]]:
         """Every term a reviewer may teach a new word for, by glossary section."""
@@ -103,6 +93,44 @@ class Domain:
     def skill_output(self, result: dict[str, Any]) -> dict[str, Any]:
         """What a skill call returns to an MCP client, from the turn's result."""
         return {"text": result["reply"]["text"]}
+
+    # Checking an LLM's call against the rules' reading (router/check.py). A domain without skills has none.
+    def plan_tools(self, pack) -> list[dict[str, Any]]:
+        """The skills as the LLM sees them (no asset keys)."""
+        return []
+
+    def call_from_plan(self, tool: str, args: dict[str, Any], session: dict[str, Any], lang: str) -> dict[str, Any]:
+        """An LLM's call as the skill takes it. LookupError: it refers to an earlier list there is none of."""
+        raise ValueError("this domain offers no skills")
+
+    def plan_form(self, call: dict[str, Any], session: dict[str, Any]) -> dict[str, Any]:
+        """A skill call (as ``skill_call`` gives it) in the form the LLM writes, for ``call_from_plan``."""
+        return {"tool": call["tool"], "args": dict(call["args"])}
+
+    def call_with_reply(self, call: dict[str, Any], reply: dict[str, Any]) -> dict[str, Any]:
+        """A call that asked a question back, completed by the reply (what ``answer_to`` read from it)."""
+        raise ValueError("this domain offers no skills")
+
+    def skill_facts(self, pack, tool: str, args: dict[str, Any]) -> frozenset:
+        """What a call asks, as plain values: equal facts, equal answers. ValueError for a call it cannot run."""
+        raise ValueError("this domain offers no skills")
+
+    def skill_missing(self, pack, parsed, facts: frozenset) -> list[str]:
+        """What the rules read in a question that a call with these facts leaves out or changes."""
+        return []
+
+    def skill_numbers(self, args: dict[str, Any]) -> set[str]:
+        """Every number a call's arguments carry."""
+        return set()
+
+    def describe_call(self, pack, tool: str, args: dict[str, Any], lang: str) -> str:
+        """A call in plain words, for "did you mean ...?"."""
+        return f"{tool} {args}"
+
+    def router_context(self, pack, session: dict[str, Any]) -> dict[str, Any]:
+        """What the LLM is told about this site's words and rules, and the conversation (``session``): words and
+        rules only, never facility data. The core adds the playbooks and the learned phrasings."""
+        return {}
 
 
 def names() -> list[str]:

@@ -1,8 +1,8 @@
-# Planner benchmark: phrasings the rules alone cannot read.
-# "assets": N  -> a planner should map it onto a known question; the right answer shows N assets.
+# Paraphrases: phrasings the rules alone cannot read.
+# "assets": N  -> an LLM should read it as a known question; the right answer shows N assets.
 # "refuse": true -> a trap. It looks like a known question but asks for something else; it must stay refused.
-# Run: python scripts/bench_planner.py packs/snowdon            (rules only)
-#      python scripts/bench_planner.py packs/snowdon --planner jev      (needs TYPESAFE_API_KEY)
+# Run: python scripts/bench_router.py packs/snowdon --llm jev --out run.jsonl     (needs TYPESAFE_API_KEY)
+#      python scripts/replay_benchmark.py                                         (the 2026-12-10 runs, no key)
 {"q": "which machines will wear out soon", "assets": 13}
 {"q": "equipment that will need swapping out shortly", "assets": 13}
 {"q": "what should be renewed in the near future", "assets": 13}

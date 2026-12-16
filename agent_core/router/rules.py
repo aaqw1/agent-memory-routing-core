@@ -549,6 +549,7 @@ def decide(p: Parsed, session: dict[str, Any]) -> tuple[str, str]:
                 said = there        # the last answer was all that is in one place
             else:
                 p.unknown.append(there)
+                p.flags.add("no_place")     # "there" with no place to point at: asked about, never guessed
         if said:
             p.flags.add("set")
             p.said["set"] = said

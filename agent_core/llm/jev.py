@@ -1,23 +1,17 @@
-"""A planner for the LLM slot, backed by Jev (TypeSafe): a model that answers typed questions.
+"""The LLM, backed by Jev (TypeSafe): a model that answers typed questions.
 
-Jev does not write text. It is given a state and a question with a closed set
-of choices, and returns one of them. That fits this slot well: when the rules
-cannot read a question, Jev is asked which of the questions the agent already
-knows means the same, or "none". It cannot invent a condition, because it can
-only pick from the list.
+Jev does not write text, and does not fill in tool arguments. It is given a state and a question
+with a closed set of choices, and returns one of them. So it is asked which of the questions the
+agent already knows (``memory["known_questions"]``) means the same as the user's, or "none", and
+returns ``{"question": ...}``. The rules read that question into the tool call, and
+``router/check.py`` checks the call like any other.
 
     export TYPESAFE_API_KEY=...            # never in the repository
-    from agent_core import Agent, Pack, llm_planners
-    agent = Agent(Pack.load("packs/snowdon"), planner=llm_planners.load("jev"))
+    from agent_core import Agent, Pack, llm
+    agent = Agent(Pack.load("packs/snowdon"), llm=llm.load("jev"))
 
-What it returns still passes every check a rewrite passes (``route.rewrite_fault``):
-a choice that drops a condition or a number of the question is not used.
-
-Limit: the choices are whole questions, so Jev cannot carry a new level, room
-or number into the rewrite. A question that needs one stays refused.
-
-Any other model works the same way: implement ``plan(question, memory)`` and
-return one question or None (see ``__init__.py`` in this folder).
+Limit: the choices are whole questions, so Jev cannot carry a new level, room or number into its
+pick. A question that needs one stays refused.
 """
 from __future__ import annotations
 
@@ -61,12 +55,13 @@ class JevPlanner:
         self.model = model or os.environ.get("TYPESAFE_MODEL", "").strip() or DEFAULT_MODEL
         self.timeout = timeout
         self.calls: list[dict[str, Any]] = []       # question, choice and seconds of every call, for a benchmark
-        self.label = f"Jev ({self.model})"          # how a benchmark names this planner
+        self.label = f"Jev ({self.model})"          # how a benchmark names this model
 
-    def plan(self, question: str, memory: dict[str, Any]) -> str | None:
-        known = list(dict.fromkeys(memory.get("known_questions") or memory.get("learned_routes") or []))
+    def route(self, question: str, memory: dict[str, Any], tools: list[dict[str, Any]]) -> dict[str, Any]:
+        """``{"question": one of the known questions}``, ``{"none": ...}``, or ``{"error": ...}``. Never raises."""
+        known = list(dict.fromkeys(memory.get("known_questions") or []))
         if not known:
-            return None
+            return {"none": "no known questions to pick from"}
         criteria = {f"q{i}": text for i, text in enumerate(known, 1)}
         criteria[NONE] = ("None of the listed questions asks for the same thing. Also choose this when the user "
                           "question has a condition, a number, a place or a negation that the listed question lacks.")
@@ -74,16 +69,21 @@ class JevPlanner:
                  "user_question": question, "vocabulary": memory.get("glossary"), "levels": memory.get("levels"),
                  "session": memory.get("session")}
         started = time.perf_counter()
-        answers = ask(state, {"same_as": {
-            "type": "choice",
-            "instructions": "Select the one known question that asks for exactly the same thing as user_question.",
-            "criteria": criteria}}, self.api_key, self.model, self.timeout)
+        try:
+            answers = ask(state, {"same_as": {
+                "type": "choice",
+                "instructions": "Select the one known question that asks for exactly the same thing as user_question.",
+                "criteria": criteria}}, self.api_key, self.model, self.timeout)
+        except Exception as exc:        # a failing model is recorded, never taken for "no known question fits"
+            return {"error": f"{type(exc).__name__}: {exc}"}
         choice = (answers.get("same_as") or {}).get("choice")
         self.calls.append({"question": question, "choice": criteria.get(choice, choice) if choice != NONE else None,
                            "seconds": round(time.perf_counter() - started, 2)})
         if choice not in criteria:
-            raise ValueError(f"Jev chose outside the list: {choice!r}")
-        return None if choice == NONE else criteria[choice]
+            return {"error": f"Jev chose outside the list: {choice!r}"}
+        if choice == NONE:
+            return {"none": "no known question means the same"}
+        return {"question": criteria[choice]}
 
 
 PLANNER = JevPlanner

@@ -8,8 +8,11 @@
 - ``handlers`` the answers every domain needs (help, a known gap, "can't answer") and the hooks a
                domain fills; its own handlers, one per intent, are in ``domains/<name>/handlers.py``
 
-When no rule matches, the question goes to the optional LLM planner (off in the
-demo), and otherwise to an explicit "can't answer" that Eval keeps for review.
+- ``check``    when the rules do not read every word: what to do with the one tool call an LLM proposes
+
+When the rules do not read every word, the question goes to the optional LLM (off
+in the demo), whose call ``check`` answers, confirms first or refuses; otherwise to an
+explicit "can't answer" that Eval keeps for review.
 """
 from .handlers import CoreHandlers
 from .learned import LearnedRoutes

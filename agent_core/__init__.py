@@ -4,7 +4,7 @@ The worked example is a facility agent for the Snowdon Towers sample; the buildi
 pack (``packs/``), the languages in ``locale/``, and neither is in this code.
 """
 from .agent import Agent
-from .llm_planners import Planner
+from .llm import Planner
 from .memory import new_session
 from .pack import Pack
 

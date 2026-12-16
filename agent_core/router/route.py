@@ -5,7 +5,6 @@ check an approval before it is learned, so what is checked is what will run.
 """
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -37,7 +36,7 @@ def dropped(mine: Parsed, theirs: Parsed) -> str:
     """What ``mine`` understood and ``theirs`` no longer says, or says differently; "" when nothing is lost.
 
     The same test for everything that puts other words in place of a question:
-    a learned route, an approval in Eval, a planner's rewrite.
+    a learned route, an approval in Eval.
     """
     for name in ("klass", "param", "status", "manufacturer", "room_ref", "threshold", "sort", "limit", "level_unknown"):
         if getattr(mine, name) is not None and getattr(mine, name) != getattr(theirs, name):
@@ -50,45 +49,6 @@ def dropped(mine: Parsed, theirs: Parsed) -> str:
         return "it drops the reference to the earlier answer"
     if "levels" in mine.slots() and not (theirs.has_level or "levels" in theirs.slots()):
         return "the question is about levels and it is not"
-    return ""
-
-
-def rewrite_fault(pack, first: Reading, second: Reading) -> str:
-    """Why a planner's rewrite may not stand in for the question; "" when it may.
-
-    A rewrite exists to explain words the rules could not read. It may not
-    make the question wider on the way. What can be checked without a model:
-
-    1. Everything the rules did understand is still there, unchanged. More
-       levels or more identifiers is not more detail, it is a longer list.
-    2. Every number of the question is still in the rewrite, and so is a negation.
-    3. If words were not understood, the rewrite adds a condition. Saying the
-       same thing without those words, or adding only "how many" or the one
-       asset class every asset has, explains nothing.
-
-    What cannot be checked: whether the condition it added is what the
-    unknown words meant. The answer shows the rewrite for that reason.
-    """
-    mine, theirs = first.parsed, second.parsed
-    if (fault := dropped(mine, theirs)):
-        return fault
-    missing = mine.slots() - theirs.slots() - {"param"}     # a parameter is compared by value, above
-    if theirs.has_level:
-        missing.discard("levels")       # "the floor with the corner offices" read as "L4" says which floor
-    if missing:         # e.g. the question was about rooms and the rewrite is about assets
-        return f"it drops what the question was about ({', '.join(sorted(missing))})"
-    if pack.languages.has_negation(first.norm) and not (theirs.status and theirs.status[1]):
-        # "what is not broken" read as "operating assets" may well be right. No rule can tell, and a
-        # negation resolved by a model is exactly the kind of answer that inverts. It stays refused.
-        return "the question has a negation and the rewrite does not"
-    digits = re.compile(r"[0-9]+")
-    if not set(digits.findall(first.norm)) <= set(digits.findall(second.norm)):
-        return "it leaves out a number of the question"
-    added = theirs.slots() - mine.slots() - {"set", "one"}
-    if len(pack.semantic.vocab.get("asset_classes") or {}) < 2:
-        added.discard("klass")
-    if mine.unknown and not added:
-        return "it only leaves out what was not understood"
     return ""
 
 

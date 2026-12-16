@@ -1,0 +1,644 @@
+{
+ "tools": [
+  {
+   "name": "asset_info",
+   "description": "One or more assets, named by an identifier or taken from an earlier answer: their details, one value of each, or the level and room they are in. Give ids, or from_answer. With several assets from the last answer, only show=value with each=true answers for all of them; otherwise it asks which one is meant.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "ids": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "field",
+        "value"
+       ],
+       "properties": {
+        "field": {
+         "type": "string",
+         "enum": [
+          "Maximo ID",
+          "Mark"
+         ],
+         "description": "which identifier"
+        },
+        "value": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "same_asset": {
+      "type": "boolean",
+      "description": "the ids are meant as one asset; say so if they are not"
+     },
+     "show": {
+      "type": "string",
+      "enum": [
+       "details",
+       "location",
+       "value"
+      ],
+      "description": "what to tell about them (default details)"
+     },
+     "param": {
+      "type": "string",
+      "enum": [
+       "DesignLife",
+       "HealthScore",
+       "Manufacturer",
+       "RemainLife",
+       "SerialNum",
+       "StatusDescription",
+       "YRBuilt"
+      ],
+      "description": "the value to give, with show=value"
+     },
+     "each": {
+      "type": "boolean",
+      "description": "with from_answer and show=value: a value for every one of them, instead of asking which one is meant"
+     },
+     "class": {
+      "type": "string",
+      "enum": [
+       "HeatRecoveryUnit"
+      ],
+      "description": "the word the reply uses for them; it does not filter (to keep one class of an earlier answer, use find_assets with from_answer)"
+     },
+     "from_answer": {
+      "type": "boolean",
+      "description": "about the assets the last answer listed: what 'it', 'them' or 'those' mean"
+     }
+    }
+   }
+  },
+  {
+   "name": "find_assets",
+   "description": "Assets in a scope (the whole facility when none is given; levels, a room, or an earlier answer), narrowed by class, status, a numeric condition and maker, and ranked by a value.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "levels": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "levels as a person names them. This facility: Parking, L1 - Block 35, L1 - Block 43, L1 - Block 37, M1, L2, L3, L4, L5, Green Roof Hardscape. A name for several levels (ground floor, ground level, 一楼, 首层) is asked about"
+     },
+     "room": {
+      "type": "string",
+      "description": "a room number, like 401"
+     },
+     "level_applies_to": {
+      "type": "string",
+      "enum": [
+       "asset"
+      ],
+      "description": "with a room and a level: the level is where the asset is, not where the room is"
+     },
+     "class": {
+      "type": "string",
+      "enum": [
+       "HeatRecoveryUnit"
+      ],
+      "description": "only assets of this class"
+     },
+     "status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "value"
+      ],
+      "properties": {
+       "value": {
+        "type": "string",
+        "enum": [
+         "DECOMMISSIONED",
+         "NOT READY",
+         "OPERATING"
+        ],
+        "description": "a status"
+       },
+       "not": {
+        "type": "boolean",
+        "description": "every status but this one"
+       }
+      }
+     },
+     "threshold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "param",
+       "op",
+       "value"
+      ],
+      "properties": {
+       "param": {
+        "type": "string",
+        "enum": [
+         "DesignLife",
+         "HealthScore",
+         "RemainLife",
+         "YRBuilt"
+        ],
+        "description": "a numeric value"
+       },
+       "op": {
+        "type": "string",
+        "enum": [
+         "<",
+         "<=",
+         ">",
+         ">="
+        ],
+        "description": ""
+       },
+       "value": {
+        "type": "number"
+       }
+      }
+     },
+     "maker": {
+      "type": "string",
+      "enum": [
+       "Calder Mechanical",
+       "Northwind Air",
+       "Ostrava HVAC"
+      ],
+      "description": "only assets from this manufacturer"
+     },
+     "sort": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "dir"
+      ],
+      "properties": {
+       "field": {
+        "type": "string",
+        "enum": [
+         "DesignLife",
+         "HealthScore",
+         "RemainLife",
+         "YRBuilt"
+        ],
+        "description": "rank by this value"
+       },
+       "dir": {
+        "type": "string",
+        "enum": [
+         "asc",
+         "desc"
+        ],
+        "description": "asc: lowest first"
+       }
+      }
+     },
+     "limit": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1
+       },
+       {
+        "type": "string",
+        "enum": [
+         "all"
+        ]
+       }
+      ],
+      "description": "with sort: how many to show; all for the whole list in that order"
+     },
+     "group_by": {
+      "type": "string",
+      "enum": [
+       "level"
+      ],
+      "description": "count the assets on each level (with class at most)"
+     },
+     "from_answer": {
+      "type": "boolean",
+      "description": "about the assets the last answer listed: what 'it', 'them' or 'those' mean"
+     }
+    }
+   }
+  },
+  {
+   "name": "rooms_on_levels",
+   "description": "The rooms on one or more levels.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "levels"
+    ],
+    "properties": {
+     "levels": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "levels as a person names them. This facility: Parking, L1 - Block 35, L1 - Block 43, L1 - Block 37, M1, L2, L3, L4, L5, Green Roof Hardscape. A name for several levels (ground floor, ground level, 一楼, 首层) is asked about"
+     }
+    }
+   }
+  }
+ ],
+ "site": {
+  "handlers": {
+   "asset_lookup": "Look up an asset by Maximo ID or Mark and summarise its record.",
+   "asset_param": "Read out one property of one asset (status, remaining life, health, maker, year built).",
+   "asset_location": "Say which level and room an asset is in.",
+   "room_contents": "List the tagged assets inside a room named by its number.",
+   "level_inventory": "List the assets on one level, or on each level named.",
+   "level_rooms": "List the rooms on one level.",
+   "facility_inventory": "Count and list every tagged asset in the building, per level.",
+   "asset_filter": "Filter assets by status, remaining life, health, year built or manufacturer, or rank the worst / oldest.",
+   "set_param": "Read one property for every asset in the last answer.",
+   "clarify_level": "Ask which level when a question needs one; offer only levels that hold assets.",
+   "known_gap": "Say plainly what this building's data does not contain.",
+   "help": "List what this agent can do.",
+   "fallback": "Say the question cannot be answered, and name the words that were not understood; never answer a wider question."
+  },
+  "glossary": {
+   "asset_classes": {
+    "HeatRecoveryUnit": {
+     "label": "Heat Recovery Unit",
+     "aliases": [
+      "hru",
+      "hrus",
+      "heat recovery unit",
+      "heat recovery units",
+      "heat recovery",
+      "热回收机组",
+      "热回收"
+     ]
+    }
+   },
+   "parameters": {
+    "RemainLife": {
+     "label": "remaining life (years)",
+     "aliases": [
+      "remaining life",
+      "remain life",
+      "life left",
+      "years left",
+      "remaining years",
+      "剩余寿命",
+      "还能用几年"
+     ]
+    },
+    "HealthScore": {
+     "label": "health score",
+     "aliases": [
+      "health",
+      "health score",
+      "condition",
+      "健康",
+      "健康分",
+      "状况"
+     ]
+    },
+    "StatusDescription": {
+     "label": "status",
+     "aliases": [
+      "status",
+      "state",
+      "状态"
+     ]
+    },
+    "Manufacturer": {
+     "label": "manufacturer",
+     "aliases": [
+      "manufacturer",
+      "made it",
+      "made by",
+      "who made",
+      "厂家是谁",
+      "谁制造",
+      "谁生产",
+      "maker",
+      "brand",
+      "厂家",
+      "制造商",
+      "品牌",
+      "manufactured by",
+      "manufactured"
+     ]
+    },
+    "YRBuilt": {
+     "label": "year built",
+     "aliases": [
+      "year built",
+      "built",
+      "install year",
+      "installed",
+      "how old",
+      "建造年份",
+      "安装年份",
+      "哪年",
+      "建造"
+     ]
+    },
+    "DesignLife": {
+     "label": "design life (years)",
+     "aliases": [
+      "design life",
+      "设计寿命"
+     ]
+    },
+    "SerialNum": {
+     "label": "serial number",
+     "aliases": [
+      "serial",
+      "serial number",
+      "序列号"
+     ]
+    }
+   },
+   "status_values": {
+    "OPERATING": {
+     "label": "operating",
+     "aliases": [
+      "operating",
+      "running",
+      "in service",
+      "working",
+      "运行",
+      "运行中",
+      "在用"
+     ]
+    },
+    "NOT READY": {
+     "label": "not ready",
+     "aliases": [
+      "not ready",
+      "未就绪"
+     ]
+    },
+    "DECOMMISSIONED": {
+     "label": "decommissioned",
+     "aliases": [
+      "decommissioned",
+      "retired",
+      "退役",
+      "已退役",
+      "停用"
+     ]
+    }
+   },
+   "manufacturers": {
+    "Calder Mechanical": {
+     "label": "Calder Mechanical",
+     "aliases": [
+      "calder"
+     ]
+    },
+    "Northwind Air": {
+     "label": "Northwind Air",
+     "aliases": [
+      "northwind"
+     ]
+    },
+    "Ostrava HVAC": {
+     "label": "Ostrava HVAC",
+     "aliases": [
+      "ostrava"
+     ]
+    }
+   }
+  },
+  "identifiers": [
+   {
+    "field": "Maximo ID",
+    "pattern": "(?<![a-z0-9])5[0-9]{4}(?![a-z0-9])"
+   },
+   {
+    "field": "Mark",
+    "pattern": "(?<![a-z0-9])hru ?[0-9]{3}[a-z]?(?![a-z0-9])"
+   }
+  ],
+  "levels": [
+   "Parking",
+   "L1 - Block 35",
+   "L1 - Block 43",
+   "L1 - Block 37",
+   "M1",
+   "L2",
+   "L3",
+   "L4",
+   "L5",
+   "Green Roof Hardscape"
+  ],
+  "level_aliases": {
+   "M1": [
+    "mezzanine",
+    "夹层"
+   ],
+   "Parking": [
+    "parking",
+    "garage",
+    "car park",
+    "basement",
+    "停车场",
+    "地下室"
+   ],
+   "L1 - Block 35": [
+    "block 35"
+   ],
+   "L1 - Block 37": [
+    "block 37"
+   ],
+   "L1 - Block 43": [
+    "block 43"
+   ]
+  },
+  "level_groups": {
+   "L1": {
+    "members": [
+     "L1 - Block 35",
+     "L1 - Block 37",
+     "L1 - Block 43"
+    ],
+    "aliases": [
+     "ground floor",
+     "ground level",
+     "一楼",
+     "首层"
+    ]
+   }
+  },
+  "rankings": [
+   {
+    "words": [
+     "worst",
+     "lowest",
+     "poorest",
+     "最差",
+     "最低"
+    ],
+    "direction": "asc"
+   },
+   {
+    "words": [
+     "best",
+     "highest",
+     "最好",
+     "最高"
+    ],
+    "direction": "desc"
+   },
+   {
+    "words": [
+     "oldest",
+     "最老",
+     "最旧"
+    ],
+    "field": "YRBuilt",
+    "direction": "asc"
+   },
+   {
+    "words": [
+     "newest",
+     "最新"
+    ],
+    "field": "YRBuilt",
+    "direction": "desc"
+   },
+   {
+    "words": [
+     "soonest",
+     "shortest",
+     "最短"
+    ],
+    "field": "RemainLife",
+    "direction": "asc"
+   }
+  ],
+  "default_rank_field": "HealthScore",
+  "default_rank_limit": 5,
+  "rules": [
+   "A ranking without a limit shows default_rank_limit assets, or every match when a status, a numeric condition or a maker narrows the list.",
+   "A ranking never cuts through a tie: every asset that shares the last place is shown.",
+   "A name for several levels (a level group) is asked about; naming the member levels answers for them.",
+   "The data holds only what the glossary names. Anything else (history, cost, who did something, recalls, leaks, warranties) is not in it: then no tool fits."
+  ],
+  "known_gaps": [
+   {
+    "id": "other-equipment",
+    "words": [
+     "pump",
+     "pumps",
+     "ahu",
+     "ahus",
+     "air handler",
+     "chiller",
+     "boiler",
+     "fan",
+     "fans",
+     "vav",
+     "泵",
+     "水泵",
+     "空调箱",
+     "冷机",
+     "锅炉",
+     "风机"
+    ]
+   },
+   {
+    "id": "no-sensors",
+    "words": [
+     "temperature",
+     "sensor",
+     "sensors",
+     "stream",
+     "streams",
+     "humidity",
+     "温度",
+     "传感器",
+     "湿度"
+    ]
+   },
+   {
+    "id": "no-tickets",
+    "words": [
+     "ticket",
+     "tickets",
+     "work order",
+     "work orders",
+     "工单"
+    ]
+   },
+   {
+    "id": "no-systems",
+    "words": [
+     "air system",
+     "duct",
+     "ducts",
+     "system",
+     "systems",
+     "风管",
+     "系统"
+    ]
+   }
+  ],
+  "learned_phrasings": [
+   {
+    "phrases": [
+     "what needs replacing soon",
+     "what should we replace soon",
+     "what is due for replacement",
+     "anything near end of life"
+    ],
+    "means": "assets with remaining life under 3 years"
+   },
+   {
+    "phrases": [
+     "what is broken",
+     "anything broken",
+     "what is down",
+     "what is out of service"
+    ],
+    "means": "assets not operating"
+   },
+   {
+    "phrases": [
+     "what is on the top floor",
+     "top floor equipment"
+    ],
+    "means": "assets on L5"
+   },
+   {
+    "phrases": [
+     "which units are in the worst shape",
+     "what is in bad shape"
+    ],
+    "means": "5 assets with lowest health score"
+   },
+   {
+    "phrases": [
+     "哪些快到寿命了",
+     "哪些设备需要更换",
+     "哪些要换了"
+    ],
+    "means": "剩余寿命不到 3 年的设备"
+   },
+   {
+    "phrases": [
+     "哪些坏了",
+     "哪些设备有问题"
+    ],
+    "means": "不在运行的设备"
+   }
+  ]
+ }
+}

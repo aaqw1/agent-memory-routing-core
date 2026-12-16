@@ -18,8 +18,8 @@ Now you ask: `which units were recalled`
 2. It could list all 37 units. That would look like an answer, and it would be wrong.
 3. So it replies: I did not understand "recalled".
 
-With an LLM, the word "recalled" is understood. But the data says nothing about recalls, so a good LLM picks no
-question, and there is still no answer. All three LLMs in the benchmark did so.
+With an LLM, the word "recalled" is understood. But the data says nothing about recalls, so a good LLM finds no
+tool for it, and there is still no answer. All three LLMs in the benchmark did so.
 
 That is the rule: if one word is not understood, or the data does not hold it, there is no answer. And when a word
 could mean several things, it asks which one: Snowdon has a level 1 in each of three blocks, so for "ground
@@ -35,9 +35,10 @@ You ask: `which machines are offline`. It does not know "machines" or "offline",
    new wording is refused.
 4. If nothing changed, it is learned. `which machines are offline on L4` now works too.
 
-With an LLM this step is often not needed: in the benchmark, both Claude models read "which machines are
-offline" as "assets not operating" by themselves (Jev did not). A person only reviews what neither the router
-nor the LLM could read.
+With an LLM this step is often not needed to get an answer: in the benchmark, both Claude models read "which
+machines are offline" as "assets not operating" by themselves (Jev did not). You confirm that reading, and the
+question still waits in Eval with the LLM's call, so that a person can teach it and the router reads it without
+the LLM next time.
 
 Only teach a new way to ask for something the data already has. Do not teach it "recalled": this building has no
 records of recalls.
@@ -58,25 +59,24 @@ the person who maintains the site's files (`packs/snowdon/`).
 | MCP | A common way for software to ask another system for data. Here: for the building records |
 | Eval | Teaching a new wording, and checking that the saved test questions are still read the same way |
 | Refused | The agent gave no answer, and said why. This is not a wrong answer |
-| Planner | An optional LLM (an AI language model), see below |
+| LLM | An optional AI language model, asked only when the router cannot read every word; see below |
 
 ## With an LLM
 
-In real use an LLM is connected, and it is given the memory: the glossary, the questions the agent already
-knows (the learned wordings among them) and what the conversation is about. That is how new wordings like "which machines are offline" are understood
-without anyone teaching them. The demo leaves the LLM out, so it shows the path without one: router, handler,
-MCP.
+In real use an LLM is connected. Rules first: when the router reads every word, a handler answers and the LLM
+is not asked. When it does not, the LLM gets the question and the memory (the glossary, the rules the handlers
+count by, the learned wordings, what the conversation is about; no facility data) and proposes one tool call.
+It never answers, so it cannot make up a number.
 
-The LLM only reads the question. It says which known question you mean; the router checks that, a handler
-answers, and the tools give the facts. The LLM never answers by itself, so it cannot make up a number. It can
-pick the wrong question, so the reply then starts with `Read as: "..."` for you to check.
+The router checks the call against what it did read (`agent_core/router/check.py`). If the call keeps all of
+it and adds a condition for the other words, you are asked "Did you mean: ...?" and the answer comes after your
+yes; a call that only puts every match in an order is answered at once, with the unread words named. A call
+that drops or changes what the router read, leaves out a number, or adds nothing is refused, and so is
+"except", "who", or "it" with nothing to point at. Every such reading goes to Eval with the LLM's call.
 
-An LLM app can also call the handlers directly, as MCP tools
-([CUSTOMIZE.md](CUSTOMIZE.md#7-call-the-handlers-as-mcp-tools)). Then no router checks its arguments, and the
-app's model words the reply.
-
-In this repository the LLM is asked when the router cannot read a question in full. How to connect one:
-[CUSTOMIZE.md](CUSTOMIZE.md#1-add-an-llm). How well Claude and Jev did: [BENCHMARK.md](BENCHMARK.md).
+The demo leaves the LLM out. How to connect one: [CUSTOMIZE.md](CUSTOMIZE.md#1-add-an-llm). How well Claude and
+Jev did: [BENCHMARK.md](BENCHMARK.md). An LLM app can also call the handlers directly, as MCP tools
+([CUSTOMIZE.md](CUSTOMIZE.md#7-call-the-handlers-as-mcp-tools)); then no router checks its arguments.
 
 ## Not built yet
 

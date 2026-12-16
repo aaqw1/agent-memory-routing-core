@@ -3,7 +3,7 @@
 - ``handlers.py``  one handler per kind of question, the reading of an answer to "which level?" or
                    "which one?", and the viewer action (isolate and fit assets, rooms, levels)
 - ``skills.py``    the same handlers as three MCP tools, called with arguments instead of words
-- this file        what a conversation remembers, what a planner is given, what Eval may teach
+- this file        what a conversation remembers and what Eval may teach (what the LLM is told: ``skills.py``)
 
 Still outside this folder, and written for buildings: the rules that read a
 question (``router/rules.py``), the glossary lookups (``memory/semantic.py``)
@@ -57,16 +57,6 @@ class AecDomain(Domain):
             parsed.hits.append({"kind": "identifier", "said": "(your choice)",
                                 "means": ", ".join(f"{name} {value}" for name, value in parsed.ids)})
 
-    # ---------------------------------------------------------------- planner
-    def planner_context(self, pack, session: dict[str, Any]) -> dict[str, Any]:
-        vocab = pack.semantic.vocab
-        return {
-            "glossary": {section: sorted(vocab[section]) for section in ALIAS_SECTIONS if vocab.get(section)},
-            "levels": list(pack.semantic.level_names),
-            "session": ({"last_level": session["last_level"]} if session.get("last_level") else {})
-                       | {"last_assets": len(session.get("last_assets") or [])},
-        }
-
     # ----------------------------------------------------------------- skills
     def skill_tools(self, pack) -> list[dict[str, Any]]:
         return skills.tools(pack)
@@ -79,6 +69,33 @@ class AecDomain(Domain):
 
     def skill_output(self, result: dict[str, Any]) -> dict[str, Any]:
         return skills.output(result)
+
+    def plan_tools(self, pack) -> list[dict[str, Any]]:
+        return skills.plan_tools(pack)
+
+    def call_from_plan(self, tool: str, args: dict[str, Any], session: dict[str, Any], lang: str) -> dict[str, Any]:
+        return skills.call_from_plan(tool, args, session, lang)
+
+    def plan_form(self, call: dict[str, Any], session: dict[str, Any]) -> dict[str, Any]:
+        return skills.plan_form(call, session)
+
+    def call_with_reply(self, call: dict[str, Any], reply: dict[str, Any]) -> dict[str, Any]:
+        return skills.call_with_reply(call, reply)
+
+    def skill_facts(self, pack, tool: str, args: dict[str, Any]) -> frozenset:
+        return skills.facts(pack, tool, args)
+
+    def skill_missing(self, pack, parsed, facts: frozenset) -> list[str]:
+        return skills.missing(pack, parsed, facts)
+
+    def skill_numbers(self, args: dict[str, Any]) -> set[str]:
+        return skills.numbers(args)
+
+    def router_context(self, pack, session: dict[str, Any]) -> dict[str, Any]:
+        return skills.router_context(pack, session)
+
+    def describe_call(self, pack, tool: str, args: dict[str, Any], lang: str) -> str:
+        return skills.describe(pack, tool, args, lang)
 
     # ------------------------------------------------------------------- eval
     def taught_terms(self, pack) -> dict[str, list[str]]:

@@ -244,11 +244,11 @@ function renderRouter(out) {
         (x) => learned && x.startsWith(learned + ":") ? "used" : "")),
     el("div", { class: "card wide" },
       el("h3", {}, el("span", { class: "swatch", style: "background: var(--p-llm)" }), "LLM + injected memory"),
-      el("p", { class: "what" }, "Where a question goes when no handler matches."),
+      el("p", { class: "what" }, "Where a question goes when the rules do not read every word."),
       el("div", { class: "none" }, info.llm === "off"
         ? "Off in this demo. Questions no handler matches get an honest \"can't answer\" and go to Eval. " +
-          "Plug in a planner (agent_core/llm_planners/) and it receives the handlers, glossary and session, and may only return one question for the router to try again."
-        : "A planner is configured.")));
+          "Plug in an LLM (agent_core/llm/). It is asked only when the rules do not read every word: it receives the glossary, the rules and the session, never facility data, and proposes one tool call, which the rules check before any handler runs."
+        : "An LLM is configured.")));
   $("router").replaceChildren(box);
 }
 
