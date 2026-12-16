@@ -308,7 +308,7 @@
   "all_of_them": "这 {n} 个都是已标记{noun}:",
   "none_match": "{where}没有符合条件的设备 ({rule})。",
   "n_match": "{where}有 {n} 个符合 ({rule}):",
-  "cant_answer": "这个问题我无法根据该设施的数据回答, 也不会猜。",
+  "cant_answer": "我没能把这句话读成关于该设施数据的问题, 也不会猜。",
   "not_understood": "我只听懂了一部分, 没听懂的是: {words}。我不会把问题放宽来回答。请换个说法; 这个问题已进入 Eval, 等人来说明它的意思。",
   "no_asset": "这个设施里没有 {asked} 这个设备。",
   "asset_you_mean": "你说的设备",

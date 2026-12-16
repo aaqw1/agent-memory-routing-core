@@ -316,7 +316,7 @@
   "all_of_them": "All {n} of them are tagged {noun}:",
   "none_match": "None {where} match ({rule}).",
   "n_match": "{n} {where} match ({rule}):",
-  "cant_answer": "I can't answer that from this facility's data, and I won't guess.",
+  "cant_answer": "I couldn't read that as a question about this facility's data, and I won't guess.",
   "not_understood": "I understood part of that, but not: {words}. I won't answer a wider question than you asked. Try other words; this question is now waiting in Eval for a person to say what it means.",
   "no_asset": "No asset matches {asked} in this facility.",
   "asset_you_mean": "the asset you mean",

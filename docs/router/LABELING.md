@@ -1,5 +1,9 @@
 # Labeling rules for the router sets
 
+The router sets are the questions an LLM's call is scored on: golden-set turns (ids `g`),
+`router_questions.jsonl` (`c`, `x`) and the paraphrase set (`p`). `scripts/score_router.py` scores a recorded run
+against their labels.
+
 These rules say, for one question, what a correct LLM call would be. They are written without looking at the
 handlers, so that a label says what the question means and not what the code happens to do. Two labelers
 label every question on their own; where they differ, a third decides by these rules, and what stays unclear
@@ -30,8 +34,8 @@ question, the label is `refuse`.
 The Chinese questions use the same rules: the Chinese words for each of these are in the pack's
 glossary and in `agent_core/locale/zh.json`.
 
-- **Assets**: "units", "machines", "equipment", "assets", "HRUs", "devices" (and their Chinese forms) all mean every asset
-  (all are Heat Recovery Units). Do not add `class` unless the question names the class and it matters.
+- **Assets**: "units", "machines", "equipment", "assets", "HRUs", "devices" (and their Chinese forms) all mean
+  every asset (all are Heat Recovery Units). Do not add `class` unless the question names the class and it matters.
 - **Status**: the values are OPERATING, NOT READY, DECOMMISSIONED.
   - "operating", "running", "working", "in service", "up" = OPERATING.
   - "not operating", "offline", "down", "broken", "out of order", "out of service", "not working"
