@@ -37,7 +37,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .. import registry
+from .. import lang, registry
 from ..mcp.snapshot import SnapshotTools
 from ..memory.semantic import SemanticMemory
 from ..memory.session import new_session
@@ -87,6 +87,10 @@ class Domain:
         """Put the answer to an open question (what the handlers' ``answer_to`` returned) into the reading."""
 
     # ----------------------------------------------------------------- memory
+    def languages(self) -> lang.Languages:
+        """Every language: the core's words with this domain's own (``locale``) merged in."""
+        return lang.load(self.locale, self.locale_word_keys, self.locale_pattern_keys)
+
     def semantic(self, glossary: dict[str, Any], meta: dict[str, Any], facility: dict[str, Any] | None) -> SemanticMemory:
         """The pack's glossary (``glossary.json``) as semantic memory. ``meta`` is ``pack.json``; ``facility`` the
         snapshot, when the pack has one (a domain may take names from it, as buildings take their levels)."""

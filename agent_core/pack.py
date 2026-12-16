@@ -1,4 +1,4 @@
-"""A facility pack: everything facility-specific, kept out of the engine.
+"""A site pack: everything that belongs to one site, kept out of the engine.
 
     packs/<name>/
       pack.json         name, domain, identifier patterns, which property is the id / tag / status
@@ -39,13 +39,15 @@ class Pack:
     semantic: SemanticMemory
     routes: LearnedRoutes
     facility: dict[str, Any] | None
-    languages: lang.Languages = field(default_factory=lang.load)
+    languages: lang.Languages | None = None     # the core's words and the domain's (``Domain.locale``)
     evals: list[dict[str, Any]] = field(default_factory=list)
     domain: Any = None          # the domain logic (see domains/); found by the name in pack.json when not given
 
     def __post_init__(self) -> None:
         if self.domain is None or isinstance(self.domain, str):
             self.domain = domains.load(self.domain or self.meta.get("domain"))
+        if self.languages is None:
+            self.languages = self.domain.languages()
 
     @classmethod
     def load(cls, folder: str | Path, domain: Any = None) -> "Pack":
@@ -56,7 +58,7 @@ class Pack:
             domain = domains.load(domain or meta.get("domain"))
         facility_path = folder / "facility.json"
         facility = json.loads(facility_path.read_text(encoding="utf-8")) if facility_path.exists() else None
-        languages = lang.load(domain.locale, domain.locale_word_keys, domain.locale_pattern_keys)
+        languages = domain.languages()
         return cls(
             name=meta.get("name", folder.name),
             meta=meta,

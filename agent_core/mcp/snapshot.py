@@ -2,7 +2,7 @@
 
 ``SnapshotTools`` answers a domain's data tools from a pack's ``facility.json``:
 the domain names the tools and writes one method per tool (for buildings:
-``domains/aec/snapshot.py``, with the names and arguments of tandem-mcp).
+``domains/aec/snapshot.py``, with the names and arguments of the live server).
 ``SnapshotMcpServer`` puts them behind the MCP JSON-RPC methods
 (``initialize``, ``tools/list``, ``tools/call``), so the agent talks real MCP
 messages to it, in process, with no network and no key.

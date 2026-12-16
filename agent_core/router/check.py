@@ -9,7 +9,7 @@ compares that call with what the rules did read, and says what the agent does.
 
 ``proposal`` is what the LLM said:
 
-- ``{"tool": ..., "args": {...}}``  a call, in the LLM's own form (``from_answer`` for "them", no keys)
+- ``{"tool": ..., "args": {...}}``  a call, in the LLM's own form (a handler tool's arguments; "them" names no keys)
 - ``{"question": "..."}``           one of the questions the agent already knows, for a model that can only
                                     pick from a list (Jev); ``known_question_call`` reads it into the call
 - ``{"none": "..."}``               no tool fits, and why
