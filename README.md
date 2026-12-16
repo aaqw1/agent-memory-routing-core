@@ -24,7 +24,7 @@ flowchart TD
     U --> RU
     U -- "rules cannot read<br/>every word" --> LLM
     M -.-> RU
-    M -. "injected" .-> LLM
+    M -. "injected,<br/>without tool results" .-> LLM
     C(["LLM app<br/>Claude Code,<br/>Claude Desktop, ..."]) -- "calls a handler as an MCP tool;<br/>the router does not check it" --> H
     subgraph DO ["Handlers and MCP"]
         H["Handler"] --> T["MCP tools<br/>snapshot or your server"]
