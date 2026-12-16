@@ -23,33 +23,16 @@ class Reading:
 
     def signature(self, intent: str | None = None) -> tuple:
         """How the question was read, as plain values: equal signatures give equal answers."""
-        p = self.parsed
-        group = p.level_group or {}
-        return (intent or self.intent, tuple(p.ids), p.klass, p.param, p.status, p.manufacturer, tuple(p.levels),
-                group.get("group"), tuple(group.get("members") or ()), p.level_unknown, p.room_ref, p.threshold,
-                p.sort, p.limit, (p.gap or {}).get("id"),
-                tuple(sorted(p.flags & {"where", "count", "set", "one", "every", "same", "level_apart", "levels"})))
-
+        return (intent or self.intent, *self.parsed.signature())
 
 
 def dropped(mine: Parsed, theirs: Parsed) -> str:
     """What ``mine`` understood and ``theirs`` no longer says, or says differently; "" when nothing is lost.
 
     The same test for everything that puts other words in place of a question:
-    a learned route, an approval in Eval.
+    a learned route, an approval in Eval. Which fields count is the domain's (``Parsed.dropped``).
     """
-    for name in ("klass", "param", "status", "manufacturer", "room_ref", "threshold", "sort", "limit", "level_unknown"):
-        if getattr(mine, name) is not None and getattr(mine, name) != getattr(theirs, name):
-            return f"it changes or drops what the question said ({name})"
-    if (mine.ids and set(mine.ids) != set(theirs.ids)) or (mine.levels and set(mine.levels) != set(theirs.levels)):
-        return "it changes which assets or levels the question named"
-    if (mine.level_group or {}).get("group") not in (None, (theirs.level_group or {}).get("group")):
-        return "it drops the level the question named"
-    if not (mine.flags & {"set", "one"}) <= theirs.flags:
-        return "it drops the reference to the earlier answer"
-    if "levels" in mine.slots() and not (theirs.has_level or "levels" in theirs.slots()):
-        return "the question is about levels and it is not"
-    return ""
+    return mine.dropped(theirs)
 
 
 def read(pack, norm: str, session: dict[str, Any], forced: dict[str, Any] | None = None) -> Reading:
@@ -99,5 +82,5 @@ def read(pack, norm: str, session: dict[str, Any], forced: dict[str, Any] | None
                 parsed.said[word] = as_asked.said[word]
     if forced:
         pack.domain.apply_answer(parsed, forced)
-    intent, reason = decide(parsed, session)
+    intent, reason = decide(parsed, session, pack.domain)
     return Reading(norm=norm, parsed=parsed, intent=intent, reason=reason, route=route, notes=notes)

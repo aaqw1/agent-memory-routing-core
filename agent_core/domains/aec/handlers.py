@@ -13,7 +13,8 @@ from __future__ import annotations
 from typing import Any
 
 from ...router.handlers import CoreHandlers, ToolResultError
-from ...router.rules import Parsed, option_reply, parse
+from ...router.rules import option_reply, parse
+from .reader import BuildingParsed
 from ...text import Cover, fold
 
 MAX_LINES = 12
@@ -58,7 +59,7 @@ class Handlers(CoreHandlers):
             lines.append(self.say("more", n=len(assets) - MAX_LINES))
         return "\n".join(lines)
 
-    def noun(self, p: Parsed, n: int) -> str:
+    def noun(self, p: BuildingParsed, n: int) -> str:
         if p.klass:
             return self.label("asset_classes", p.klass) + ("" if n == 1 else self.pack.languages.plural(self.lang))
         return self.say("asset_one" if n == 1 else "asset_many")
@@ -84,7 +85,7 @@ class Handlers(CoreHandlers):
     def all_assets(self) -> list[dict]:
         return self.rows("list_tagged_assets_with_properties")
 
-    def find_assets(self, p: Parsed) -> list[dict] | dict:
+    def find_assets(self, p: BuildingParsed) -> list[dict] | dict:
         """The assets a question names. "it" after a list of several is asked about, not guessed."""
         everything = self.all_assets()
         if p.ids:
@@ -102,7 +103,7 @@ class Handlers(CoreHandlers):
         found = [a for a in everything if a["key"] in last]
         return self.ask_asset(found) if len(found) > 1 else found
 
-    def with_missing(self, p: Parsed, found: list[dict], text: str) -> str:
+    def with_missing(self, p: BuildingParsed, found: list[dict], text: str) -> str:
         """Two identifiers asked, one found: the answer says which one is not in the facility."""
         have = {str(self.value(a, name)).upper() for a in found for name, _ in p.ids}
         missing = [wanted for _, wanted in p.ids if wanted not in have]
@@ -112,7 +113,7 @@ class Handlers(CoreHandlers):
         assets = self.all_assets()
         return [level for level in self.pack.semantic.level_names if any(a.get("level") == level for a in assets)]
 
-    def ask_level(self, p: Parsed, options: list[str], why: str) -> dict:
+    def ask_level(self, p: BuildingParsed, options: list[str], why: str) -> dict:
         question = self.say("which_level")
         if why == "group":
             question = self.say("group_levels", alias=p.level_group["alias"], n=len(options))
@@ -133,10 +134,10 @@ class Handlers(CoreHandlers):
         return asked
 
     # -------------------------------------------------------------- handlers
-    def do_clarify_level(self, p: Parsed) -> dict:
+    def do_clarify_level(self, p: BuildingParsed) -> dict:
         return self.ask_level(p, self.levels_with_assets(), "missing")
 
-    def do_asset_lookup(self, p: Parsed) -> dict:
+    def do_asset_lookup(self, p: BuildingParsed) -> dict:
         found = self.find_assets(p)
         if isinstance(found, dict):
             return found
@@ -145,7 +146,7 @@ class Handlers(CoreHandlers):
         text = self.say("found", n=len(found), noun=self.noun(p, len(found))) + "\n" + self.asset_list(found)
         return self.assets_result(found, self.with_missing(p, found, text))
 
-    def do_asset_param(self, p: Parsed) -> dict:
+    def do_asset_param(self, p: BuildingParsed) -> dict:
         found = self.find_assets(p)
         if isinstance(found, dict):
             return found
@@ -158,7 +159,7 @@ class Handlers(CoreHandlers):
             lines.append(f'{self.aid(a)} {label}: {value if value not in (None, "") else "-"}')
         return self.assets_result(found, self.with_missing(p, found, "\n".join(lines)))
 
-    def do_asset_location(self, p: Parsed) -> dict:
+    def do_asset_location(self, p: BuildingParsed) -> dict:
         found = self.find_assets(p)
         if isinstance(found, dict):
             return found
@@ -186,7 +187,7 @@ class Handlers(CoreHandlers):
     def room_by_number(self, number: str) -> dict | None:
         return next((r for r in self.rows("list_rooms") if (r.get("number") or "").upper() == number), None)
 
-    def do_room_contents(self, p: Parsed) -> dict:
+    def do_room_contents(self, p: BuildingParsed) -> dict:
         room = self.room_by_number(p.room_ref)
         if room is None:
             return self.no_room(p)
@@ -205,7 +206,7 @@ class Handlers(CoreHandlers):
         result["focus_rooms"] = [room]
         return result
 
-    def scope_levels(self, p: Parsed) -> list[str] | dict:
+    def scope_levels(self, p: BuildingParsed) -> list[str] | dict:
         if p.level_unknown:
             known = ", ".join(level["name"] for level in self.rows("list_levels"))
             return {"text": self.say("no_such_level", level=p.level_unknown, known=known), "missed": True}
@@ -213,7 +214,7 @@ class Handlers(CoreHandlers):
             return self.ask_level(p, p.level_group["members"], "group")
         return p.levels
 
-    def do_level_inventory(self, p: Parsed) -> dict:
+    def do_level_inventory(self, p: BuildingParsed) -> dict:
         levels = self.scope_levels(p)
         if isinstance(levels, dict):
             return levels
@@ -230,7 +231,7 @@ class Handlers(CoreHandlers):
         result["focus_levels"] = levels
         return result
 
-    def do_level_rooms(self, p: Parsed) -> dict:
+    def do_level_rooms(self, p: BuildingParsed) -> dict:
         levels = self.scope_levels(p)
         if isinstance(levels, dict):
             return levels
@@ -245,7 +246,7 @@ class Handlers(CoreHandlers):
                 "items": [{"kind": "room", "label": r["name"], "sub": r["level"]} for r in rooms[:MAX_LINES]],
                 "focus_rooms": rooms, "focus_levels": levels, "remember": {"last_level": where}}
 
-    def do_facility_inventory(self, p: Parsed) -> dict:
+    def do_facility_inventory(self, p: BuildingParsed) -> dict:
         assets = self.all_assets()
         if p.klass:
             assets = [a for a in assets if self.is_class(a, p.klass)]
@@ -257,7 +258,7 @@ class Handlers(CoreHandlers):
         head = self.say("facility_total", n=len(assets), noun=self.noun(p, len(assets)), summary=summary)
         return self.assets_result(assets, head + "\n" + self.asset_list(assets))
 
-    def room_on_level(self, p: Parsed, room: dict, assets: list[dict], said: list[str]) -> list[dict]:
+    def room_on_level(self, p: BuildingParsed, room: dict, assets: list[dict], said: list[str]) -> list[dict]:
         """A level named next to a room says where the room is: room 401 is not on L5. It is the room's
         level that counts, not the unit's (a unit in a two-storey room hangs a level up)."""
         named = list(p.levels) + list((p.level_group or {}).get("members", []))
@@ -266,7 +267,7 @@ class Handlers(CoreHandlers):
             return [a for a in assets if a.get("level") in named]
         return assets if room["level"] in named else []
 
-    def do_asset_filter(self, p: Parsed) -> dict:
+    def do_asset_filter(self, p: BuildingParsed) -> dict:
         last = self.session.get("last_assets")
         said: list[str] = []
         if "set" in p.flags and last is not None:
@@ -348,7 +349,7 @@ class Handlers(CoreHandlers):
         return self.assets_result(kept, self.say("n_match", n=len(kept), where=where, rule=rule)
                                   + "\n" + self.asset_list(kept))
 
-    def do_set_param(self, p: Parsed) -> dict:
+    def do_set_param(self, p: BuildingParsed) -> dict:
         last = self.session.get("last_assets") or []
         assets = [a for a in self.all_assets() if a["key"] in last]
         lines = [f"- {self.aid(a)}: {self.shown(p.param, self.value(a, p.param))}" for a in assets]
@@ -414,7 +415,7 @@ class Handlers(CoreHandlers):
             return {"ids": [(self.fields["id"], chosen[0])]}
         return {"levels": list(dict.fromkeys(list(pending.get("keep") or []) + chosen))}
 
-    def trace_references(self, p: Parsed, intent: str) -> None:
+    def trace_references(self, p: BuildingParsed, intent: str) -> None:
         last = self.session.get("last_assets") or []
         if intent in ("asset_lookup", "asset_param", "asset_location") and not p.ids and last:
             self.step("memory", "session", f'"it" -> the last answer ({len(last)} asset{"s" * (len(last) != 1)})')
@@ -439,11 +440,11 @@ class Handlers(CoreHandlers):
     # --------------------------------------------------------------- misc
     # "missed": what was asked about does not exist. Nothing was answered, so the list an earlier answer
     # gave stays what "them" and "it" point at.
-    def no_asset(self, p: Parsed) -> dict:
+    def no_asset(self, p: BuildingParsed) -> dict:
         asked = ", ".join(v for _, v in p.ids) or self.say("asset_you_mean")
         return {"text": self.say("no_asset", asked=asked), "missed": True}
 
-    def no_room(self, p: Parsed) -> dict:
+    def no_room(self, p: BuildingParsed) -> dict:
         return {"text": self.say("no_such_room", room=p.room_ref), "missed": True}
 
     def is_class(self, asset: dict, klass: str) -> bool:

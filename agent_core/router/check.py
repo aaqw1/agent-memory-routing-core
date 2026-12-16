@@ -136,7 +136,7 @@ def decide(pack, reading: Reading, norm: str, session: dict[str, Any], lang: str
     # A negation the rules did not read is never answered without a confirmation, and the condition next to
     # it may be the inverse ("health not above 50" read as "> 50"). A ranking that shows only the top few
     # changes which assets are shown, and its direction is the LLM's guess: confirmed too.
-    negation = pack.languages.has_negation(norm) and not (p.status and p.status[1])
+    negation = pack.languages.has_negation(norm) and not p.negation_read
     # "the three ...": a count in words the rules did not read (count_words). Showing every match would drop it.
     counted = _words_in(pack, "count_words", " ".join(p.unknown or p.unused))
     if added and all(fact.split(" ")[0] in ("sort", "limit") for fact in added) and not negation \

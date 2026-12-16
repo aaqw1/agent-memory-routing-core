@@ -41,6 +41,7 @@ from ..mcp.snapshot import SnapshotTools
 from ..memory.semantic import SemanticMemory
 from ..memory.session import new_session
 from ..router.handlers import CoreHandlers
+from ..router.rules import Parsed, Reader
 
 DEFAULT = "aec"         # for a pack.json written before packs named their domain
 
@@ -54,6 +55,24 @@ class Domain:
     clarifies: frozenset = frozenset()  # intents that only ask a question back: Eval teaches no route to one
     alias_sections: tuple = ()          # glossary sections shaped {term: {"aliases": [...]}}
     word_sections: tuple = ()           # glossary sections that are flat word lists
+    reader: type = Reader               # reads a question into a Parsed: the core's steps and the domain's own
+    uses: dict = {}                     # intent -> the slots its handler does something with; any other stops it
+
+    # ---------------------------------------------------------------- reading
+    def pick(self, parsed: Parsed, session: dict[str, Any]) -> tuple[str, str]:
+        """(intent, reason): which handler answers, after help and a known gap. The rules are tried in an
+        order the domain documents; the first that matches wins. The core then refuses it when the question
+        holds words nothing explained, or more than the handler uses (``uses``)."""
+        return "fallback", "no rule matched"
+
+    def refer_back(self, parsed: Parsed, session: dict[str, Any], ones: str, which: str, there: str) -> None:
+        """Before ``pick``: what "the ... ones" (``ones``), "which ones" (``which``) and "there" (``there``)
+        point at, when the question names nothing itself. Each is the words said, or "". A domain that
+        remembers an earlier list sets the ``set`` flag here; with nothing to point at, "there" is not
+        understood."""
+        if there and not (parsed.ids or parsed.flags & {"one", "set"}):
+            parsed.unknown.append(there)
+            parsed.flags.add("no_place")
 
     # ---------------------------------------------------------------- session
     def new_session(self) -> dict[str, Any]:

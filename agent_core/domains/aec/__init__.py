@@ -16,6 +16,7 @@ from typing import Any
 
 from .. import Domain
 from . import handler_tools
+from . import reader as rules
 from .handlers import Handlers
 from .semantic import ALIAS_SECTIONS, LEVEL_ALIASES, WORD_SECTIONS, BuildingGlossary
 from .snapshot import TandemSnapshot
@@ -28,6 +29,15 @@ class AecDomain(Domain):
     clarifies = frozenset({"clarify_level"})
     alias_sections = ALIAS_SECTIONS
     word_sections = WORD_SECTIONS
+    reader = rules.BuildingReader
+    uses = rules.USES
+
+    # ---------------------------------------------------------------- reading
+    def pick(self, parsed, session: dict[str, Any]) -> tuple[str, str]:
+        return rules.pick(parsed, session)
+
+    def refer_back(self, parsed, session: dict[str, Any], ones: str, which: str, there: str) -> None:
+        rules.refer_back(parsed, session, ones, which, there)
 
     # ---------------------------------------------------------------- session
     def new_session(self) -> dict[str, Any]:
