@@ -1,0 +1,123 @@
+"""Serve a pack's skills as MCP tools over stdio: its handlers, called with arguments instead of words.
+
+    python -m agent_core.mcp.skills [packs/snowdon] [--live NAME] [--log calls.jsonl]
+    python path/to/scripts/skill_server.py [...]        # the same, started from any folder
+
+An MCP client (Claude Desktop, Claude Code, your own agent) lists the tools and its model fills in the
+arguments. Each call runs the same playbook, data tools and handler as a question in the chat, on the
+pack's saved data (or on a live system with ``--live``), and returns the answer as text and as JSON.
+
+Arguments are checked before anything runs: a tool, an argument or a value the pack does not know is
+answered with ``isError`` and what is allowed, so the model can correct itself. What is not checked here
+is whether the arguments are what the user meant: in a chat turn, that is the router's part.
+``--log`` appends one line per call (tool, arguments, refused or not), as a receipt of what was called.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+from ..agent import Agent
+from ..pack import Pack
+
+PROTOCOL_VERSION = "2025-06-18"
+DEFAULT_PACK = Path(__file__).resolve().parents[2] / "packs" / "snowdon"
+
+
+class SkillMcpServer:
+    """MCP methods over an agent's skills. ``handle`` takes and returns JSON-RPC dicts."""
+
+    def __init__(self, agent: Agent, log: Path | None = None):
+        self.agent = agent
+        self.tools = agent.pack.domain.skill_tools(agent.pack)
+        self.names = [tool["name"] for tool in self.tools]
+        self.log = log
+
+    def handle(self, message: dict[str, Any]) -> dict[str, Any] | None:
+        method, msg_id = message.get("method"), message.get("id")
+        if msg_id is None:
+            return None         # a notification, e.g. notifications/initialized
+        if method == "initialize":
+            result = {"protocolVersion": PROTOCOL_VERSION, "capabilities": {"tools": {"listChanged": False}},
+                      "serverInfo": {"name": f"skills ({self.agent.pack.name})", "version": "0.1.0"}}
+        elif method == "ping":
+            result = {}
+        elif method == "tools/list":
+            result = {"tools": self.tools}
+        elif method == "tools/call":
+            params = message.get("params") or {}
+            if not isinstance(params, dict):
+                return _error(msg_id, -32602, "params must be an object")
+            name = params.get("name")
+            if name not in self.names:
+                return _error(msg_id, -32602, f'unknown tool "{name}" (tools: {", ".join(self.names)})')
+            result = self.call(name, params.get("arguments") or {})
+        else:
+            return _error(msg_id, -32601, f"unknown method {method}")
+        return {"jsonrpc": "2.0", "id": msg_id, "result": result}
+
+    def call(self, name: str, args: Any) -> dict[str, Any]:
+        try:
+            turn = self.agent.call_skill(name, args)
+        except ValueError as exc:      # an argument or a value the pack does not know: say what is allowed
+            self.receipt(name, args, str(exc))
+            return {"content": [{"type": "text", "text": str(exc)}], "isError": True}
+        except Exception as exc:        # a fault below the handler: report it, keep serving
+            self.receipt(name, args, f"failed: {exc}")
+            return {"content": [{"type": "text", "text": f"the skill failed: {type(exc).__name__}: {exc}"}],
+                    "isError": True}
+        out = self.agent.pack.domain.skill_output(turn)
+        if turn.get("failed"):          # the data source failed: the text says so, and it is not an answer
+            self.receipt(name, args, f'failed: {out["text"]}')
+            return {"content": [{"type": "text", "text": out["text"]}], "isError": True}
+        self.receipt(name, args, "")
+        return {"content": [{"type": "text", "text": out["text"]}], "structuredContent": out, "isError": False}
+
+    def receipt(self, name: str, args: Any, refused: str) -> None:
+        if self.log:
+            with self.log.open("a", encoding="utf-8") as out:
+                out.write(json.dumps({"at": int(time.time()), "tool": name, "arguments": args,
+                                      "refused": refused}, ensure_ascii=False) + "\n")
+
+
+def _error(msg_id: Any, code: int, message: str) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": code, "message": message}}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Serve a pack's skills as MCP tools over stdio.")
+    parser.add_argument("pack", nargs="?", type=Path, default=DEFAULT_PACK, help="the pack folder (default: Snowdon)")
+    parser.add_argument("--live", metavar="NAME", help="answer from a live system in agent_core/systems/")
+    parser.add_argument("--log", type=Path, help="append one line per call to this file")
+    args = parser.parse_args(argv)
+    pack = Pack.load(args.pack)
+    tools = None
+    if args.live:
+        from .. import systems
+        tools = systems.connect(args.live, pack)
+    server = SkillMcpServer(Agent(pack, tools=tools), args.log)
+    sys.stdin.reconfigure(encoding="utf-8", errors="replace")
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    for line in sys.stdin:
+        try:
+            message = json.loads(line)
+        except (ValueError, RecursionError):
+            continue                    # not a protocol line
+        if not isinstance(message, dict):
+            continue
+        try:
+            reply = server.handle(message)
+        except Exception as exc:        # one bad message must not stop the server
+            reply = _error(message.get("id"), -32603, f"{type(exc).__name__}: {exc}")
+        if reply is not None:
+            sys.stdout.write(json.dumps(reply, ensure_ascii=False) + "\n")
+            sys.stdout.flush()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

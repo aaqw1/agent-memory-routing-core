@@ -10,6 +10,7 @@ room or a unit is. A domain supplies that:
                        "it" and "them" point at
 - ``planner_context``  the part of memory an LLM planner is given
 - ``taught_terms``     the glossary terms Eval may teach a new word for
+- ``skill_tools``      optional: the handlers as MCP tools, called with arguments instead of words
 
 This is logic, not memory: what the words of one site mean, its playbooks and
 its learned routes are data, and live in that site's pack (``packs/<site>/``).
@@ -82,6 +83,26 @@ class Domain:
         if entry is None:
             raise ValueError(f"no {section} term named {term}")
         return entry.setdefault("aliases", []), [section, term, "aliases"]
+
+
+    # ----------------------------------------------------------------- skills
+    def skill_tools(self, pack) -> list[dict[str, Any]]:
+        """The handlers as MCP tools (name, description, inputSchema, ...). A domain may offer none."""
+        return []
+
+    def skill_call(self, reading, intent: str, session: dict[str, Any], lang: str) -> dict[str, Any] | None:
+        """The same answer as one skill call, ``{"tool", "args"}``; None when the answer is not a skill's
+        (help, a known gap, no handler, a question the router asks before any handler runs)."""
+        return None
+
+    def reading_from_args(self, pack, tool: str, args: dict[str, Any]) -> tuple[str, Any, dict[str, Any], str]:
+        """(intent, reading, session keys, reply language) for a skill call. Raises ValueError for a tool or
+        an argument the pack does not know."""
+        raise ValueError(f'this domain offers no skills (asked for "{tool}")')
+
+    def skill_output(self, result: dict[str, Any]) -> dict[str, Any]:
+        """What a skill call returns to an MCP client, from the turn's result."""
+        return {"text": result["reply"]["text"]}
 
 
 def names() -> list[str]:

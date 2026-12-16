@@ -2,6 +2,7 @@
 
 - ``handlers.py``  one handler per kind of question, the reading of an answer to "which level?" or
                    "which one?", and the viewer action (isolate and fit assets, rooms, levels)
+- ``skills.py``    the same handlers as three MCP tools, called with arguments instead of words
 - this file        what a conversation remembers, what a planner is given, what Eval may teach
 
 Still outside this folder, and written for buildings: the rules that read a
@@ -14,6 +15,7 @@ from typing import Any
 
 from .. import Domain
 from ...memory.semantic import ALIAS_SECTIONS
+from . import skills
 from .handlers import Handlers
 
 LEVEL_ALIASES = "level_aliases"         # a level has no glossary entry of its own: its other names are listed here
@@ -64,6 +66,19 @@ class AecDomain(Domain):
             "session": ({"last_level": session["last_level"]} if session.get("last_level") else {})
                        | {"last_assets": len(session.get("last_assets") or [])},
         }
+
+    # ----------------------------------------------------------------- skills
+    def skill_tools(self, pack) -> list[dict[str, Any]]:
+        return skills.tools(pack)
+
+    def skill_call(self, reading, intent: str, session: dict[str, Any], lang: str) -> dict[str, Any] | None:
+        return skills.call_from_reading(reading, intent, session, lang)
+
+    def reading_from_args(self, pack, tool: str, args: dict[str, Any]):
+        return skills.reading_from_args(pack, tool, args)
+
+    def skill_output(self, result: dict[str, Any]) -> dict[str, Any]:
+        return skills.output(result)
 
     # ------------------------------------------------------------------- eval
     def taught_terms(self, pack) -> dict[str, list[str]]:

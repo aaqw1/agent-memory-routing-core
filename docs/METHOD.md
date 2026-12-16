@@ -71,6 +71,10 @@ The LLM only reads the question. It says which known question you mean; the rout
 answers, and the tools give the facts. The LLM never answers by itself, so it cannot make up a number. It can
 pick the wrong question, so the reply then starts with `Read as: "..."` for you to check.
 
+An LLM app can also call the handlers directly, as MCP tools
+([CUSTOMIZE.md](CUSTOMIZE.md#7-call-the-handlers-as-mcp-tools)). Then no router checks its arguments, and the
+app's model words the reply.
+
 In this repository the LLM is asked when the router cannot read a question in full. How to connect one:
 [CUSTOMIZE.md](CUSTOMIZE.md#1-add-an-llm). How well Claude and Jev did: [BENCHMARK.md](BENCHMARK.md).
 

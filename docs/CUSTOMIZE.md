@@ -11,6 +11,7 @@ change one and keep the rest.
 | Get answers in another language | [4. Add a language](#4-add-a-language) |
 | Show the answers in my own 3D viewer | [5. Use your own viewer](#5-use-your-own-viewer) |
 | Use it for something other than buildings | [6. Another field](#6-another-field) |
+| Let an LLM app (Claude Desktop, Claude Code, your own) call the handlers itself | [7. Call the handlers as MCP tools](#7-call-the-handlers-as-mcp-tools) |
 
 ## 1. Add an LLM
 
@@ -132,3 +133,40 @@ Not finished: the code that reads a question (`agent_core/router/rules.py`), the
 prompt still know about levels and rooms.
 A field shaped like a building is the closest fit: places that hold tagged equipment, such as a plant or a
 campus. It has not been tried.
+
+## 7. Call the handlers as MCP tools
+
+The handlers are also three MCP tools, so an LLM app that calls tools itself can use them directly:
+
+| Tool | What it answers |
+|---|---|
+| `asset_info` | Named assets, or the ones an earlier answer listed: their details, one value, or where they are. Of several listed ones, only one value of each is answered for all; details or a location ask which one is meant |
+| `find_assets` | Assets in the building, on levels, in a room or in an earlier answer, narrowed by class, status, a number or the maker, and ranked |
+| `rooms_on_levels` | The rooms on one or more levels |
+
+Start the server. It runs from any folder:
+
+```
+python path/to/scripts/skill_server.py path/to/packs/snowdon
+```
+
+In the MCP settings of Claude Desktop, Claude Code or another client, with full paths:
+
+```
+{"mcpServers": {"building": {"command": "python",
+  "args": ["/full/path/to/scripts/skill_server.py", "/full/path/to/packs/snowdon"]}}}
+```
+
+Each call runs the same handler as a question in the chat, so the numbers are counted by code, not by the
+model. The app's model still words the reply to the user from the tool's text: check the reply against it.
+A status or a maker the pack does not know is refused with the values it does know, so the model can try again.
+A level the facility does not have is answered as such. A name for several levels, or "it" for several assets,
+is asked about (`choose`), and the model calls again with one or more of the options. A failure of the data
+source is an error, not an answer.
+
+What a call does not get is the router's check that the arguments say what the user meant: the model chooses
+them, and nothing compares them with the user's own words. In the chat, every answer a tool can give shows
+the same call in its trace (`as a skill call`).
+
+Add `--live mcp_server` to answer from live data (set `MCP_SERVER_COMMAND` as in part 2; in the client
+settings, under `"env"`), and `--log calls.jsonl` to keep one line per call.
