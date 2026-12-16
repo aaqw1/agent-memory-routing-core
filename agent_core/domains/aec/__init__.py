@@ -15,11 +15,10 @@ from __future__ import annotations
 from typing import Any
 
 from .. import Domain
-from ...memory.semantic import ALIAS_SECTIONS
 from . import handler_tools
 from .handlers import Handlers
-
-LEVEL_ALIASES = "level_aliases"         # a level has no glossary entry of its own: its other names are listed here
+from .semantic import ALIAS_SECTIONS, LEVEL_ALIASES, WORD_SECTIONS, BuildingGlossary
+from .snapshot import TandemSnapshot
 
 
 class AecDomain(Domain):
@@ -28,6 +27,7 @@ class AecDomain(Domain):
     referent = "last_assets"
     clarifies = frozenset({"clarify_level"})
     alias_sections = ALIAS_SECTIONS
+    word_sections = WORD_SECTIONS
 
     # ---------------------------------------------------------------- session
     def new_session(self) -> dict[str, Any]:
@@ -57,6 +57,17 @@ class AecDomain(Domain):
             parsed.ids = [tuple(pair) for pair in answer["ids"]]
             parsed.hits.append({"kind": "identifier", "said": "(your choice)",
                                 "means": ", ".join(f"{name} {value}" for name, value in parsed.ids)})
+
+    # ----------------------------------------------------------------- memory
+    def semantic(self, glossary: dict[str, Any], meta: dict[str, Any], facility: dict[str, Any] | None) -> BuildingGlossary:
+        return BuildingGlossary.load(glossary, meta, facility)
+
+    def describe(self, pack) -> dict[str, Any]:
+        return {"levels": len(pack.semantic.level_names)}
+
+    # ------------------------------------------------------------- data tools
+    def snapshot_tools(self, facility: dict[str, Any]) -> TandemSnapshot:
+        return TandemSnapshot(facility)
 
     # ---------------------------------------------------------- handler tools
     def handler_tools(self, pack) -> list[dict[str, Any]]:

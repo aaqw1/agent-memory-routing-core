@@ -14,13 +14,16 @@ import json
 import sys
 from pathlib import Path
 
-from .snapshot import SnapshotMcpServer, SnapshotTools
+from ..pack import Pack
+from .snapshot import SnapshotMcpServer
 
 
 def main() -> int:
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "packs" / "snowdon"
-    facility = json.loads((folder / "facility.json").read_text(encoding="utf-8"))
-    server = SnapshotMcpServer(SnapshotTools(facility), name=folder.name)
+    pack = Pack.load(folder)            # its domain names the tools
+    if not pack.facility:
+        sys.exit(f"{folder} has no facility.json to serve")
+    server = SnapshotMcpServer(pack.domain.snapshot_tools(pack.facility), name=folder.name)
     for stream in (sys.stdin, sys.stdout):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")

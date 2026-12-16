@@ -1,7 +1,7 @@
 """MCP: the only way facts reach the agent.
 
 - ``McpClient``          JSON-RPC client (initialize, tools/list, tools/call)
-- ``SnapshotMcpServer``  demo server answering tandem-mcp tool names from a recorded snapshot
+- ``SnapshotMcpServer``  demo server answering a domain's data tools from a recorded snapshot
 - ``stdio.StdioTransport`` runs any MCP server as a subprocess (not available in the browser)
 
 The other direction is ``handler_server``: it offers a pack's handler tools to an LLM app (run it as a
@@ -13,9 +13,11 @@ from .client import InProcessTransport, McpClient, McpError
 from .snapshot import SnapshotMcpServer, SnapshotTools
 
 
-def snapshot_client(facility: dict) -> McpClient:
-    """An MCP client wired to the in-process snapshot server."""
-    return McpClient(InProcessTransport(SnapshotMcpServer(SnapshotTools(facility))))
+def snapshot_client(pack, facility: dict | None = None) -> McpClient:
+    """An MCP client wired to the in-process snapshot server: the pack's domain names the tools, and they
+    answer from ``facility`` (the pack's own ``facility.json`` when left out)."""
+    return McpClient(InProcessTransport(SnapshotMcpServer(pack.domain.snapshot_tools(
+        pack.facility if facility is None else facility))))
 
 
 __all__ = ["InProcessTransport", "McpClient", "McpError", "SnapshotMcpServer", "SnapshotTools", "snapshot_client"]

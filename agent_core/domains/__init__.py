@@ -37,6 +37,8 @@ import sys
 from typing import Any
 
 from .. import registry
+from ..mcp.snapshot import SnapshotTools
+from ..memory.semantic import SemanticMemory
 from ..memory.session import new_session
 from ..router.handlers import CoreHandlers
 
@@ -51,6 +53,7 @@ class Domain:
     referent: str | None = None         # the session key "it" and "them" point at; None: no pronouns here
     clarifies: frozenset = frozenset()  # intents that only ask a question back: Eval teaches no route to one
     alias_sections: tuple = ()          # glossary sections shaped {term: {"aliases": [...]}}
+    word_sections: tuple = ()           # glossary sections that are flat word lists
 
     # ---------------------------------------------------------------- session
     def new_session(self) -> dict[str, Any]:
@@ -59,6 +62,16 @@ class Domain:
 
     def apply_answer(self, parsed, answer: dict[str, Any]) -> None:
         """Put the answer to an open question (what the handlers' ``answer_to`` returned) into the reading."""
+
+    # ----------------------------------------------------------------- memory
+    def semantic(self, glossary: dict[str, Any], meta: dict[str, Any], facility: dict[str, Any] | None) -> SemanticMemory:
+        """The pack's glossary (``glossary.json``) as semantic memory. ``meta`` is ``pack.json``; ``facility`` the
+        snapshot, when the pack has one (a domain may take names from it, as buildings take their levels)."""
+        return SemanticMemory(glossary, self.alias_sections, self.word_sections)
+
+    def describe(self, pack) -> dict[str, Any]:
+        """What a pack of this domain adds to ``Pack.describe()`` (counts only, no data)."""
+        return {}
 
     # ------------------------------------------------------------------- eval
     def taught_terms(self, pack) -> dict[str, list[str]]:
@@ -76,6 +89,12 @@ class Domain:
             raise ValueError(f"no {section} term named {term}")
         return entry.setdefault("aliases", []), [section, term, "aliases"]
 
+
+    # ------------------------------------------------------------- data tools
+    def snapshot_tools(self, facility: dict[str, Any]) -> SnapshotTools:
+        """The data tools the handlers call, answered from a recorded snapshot (a pack's ``facility.json``).
+        A domain without them is given its tools: ``Agent(pack, tools=...)``."""
+        return SnapshotTools(facility)
 
     # ---------------------------------------------------------- handler tools
     def handler_tools(self, pack) -> list[dict[str, Any]]:

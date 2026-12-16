@@ -5,7 +5,8 @@ from pathlib import Path
 
 from agent_core import Agent, Pack
 from agent_core.eval import approve_alias, approve_route
-from agent_core.mcp import SnapshotTools, snapshot_client
+from agent_core.domains.aec.snapshot import TandemSnapshot
+from agent_core.mcp import snapshot_client
 
 PACK = Path(__file__).resolve().parents[1] / "packs" / "snowdon"
 
@@ -26,11 +27,11 @@ class McpTest(unittest.TestCase):
         pack = Pack.load(PACK)
 
         class OneWideRead:      # answers every tool name from one wider read, as an adapter may
-            client = snapshot_client(pack.facility)
+            client = snapshot_client(pack)
 
             def call(self, name, args):
                 assets = self.client.call("list_tagged_assets_with_properties", {})
-                return SnapshotTools({**pack.facility, "assets": assets}).call(name, args)
+                return TandemSnapshot({**pack.facility, "assets": assets}).call(name, args)
 
         r = Agent(pack, tools=OneWideRead()).turn("show assets on level L4")
         mcp = [s for s in r["trace"] if s["part"] == "mcp"]
@@ -73,7 +74,7 @@ class McpTest(unittest.TestCase):
             if str(props["Maximo ID"]) == best:
                 del props["HealthScore"]
             props["StatusDescription"] = props["StatusDescription"].title()
-        agent = Agent(pack, tools=snapshot_client(facility))
+        agent = Agent(pack, tools=snapshot_client(pack, facility))
         self.assertNotEqual(best, agent.turn("the best unit")["reply"]["viewer_action"]["assets"][0]["id"])
         self.assertEqual(27, len(agent.turn("operating assets")["reply"]["viewer_action"]["assets"]))
         self.assertEqual(10, len(agent.turn("assets not operating")["reply"]["viewer_action"]["assets"]))

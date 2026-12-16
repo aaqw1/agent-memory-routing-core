@@ -159,12 +159,11 @@ class DomainFolderTest(unittest.TestCase):
     def test_a_domain_object_from_code_is_used_as_it_is(self):
         aec = domains.load("aec")
 
-        class Mine(domains.Domain):
+        class Mine(type(aec)):          # buildings, as they are, with one more thing remembered
             name = "mine"
-            handlers = aec.handlers
 
             def new_session(self):
-                return {**aec.new_session(), "mine": True}
+                return {**super().new_session(), "mine": True}
 
         mine = Mine()
         pack = Pack.load(PACK, domain=mine)

@@ -4,9 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ..text import fold, mentions_all, normalize, rx
-
-ALIAS_SECTIONS = ("asset_classes", "parameters", "status_values", "manufacturers")
+from ..text import mentions_all, normalize
 
 
 class SemanticMemory:
@@ -14,12 +12,18 @@ class SemanticMemory:
 
     Every lookup returns the matches it used, so the router can tell which
     words of a question were explained and which were not.
+
+    Which sections a glossary has is the domain's (``Domain.semantic``):
+    ``alias_sections`` hold terms with other names (``{term: {"aliases": [...]}}``),
+    ``word_sections`` are flat word lists. Some sections are the same in every
+    domain: ``parameters`` (fields, with ``numeric``, ``range``, ``unit_words``),
+    ``rankings``, ``known_gaps`` and ``filler_words``.
     """
 
-    def __init__(self, vocab: dict[str, Any], level_names: list[str], level_number_format: str = "L{n}"):
+    def __init__(self, vocab: dict[str, Any], alias_sections: tuple = (), word_sections: tuple = ()):
         self.vocab = vocab
-        self.level_names = level_names
-        self.level_number_format = level_number_format
+        self.alias_sections = tuple(alias_sections)
+        self.word_sections = tuple(word_sections)
 
     # ------------------------------------------------------------- glossary
     def lookup(self, section: str, text: str, skip: tuple = ()) -> tuple[str, list[re.Match]] | None:
@@ -41,7 +45,7 @@ class SemanticMemory:
         return (best[1], found[best[1]]) if best else None
 
     def words(self, section: str, text: str) -> list[re.Match]:
-        """Every mention of any word of a flat word list (asset_words, room_words)."""
+        """Every mention of any word of a flat word list (one of ``word_sections``)."""
         return [hit for word in self.vocab.get(section) or [] for hit in mentions_all(text, word)]
 
     def label(self, section: str, canonical: str, lang: str = "en") -> str:
@@ -93,20 +97,22 @@ class SemanticMemory:
                     return {**gap, "word": word, "match": hits[0]}
         return None
 
+    def names(self) -> list[tuple[str, str, list[str]]]:
+        """Every name each term goes by, as (section, term, names), in the order a clash is reported."""
+        return [(section, canonical, [canonical, *entry.get("aliases", [])])
+                for section in self.alias_sections for canonical, entry in (self.vocab.get(section) or {}).items()]
+
+    def kind(self, section: str) -> str:
+        """How a clash names the section a term is in."""
+        return section
+
     def taken_by(self, word: str) -> str | None:
         """Where ``word`` already means something, so Eval cannot teach it a second meaning."""
         word = normalize(word)
-        for section in ALIAS_SECTIONS:
-            for canonical, entry in (self.vocab.get(section) or {}).items():
-                if word in {normalize(a) for a in [canonical, *entry.get("aliases", [])]}:
-                    return f"{section} / {canonical}"
-        for name in self.level_names:
-            if word in {normalize(a) for a in [name, *(self.vocab.get("level_aliases") or {}).get(name, [])]}:
-                return f"level / {name}"
-        for group, entry in (self.vocab.get("level_groups") or {}).items():
-            if word in {normalize(a) for a in entry.get("aliases", [])}:
-                return f"level group / {group}"
-        for section in ("asset_words", "room_words"):
+        for section, canonical, names in self.names():
+            if word in {normalize(a) for a in names}:
+                return f"{self.kind(section)} / {canonical}"
+        for section in self.word_sections:
             if word in {normalize(w) for w in self.vocab.get(section) or []}:
                 return section
         for gap in self.vocab.get("known_gaps") or []:
@@ -116,68 +122,8 @@ class SemanticMemory:
 
     def part_of(self, word: str, section: str, term: str) -> str | None:
         """A name of something else that contains ``word``: "mechanical" is in "Calder Mechanical"."""
-        names = [(s, canonical, name) for s in ALIAS_SECTIONS for canonical, entry in (self.vocab.get(s) or {}).items()
-                 for name in [canonical, *entry.get("aliases", [])]]
-        names += [("level_aliases", level, name) for level in self.level_names
-                  for name in [level, *(self.vocab.get("level_aliases") or {}).get(level, [])]]
-        names += [("level_groups", group, name) for group, entry in (self.vocab.get("level_groups") or {}).items()
-                  for name in entry.get("aliases", [])]
-        for owner, canonical, name in names:
-            if (owner, canonical) != (section, term) and mentions_all(normalize(name), word):
-                return name
+        for owner, canonical, names in self.names():
+            for name in names:
+                if (owner, canonical) != (section, term) and mentions_all(normalize(name), word):
+                    return name
         return None
-
-    # ----------------------------------------------------------------- levels
-    def find_levels(self, text: str, languages) -> list[dict[str, Any]]:
-        """Every level mention, in reading order: a level, a group of levels, or an unknown one.
-
-        Each item carries its ``span`` in ``text``. Longer mentions win over the
-        shorter ones they contain; a level name beats a number pattern.
-        """
-        found: list[tuple[int, int, int, str, Any]] = []   # start, end, priority, kind, value
-        for name in self.level_names:
-            for alias in [name, *((self.vocab.get("level_aliases") or {}).get(name, []))]:
-                found += [(m.start(), m.end(), 0, "name", name) for m in mentions_all(text, alias)]
-        for group, entry in (self.vocab.get("level_groups") or {}).items():
-            for alias in entry.get("aliases", []):
-                found += [(m.start(), m.end(), 1, "group", group) for m in mentions_all(text, alias)]
-        for lang in languages.all:
-            for index, pattern in enumerate(lang.data.get("level_patterns", [])):
-                for m in rx(r"(?<![a-z0-9])" + pattern).finditer(text):
-                    raw = m.group(1)
-                    number = lang.numbers.get(raw) or int(raw)
-                    start = m.end() - len(m.group(0).lstrip())   # a pattern may begin with optional space
-                    found.append((start, m.end(), 2 + index, "number", number))
-        found.sort(key=lambda f: (f[0] - f[1], f[2], f[0]))
-        kept: list[tuple[int, int, int, str, Any]] = []
-        for item in found:
-            if all(item[1] <= k[0] or item[0] >= k[1] for k in kept):
-                kept.append(item)
-        out = []
-        for start, end, _, kind, value in sorted(kept):
-            said = text[start:end]
-            if kind == "name":
-                out.append({"kind": "name", "name": value, "said": said, "span": (start, end)})
-            elif kind == "group":
-                members = list((self.vocab.get("level_groups") or {})[value]["members"])
-                out.append({"kind": "group", "group": value, "members": members, "said": said, "span": (start, end)})
-            else:
-                out.append({**self._level_by_number(value), "said": said, "span": (start, end)})
-        return out
-
-    def _level_by_number(self, number: int) -> dict[str, Any]:
-        """Level 3 -> the pack's own name for it, by its number format, else by the number in the name."""
-        label = self.level_number_format.format(n=number)
-        wanted = fold(label)
-        exact = [n for n in self.level_names if fold(n) == wanted]
-        if exact:
-            return {"kind": "name", "name": exact[0]}
-        members = [n for n in self.level_names if fold(n).startswith(wanted + " ")]
-        if not members:
-            members = [n for n in self.level_names
-                       if [int(d) for d in re.findall(r"\d+", n)][:1] == [number]]
-        if len(members) == 1:
-            return {"kind": "name", "name": members[0]}
-        if members:
-            return {"kind": "group", "group": label, "members": members}
-        return {"kind": "unknown", "label": label}

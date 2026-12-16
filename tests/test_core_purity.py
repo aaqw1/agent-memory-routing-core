@@ -29,7 +29,7 @@ BUILDING_NAMES = ("last_assets", "last_room", "last_level", "level_names", "leve
                   "room_ref", "focus_rooms", "focus_levels", "clarify_level", "asset_classes",
                   "list_levels", "list_rooms", "list_tagged_assets_with_properties", "list_assets_on_level",
                   "list_rooms_on_level", "list_elements_in_room", "get_asset_detail")
-STILL_BUILDING = {"mcp/snapshot.py", "memory/semantic.py", "pack.py", "router/route.py", "router/rules.py"}
+STILL_BUILDING = {"router/route.py", "router/rules.py"}
 
 # Runs in a clean interpreter, on a copy of the package with every system and planner taken out.
 PLAY = r"""
@@ -126,8 +126,8 @@ class CorePurityTest(unittest.TestCase):
         self.assertEqual(0, done.returncode, done.stderr[-2000:])
         played = json.loads(done.stdout.strip().splitlines()[-1])
         self.assertEqual([], played["early"])           # importing the package loads no domain, system or planner
-        self.assertEqual(["agent_core.domains.aec", "agent_core.domains.aec.handler_tools", "agent_core.domains.aec.handlers"],
-                         played["late"])
+        self.assertEqual(["agent_core.domains.aec", "agent_core.domains.aec.handler_tools", "agent_core.domains.aec.handlers",
+                          "agent_core.domains.aec.semantic", "agent_core.domains.aec.snapshot"], played["late"])
         self.assertEqual(("level_inventory", 8), (played["intent"], played["assets"]))
         self.assertEqual((["aec"], [], []), (played["domains"], played["systems"], played["planners"]))
 

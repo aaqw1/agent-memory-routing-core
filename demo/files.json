@@ -7,6 +7,8 @@
   "agent_core/domains/aec/__init__.py",
   "agent_core/domains/aec/handler_tools.py",
   "agent_core/domains/aec/handlers.py",
+  "agent_core/domains/aec/semantic.py",
+  "agent_core/domains/aec/snapshot.py",
   "agent_core/eval/__init__.py",
   "agent_core/eval/review.py",
   "agent_core/lang.py",

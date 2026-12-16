@@ -45,7 +45,7 @@ class Agent:
         if tools is None:
             if not pack.facility:
                 raise ValueError("pack has no facility.json; pass tools= (an MCP client, or systems.connect(name, pack))")
-            tools = snapshot_client(pack.facility)
+            tools = snapshot_client(pack)
         self.pack = pack
         self.tools = tools
         self.tool_memory = tool_memory or ToolCallMemory()
