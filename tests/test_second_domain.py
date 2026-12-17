@@ -12,12 +12,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from agent_core import Agent, Pack, domains
 from agent_core.eval import approve_route
-from agent_core.eval.golden import run
+from agent_core.eval.golden import check_turn, run
 from agent_core.llm import claude
 from agent_core.mcp import snapshot_client
 from agent_core.mcp.snapshot import SnapshotTools
@@ -69,6 +69,7 @@ class BinReader(Reader):
         self.gap()
         param_at = self.param()
         self.threshold()
+        self.item_nouns()
         ranked_at = self.ranking(param_at)
         self.language_flags()
         self.one(ranked_at)
@@ -79,8 +80,12 @@ class BinReader(Reader):
         self.dashes()
         self.not_fillers()
         self.which_ones()
+        self.which_of_all()
         self.ellipsis()
         return self.finish()
+
+    def item_words(self):
+        return ["pallet", "pallets"]
 
     def bin(self):
         for lang in self.langs.all:
@@ -219,6 +224,30 @@ class SecondDomainTest(unittest.TestCase):
         reply = self.ask("which ones have qty over 10")         # nothing listed yet: every pallet
         self.assertEqual(["P1", "P3"], reply["viewer_action"]["pallets"])
         self.assertEqual("fallback", self.ask("which of them have qty over 10")["intent"])     # "them": of nothing
+        # The question names its own items, "all" of them, or its own bin: it asks afresh.
+        for again in ("list pallets, the ones with qty over 10", "which ones of all pallets have qty over 10"):
+            self.assertEqual(["P1", "P3"], self.ask("what is in bin A3", again)["viewer_action"]["pallets"], again)
+        reply = self.ask("what is in bin A3", "the ones in bin B7")
+        self.assertEqual(("bin_contents", "Bin B7 holds 0 pallet(s): ."),
+                         (reply["intent"], reply["text"]))
+
+    def test_a_field_of_its_own_counts_when_set_even_as_zero(self):
+        @dataclass
+        class Counted(Parsed):
+            aisle: int | None = None
+            fragile: bool | None = None
+            at: tuple | None = field(default=None, compare=False)     # bookkeeping: counts for nothing
+
+        def reading(**values):
+            return Counted(norm="", **values)
+        self.assertEqual({"aisle"}, reading(aisle=0, at=(3, 9)).slots())
+        self.assertEqual({"fragile"}, reading(fragile=False).slots())
+        self.assertEqual(set(), reading(at=(3, 9)).slots())
+        self.assertIn("(aisle)", reading(aisle=0).dropped(reading()))
+        self.assertIn("(fragile)", reading(fragile=False).dropped(reading(fragile=True)))
+        self.assertEqual("", reading(at=(1, 2)).dropped(reading(at=(5, 6))))
+        self.assertNotEqual(reading(aisle=0).signature(), reading().signature())
+        self.assertEqual(reading(at=(1, 2)).signature(), reading(at=(5, 6)).signature())
 
     def test_eval_keeps_what_its_own_fields_read(self):
         with self.assertRaisesRegex(ValueError, r"\(bin\)\. Teach only the new words, or say the same place"):
@@ -262,6 +291,14 @@ class SecondDomainTest(unittest.TestCase):
         self.assertEqual("known_gap", agent.turn("show the trucks")["reply"]["intent"])
         refused = agent.turn("what is in bin A3")["reply"]
         self.assertEqual(("fallback", ["bin", "a3"]), (refused["intent"], refused["not_understood"]))
+
+    def test_golden_lists_compare_in_any_order_whatever_they_hold(self):
+        result = {"reply": {"intent": "pallet_list", "text": ""}, "session": {}}
+        facts = lambda _: {"rows": [{"id": "P3"}, {"id": "P1"}]}       # noqa: E731
+        self.assertEqual([], check_turn(result, {"rows": [{"id": "P1"}, {"id": "P3"}]}, facts))
+        self.assertEqual(1, len(check_turn(result, {"rows": [{"id": "P1"}]}, facts)))       # reported, not a crash
+        self.assertEqual(["bins: not a fact this domain observes in an answer (Domain.golden_facts)"],
+                         check_turn(result, {"bins": 2}, facts))
 
     def test_its_golden_set_passes(self):
         self.assertEqual([], run(self.pack, lambda: Agent(self.pack)))

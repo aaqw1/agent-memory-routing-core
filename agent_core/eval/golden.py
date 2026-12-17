@@ -23,7 +23,16 @@ Eval replays the same questions before it accepts an approval (see review.py).
 """
 from __future__ import annotations
 
+import json
 from typing import Any, Callable
+
+
+def _in_order(items: list) -> list:
+    """A list in a fixed order, so two lists of the same items compare equal; any items, also dicts."""
+    try:
+        return sorted(items)
+    except TypeError:
+        return sorted(items, key=lambda item: json.dumps(item, sort_keys=True, default=str))
 
 
 def check_turn(result: dict[str, Any], want: dict[str, Any],
@@ -52,7 +61,7 @@ def check_turn(result: dict[str, Any], want: dict[str, Any],
             continue
         value = got[key]
         if isinstance(value, list) and isinstance(expected, list):
-            value, expected = sorted(value), sorted(expected)
+            value, expected = _in_order(value), _in_order(expected)
         if value != expected:
             problems.append(f"{key}: expected {expected!r}, got {value!r}")
     return problems

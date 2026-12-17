@@ -27,7 +27,7 @@ guess:
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field, fields
+from dataclasses import MISSING, dataclass, field, fields
 from functools import lru_cache
 from typing import Any
 
@@ -52,9 +52,11 @@ def _plain(value: Any) -> Any:
 class Parsed:
     """What a question says, as the core reads it. A domain's reader adds its own fields in a subclass.
 
-    A field a domain adds counts by default: when it holds something it is a slot of the same name (so a
-    handler must name it in ``Domain.uses``, or the question is refused), it is part of ``signature``, and
-    ``dropped`` reports a meaning that loses or changes it. A domain overrides these to say more.
+    A field a domain adds counts by default: when the reader set it (it differs from its default, so 0 and
+    False count) it is a slot of the same name (a handler must name it in ``Domain.uses``, or the question
+    is refused), it is part of ``signature``, and ``dropped`` reports a meaning that loses or changes it.
+    A field declared with ``field(compare=False)`` is the reader's own bookkeeping and counts for none of
+    these. A domain overrides them to say more.
     """
 
     norm: str
@@ -77,9 +79,20 @@ class Parsed:
     KEEP_WORDS = "place, number or name"
 
     def own_fields(self) -> list[str]:
-        """The fields a domain's subclass adds to the core's."""
+        """The fields a domain's subclass adds to the core's, bookkeeping (``compare=False``) left out."""
         core = {f.name for f in fields(Parsed)}
-        return [f.name for f in fields(self) if f.name not in core]
+        return [f.name for f in fields(self) if f.name not in core and f.compare]
+
+    def own_said(self) -> list[str]:
+        """The domain's own fields the reader set: those that differ from their default."""
+        out, own = [], set(self.own_fields())
+        for f in fields(self):
+            if f.name in own:
+                default = f.default_factory() if f.default_factory is not MISSING else \
+                    (None if f.default is MISSING else f.default)
+                if _plain(getattr(self, f.name)) != _plain(default):
+                    out.append(f.name)
+        return out
 
     @property
     def has_filter(self) -> bool:
@@ -96,7 +109,7 @@ class Parsed:
             ("ids", self.ids), ("one", "one" in self.flags), ("set", "set" in self.flags),
             ("threshold", self.threshold), ("ranking", self.sort)) if present}
         self._param_slot(out)
-        return out | {name for name in self.own_fields() if getattr(self, name)}
+        return out | set(self.own_said())
 
     def _param_slot(self, out: set[str]) -> None:
         # A parameter is used up when it is what a condition or a ranking is about.
@@ -117,8 +130,8 @@ class Parsed:
                 return f"it changes or drops what the question said ({name})"
         if self.ids and set(self.ids) != set(theirs.ids):
             return "it changes which items the question named"
-        for name in self.own_fields():
-            if getattr(self, name) and _plain(getattr(self, name)) != _plain(getattr(theirs, name, None)):
+        for name in self.own_said():
+            if _plain(getattr(self, name)) != _plain(getattr(theirs, name, None)):
                 return f"it changes or drops what the question said ({name})"
         if not (self.flags & {"set", "one"}) <= theirs.flags:
             return "it drops the reference to the earlier answer"
@@ -208,6 +221,7 @@ class Reader:
         self.gap()
         param_at = self.param()
         self.threshold()
+        self.item_nouns()
         ranked_at = self.ranking(param_at)
         self.language_flags()
         self.one(ranked_at)
@@ -218,6 +232,7 @@ class Reader:
         self.dashes()
         self.not_fillers()
         self.which_ones()
+        self.which_of_all()
         self.ellipsis()
         return self.finish()
 
@@ -337,6 +352,13 @@ class Reader:
         p.threshold = (target, op, number)
         self.cover.take(match)
         self.hit("threshold", match.group(0), f"{target} {op} {number}", "threshold")
+
+    def item_nouns(self) -> None:
+        """Where the question names items, by an item word (``item_words``): the nouns "one" and a ranking
+        are read against, and what tells "list pallets, the ones over 10" from "the ones over 10"."""
+        spans = sorted({m.span() for word in self.item_words() for m in mentions_all(self.norm, word)})
+        self.nouns = sorted(set(self.nouns) | set(spans))
+        self.named += [span for span in spans if span not in self.named]
 
     def ranking(self, param_at: tuple[int, int] | None) -> int:
         """ "worst", "oldest", "top 3": the pack says which field each ranking word sorts by.
@@ -500,6 +522,12 @@ class Reader:
         for pattern in self.langs.phrases("which_ones_patterns"):
             if (match := rx(pattern).search(self.norm)):
                 self.p.said.setdefault("which_ones", match.group(0))
+
+    def which_of_all(self) -> None:
+        """ "which ones of all pallets": "all" names the items, so "which ones" does not point at the last
+        answer. After ``universals`` and ``which_ones``."""
+        if self.everything:
+            self.p.said.pop("which_ones", None)
 
     def ellipsis(self) -> None:
         if not self.named and not self.everything:

@@ -83,13 +83,15 @@ class Domain:
         point at, when the question names nothing itself. Each is the words said, or "".
 
         The default: after an answer that listed items (the session holds ``referent``), "which ones" and
-        "the ... ones" mean those items, as "them" does (the ``set`` flag, which a handler must use). With no
-        list, they ask about everything. "there" is not understood: only a domain that knows places can say
-        which one it points at."""
+        "the ... ones" with a condition ("which ones are over 10") mean those items, as "them" does (the
+        ``set`` flag, which a handler must use). A question that names its own scope (an id, or a field of the
+        domain's own reading, "the ones in bin B7") or no condition asks afresh. "there" is not understood:
+        only a domain that knows places can say which one it points at."""
         if parsed.ids or parsed.flags & {"one", "set"}:
             return
         said = which or ones
-        if said and self.referent and session.get(self.referent) is not None:
+        if said and parsed.has_filter and not parsed.own_said() and self.referent \
+                and session.get(self.referent) is not None:
             parsed.flags.add("set")
             parsed.said["set"] = said
             parsed.hits.append({"kind": "pronoun", "said": said, "means": "the items of the last answer"})
