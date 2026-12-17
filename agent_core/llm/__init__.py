@@ -2,7 +2,7 @@
 
 Off by default, and off in the demo. Rules first: the LLM is asked only when the rules did not read
 every word of a question. It gets the question, the injected memory (the site's words and rules, the
-playbooks, the state of the conversation; see ``memory/injected.py``) and the skill tools, and gives
+playbooks, the state of the conversation; see ``memory/injected.py``) and the handler tools, and gives
 back ONE tool call. It never answers, and never sees facility data. ``router/check.py`` compares the
 call with what the rules did read: the agent answers, asks "did you mean ...?" first, or refuses.
 

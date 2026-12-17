@@ -4,6 +4,9 @@
 - ``SnapshotMcpServer``  demo server answering tandem-mcp tool names from a recorded snapshot
 - ``stdio.StdioTransport`` runs any MCP server as a subprocess (not available in the browser)
 
+The other direction is ``handler_server``: it offers a pack's handler tools to an LLM app (run it as a
+command; see that module). Each call it gets runs a handler, which asks for facts through the client above.
+
 Adapters for live systems are in ``agent_core/systems/``.
 """
 from .client import InProcessTransport, McpClient, McpError

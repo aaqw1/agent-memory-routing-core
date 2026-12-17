@@ -73,7 +73,7 @@ def replay(pack_dir: Path, path: Path, rules_first: bool = False) -> tuple[dict,
             result = agent.turn(turn["q"], session)
             session, reply, now = result["session"], result["reply"], result["llm"]
             played.append({**row, "answered_by_rules": {"intent": reply["intent"], "listed": result["listed"],
-                                                        "skill_call": result["skill_call"],
+                                                        "handler_call": result["handler_call"],
                                                         "asked_back": bool(reply["options"])}, "shadow": now})
             if rules_first and row["shadow"] and not now:
                 outcome = row["shadow"]["outcome"]

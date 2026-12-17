@@ -1,7 +1,7 @@
 """The rules as a check on an LLM's call.
 
 Rules first: when the rules read every word, a handler answers and no LLM is asked. When they do not,
-the LLM is asked for one skill call (a tool and its arguments), or to say that no tool fits. ``decide``
+the LLM is asked for one handler-tool call (a tool and its arguments), or to say that no tool fits. ``decide``
 compares that call with what the rules did read, and says what the agent does.
 
     outcome = before_llm(pack, reading, norm)       # rows 11, 13, 10: no call can change these
@@ -65,7 +65,7 @@ class Outcome:
     row: int
     action: str
     reason: str
-    call: dict[str, Any] | None = None          # the LLM's call, as the skill takes it
+    call: dict[str, Any] | None = None          # the LLM's call, as the handler tool takes it
     rules_call: dict[str, Any] | None = None    # the rules' reading as a call, when there is one
     added: list[str] = field(default_factory=list)      # what the LLM's call adds to what the rules read
 
@@ -84,20 +84,20 @@ def decide(pack, reading: Reading, norm: str, session: dict[str, Any], lang: str
 
     rules_call = None
     if reading.intent != "fallback":
-        rules_call = domain.skill_call(reading, reading.intent, session, lang)
+        rules_call = domain.handler_call(reading, reading.intent, session, lang)
     elif p.partial:
-        rules_call = domain.skill_call(reading, p.partial, session, lang)
+        rules_call = domain.handler_call(reading, p.partial, session, lang)
 
     call, fault = None, ""
     if "tool" in proposal:
         try:
             call = domain.call_from_plan(proposal["tool"], proposal.get("args") or {}, session, lang)
-            theirs = domain.skill_facts(pack, call["tool"], call["args"])
+            theirs = domain.call_facts(pack, call["tool"], call["args"])
         except LookupError as exc:          # "them" with no earlier list
             if reading.intent == "fallback":
                 return Outcome(11, ASK, str(exc))
             call, fault = None, f"the LLM's call cannot run: {exc}"     # the rules read every word: row 3
-        except ValueError as exc:           # a call the skills cannot run
+        except ValueError as exc:           # a call no handler tool can run
             call, fault = None, f"the LLM's call cannot run: {exc}"
     no_call = fault or ("the model failed: " + str(proposal["error"]) if "error" in proposal
                         else "no tool fits" + (f': {proposal["none"]}' if proposal.get("none") else ""))
@@ -108,7 +108,7 @@ def decide(pack, reading: Reading, norm: str, session: dict[str, Any], lang: str
             return Outcome(3, ANSWER, f"the router answers {reading.intent} itself")
         if call is None:
             return Outcome(3, ANSWER, no_call, rules_call=rules_call)
-        ours = domain.skill_facts(pack, rules_call["tool"], rules_call["args"])
+        ours = domain.call_facts(pack, rules_call["tool"], rules_call["args"])
         if _meaning(ours) == _meaning(theirs):
             return Outcome(1, CHECKED, "the LLM read it the same way", call, rules_call)
         return Outcome(2, CHOOSE, "the LLM read it differently: " + _differ(ours, theirs), call, rules_call)
@@ -117,18 +117,18 @@ def decide(pack, reading: Reading, norm: str, session: dict[str, Any], lang: str
     if call is None:
         failed = fault or "error" in proposal
         return Outcome(12 if failed else 7, REFUSE, no_call, rules_call=rules_call)
-    lost = sorted(set(DIGITS.findall(norm)) - domain.skill_numbers(call["args"]))
+    lost = sorted(set(DIGITS.findall(norm)) - domain.call_numbers(call["args"]))
     if not understood:
         if lost:
             return Outcome(9, REFUSE, f"it leaves out the number {', '.join(lost)}", call)
         return Outcome(8, CONFIRM, "the rules read none of it", call, added=_facts(theirs))
 
     row = 5 if p.blocked == "unused" else 4
-    if (gone := domain.skill_missing(pack, p, theirs)):
+    if (gone := domain.call_missing(pack, p, theirs)):
         return Outcome(6, REFUSE, f"it drops or changes what the rules read ({', '.join(gone)})", call, rules_call)
     if lost:
         return Outcome(6, REFUSE, f"it leaves out the number {', '.join(lost)}", call, rules_call)
-    ours = domain.skill_facts(pack, rules_call["tool"], rules_call["args"]) if rules_call else frozenset()
+    ours = domain.call_facts(pack, rules_call["tool"], rules_call["args"]) if rules_call else frozenset()
     added = _facts(theirs - ours)
     if row == 4 and not added:
         return Outcome(6, REFUSE, "it adds nothing: it only leaves out the words that were not understood",
@@ -161,11 +161,11 @@ def before_llm(pack, reading: Reading, norm: str) -> Outcome | None:
 
 def known_question_call(pack, text: str, session: dict[str, Any], lang: str) -> dict[str, Any]:
     """A pick from the known questions (``{"question": text}``) as the call the rules read it into. A pick
-    the rules cannot read, or that no skill answers, is a failed answer: an error, not "no tool fits"."""
+    the rules cannot read, or that no handler tool answers, is a failed answer: an error, not "no tool fits"."""
     reading = read(pack, normalize(text), session)
-    call = pack.domain.skill_call(reading, reading.intent, session, lang) if reading.intent != "fallback" else None
+    call = pack.domain.handler_call(reading, reading.intent, session, lang) if reading.intent != "fallback" else None
     if call is None:
-        return {"error": f'the known question "{text}" is not one a skill answers'}
+        return {"error": f'the known question "{text}" is not one a handler tool answers'}
     return pack.domain.plan_form(call, session)
 
 

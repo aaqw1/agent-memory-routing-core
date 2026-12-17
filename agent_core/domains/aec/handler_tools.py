@@ -1,4 +1,4 @@
-"""The building handlers as skills: MCP tools an LLM can call with arguments instead of words.
+"""The building handlers as handler tools: tools an LLM can call with arguments instead of words.
 
 Three tools, one per kind of answer:
 
@@ -8,8 +8,8 @@ Three tools, one per kind of answer:
 
 A call runs the same handler a question would. ``reading_from_args`` builds the reading the rules would
 have made from the words; ``call_from_reading`` goes the other way. Every chat turn records its call
-(``skill_call`` in the turn's result), and the golden set checks that the call gives the same answer as
-the question (``tests/test_skills.py``).
+(``handler_call`` in the turn's result), and the golden set checks that the call gives the same answer as
+the question (``tests/test_handler_tools.py``).
 
 Values are the pack's own: identifier fields from ``pack.json``, terms from ``glossary.json``. Levels are
 free text, as a person would say them: a level the facility does not have is answered as such, and a name
@@ -120,8 +120,8 @@ def tools(pack) -> list[dict[str, Any]]:
 
 # ------------------------------------------------------ reading -> call
 def call_from_reading(reading, intent: str, session: dict[str, Any], lang: str) -> dict[str, Any] | None:
-    """The skill call that gives the same answer as this reading. None for help, a known gap, no handler,
-    and the router's own question about which level, which are not a skill's. A handler that asks back
+    """The handler-tool call that gives the same answer as this reading. None for help, a known gap, no handler,
+    and the router's own question about which level, which no handler tool gives. A handler that asks back
     or a playbook that refuses still has a call: it gives the same question or refusal."""
     p, args = reading.parsed, {}
     last = list(session.get("last_assets") or [])
@@ -406,7 +406,7 @@ def plan_tools(pack) -> list[dict[str, Any]]:
 
 
 def call_from_plan(tool: str, args: dict[str, Any], session: dict[str, Any], lang: str) -> dict[str, Any]:
-    """An LLM's call as the skill takes it: ``from_answer`` becomes the asset keys of the last answer.
+    """An LLM's call as the handler tool takes it: ``from_answer`` becomes the asset keys of the last answer.
     Raises LookupError when there is no earlier list for it to mean, ValueError for arguments that are
     not an object."""
     if not isinstance(args, dict):
@@ -425,7 +425,7 @@ def call_from_plan(tool: str, args: dict[str, Any], session: dict[str, Any], lan
 
 
 def plan_form(call: dict[str, Any], session: dict[str, Any]) -> dict[str, Any]:
-    """A skill call in the LLM's form: no language, and the last answer's keys as ``from_answer``."""
+    """A handler-tool call in the LLM's form: no language, and the last answer's keys as ``from_answer``."""
     args = {k: v for k, v in call["args"].items() if k != "language"}
     if "asset_keys" in args:
         if args.pop("asset_keys") != list(session.get("last_assets") or []):

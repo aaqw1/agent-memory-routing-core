@@ -239,7 +239,7 @@ class DecideModeTest(unittest.TestCase):
         return Agent(self.pack, llm=FakeRouter(proposals))
 
     def same_as_call(self, result, tool, lang="en", **args):
-        expected = self.plain.call_skill(tool, {**args, "language": lang})
+        expected = self.plain.call_handler(tool, {**args, "language": lang})
         self.assertEqual(expected["listed"], result["listed"])
         self.assertEqual(expected["reply"]["items"], result["reply"]["items"])
 

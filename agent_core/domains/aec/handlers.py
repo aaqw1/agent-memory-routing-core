@@ -117,7 +117,7 @@ class Handlers(CoreHandlers):
         if why == "group":
             question = self.say("group_levels", alias=p.level_group["alias"], n=len(options))
         self.ask("level", question, options, keep=list(p.levels))
-        if self.called:     # a skill call is answered by calling again, with one of the levels or several
+        if self.called:     # a handler-tool call is answered by calling again, with one of the levels or several
             return {"text": question + self.say("call_with_levels"), "options": options}
         return {"text": question + self.say("reply_one_or_all"), "options": options + [self.say("all_option")]}
 
@@ -127,7 +127,7 @@ class Handlers(CoreHandlers):
         self.ask("asset", question, ids, names={fold(self.tag(a)): self.aid(a) for a in assets if self.tag(a)})
         asked = {"text": question + "\n" + self.asset_list(assets),
                  "items": [self.asset_item(a) for a in assets[:MAX_LINES]]}
-        if self.called:     # a skill call is answered by calling again with ids
+        if self.called:     # a handler-tool call is answered by calling again with ids
             asked["text"] += "\n" + self.say("call_with_ids", field=self.fields["id"])
             asked["options"] = ids
         return asked

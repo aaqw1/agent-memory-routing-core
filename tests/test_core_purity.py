@@ -109,7 +109,7 @@ class CorePurityTest(unittest.TestCase):
         self.assertEqual(0, done.returncode, done.stderr[-2000:])
         played = json.loads(done.stdout.strip().splitlines()[-1])
         self.assertEqual([], played["early"])           # importing the package loads no domain, system or planner
-        self.assertEqual(["agent_core.domains.aec", "agent_core.domains.aec.handlers", "agent_core.domains.aec.skills"],
+        self.assertEqual(["agent_core.domains.aec", "agent_core.domains.aec.handler_tools", "agent_core.domains.aec.handlers"],
                          played["late"])
         self.assertEqual(("level_inventory", 8), (played["intent"], played["assets"]))
         self.assertEqual((["aec"], [], []), (played["domains"], played["systems"], played["planners"]))

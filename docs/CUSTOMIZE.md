@@ -142,7 +142,8 @@ tagged equipment, such as a plant or a campus. It has not been tried.
 
 ## 7. Call the handlers as MCP tools
 
-The handlers are also three MCP tools, so an LLM app that calls tools itself can use them directly:
+The handlers are also three tools, the handler tools. An LLM app that calls tools itself can use them
+directly over MCP:
 
 | Tool | What it answers |
 |---|---|
@@ -153,14 +154,14 @@ The handlers are also three MCP tools, so an LLM app that calls tools itself can
 Start the server. It runs from any folder:
 
 ```
-python path/to/scripts/skill_server.py path/to/packs/snowdon
+python path/to/scripts/handler_server.py path/to/packs/snowdon
 ```
 
 In the MCP settings of Claude Desktop, Claude Code or another client, with full paths:
 
 ```
 {"mcpServers": {"building": {"command": "python",
-  "args": ["/full/path/to/scripts/skill_server.py", "/full/path/to/packs/snowdon"]}}}
+  "args": ["/full/path/to/scripts/handler_server.py", "/full/path/to/packs/snowdon"]}}}
 ```
 
 Each call runs the same handler as a question in the chat, so the numbers are counted by code, not by the
@@ -178,7 +179,7 @@ What a call does not get is the router's check that the arguments say what the u
 them, and nothing compares them with the user's own words. Every result says so (`checked: false`). To help
 the model read the user's words the way this site does, the server's `initialize` reply carries
 `instructions`: the glossary and the rules the handlers count by, never the building's data. In the chat,
-every answer a tool can give shows the same call in its trace (`as a skill call`).
+every answer a tool can give shows the same call in its trace (`as a handler-tool call`).
 
 Add `--live mcp_server` to answer from live data (set `MCP_SERVER_COMMAND` as in part 2; in the client
 settings, under `"env"`), and `--log calls.jsonl` to keep one line per call.
