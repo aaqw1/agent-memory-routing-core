@@ -243,7 +243,7 @@ class LlmTest(unittest.TestCase):
         self.assertEqual([], r["tool_calls"])
 
     def test_the_jev_model_picks_a_known_question_or_none(self):
-        from agent_core import jev
+        from agent_core.llm import jev
 
         asked = {}
 

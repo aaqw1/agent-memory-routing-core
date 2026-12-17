@@ -1,4 +1,4 @@
-"""The swappable folders: planners, systems and domains are found by name, and old paths still work."""
+"""The swappable folders: planners, systems and domains are found by name."""
 import json
 import shutil
 import sys
@@ -50,23 +50,11 @@ class PlannerFolderTest(unittest.TestCase):
                 llm.load(name)
             self.assertIn("claude, jev", str(caught.exception))        # the refusal says what does exist
 
-    def test_the_old_import_paths_are_the_same_objects(self):
-        import agent_core.claude
-        import agent_core.jev
-        import agent_core.llm.claude as claude
-        import agent_core.llm.jev as jev
-        import agent_core.llm_planners
-        import agent_core.llm_planners.claude
-        import agent_core.llm_planners.jev
+    def test_the_folder_hands_out_the_same_interface_as_the_package(self):
         from agent_core.memory import injected_memory
 
-        self.assertIs(jev, agent_core.jev)                  # one module: patching one name patches the other
-        self.assertIs(claude, agent_core.claude)
-        self.assertIs(llm, agent_core.llm_planners)         # the folder's old name
-        self.assertIs(claude, agent_core.llm_planners.claude)
-        self.assertIs(jev, agent_core.llm_planners.jev)
-        self.assertIs(Planner, agent_core.llm.Planner)
-        self.assertIs(injected_memory, agent_core.llm.injected_memory)
+        self.assertIs(Planner, llm.Planner)
+        self.assertIs(injected_memory, llm.injected_memory)
 
 
 class SystemFolderTest(unittest.TestCase):

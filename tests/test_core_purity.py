@@ -17,10 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "agent_core"
 FOLDERS = ("domains", "systems", "llm")
 
-# Old import paths that still work. Each hands over to the new place and does nothing else.
-# A whole-file shim replaces itself in sys.modules; a lazy one imports inside ``__getattr__`` only.
-FILE_SHIMS = {"jev.py": ("agent_core.llm.jev",), "claude.py": ("agent_core.llm.claude",),
-              "llm_planners.py": ("agent_core.llm.claude", "agent_core.llm.jev")}
+# The one old import path that still works (``from agent_core.router import Handlers``). It hands over to
+# the new place, and imports it inside ``__getattr__`` only, so the core does not load a domain on its own.
 LAZY_SHIMS = {"router/__init__.py": "agent_core.domains.aec.handlers"}
 
 # Names that belong to buildings: session keys, fields and steps of a reading, glossary sections, locale keys,
@@ -93,21 +91,8 @@ class CorePurityTest(unittest.TestCase):
             hits = sorted({(module, lazy) for module, lazy in imports(rel, path) if concrete(module)})
             if hits:
                 found[rel] = hits
-        expected = {rel: [(module, False) for module in modules] for rel, modules in FILE_SHIMS.items()}
-        expected.update({rel: [(module, True)] for rel, module in LAZY_SHIMS.items()})
+        expected = {rel: [(module, True)] for rel, module in LAZY_SHIMS.items()}
         self.assertEqual(expected, found)
-
-    def test_nothing_in_the_core_uses_an_old_path_shim(self):
-        shims = {"agent_core." + rel[:-3].replace("/", ".") for rel in FILE_SHIMS}
-        for rel, path in core_files():
-            used = {module for module, _ in imports(rel, path)} & shims
-            self.assertEqual(set(), used, f"{rel} imports an old path")
-
-    def test_a_shim_file_does_nothing_but_hand_over(self):
-        for rel in FILE_SHIMS:
-            tree = ast.parse((CORE / rel).read_text(encoding="utf-8"))
-            kinds = [type(node).__name__ for node in tree.body]
-            self.assertEqual(["Expr", "Import", "ImportFrom", "Assign"], kinds, rel)       # docstring, imports, alias
 
     def test_no_core_file_names_a_building_thing(self):
         found = {}
@@ -142,8 +127,6 @@ class CorePurityTest(unittest.TestCase):
                 for child in (copy / "agent_core" / name).iterdir():
                     if child.name != "__init__.py":
                         shutil.rmtree(child) if child.is_dir() else child.unlink()
-            for rel in FILE_SHIMS:
-                (copy / "agent_core" / rel).unlink()
             done = subprocess.run([sys.executable, "-I", "-B", "-c", PLAY, str(copy), *FOLDERS], capture_output=True,
                                   text=True, encoding="utf-8", cwd=folder)
         self.assertEqual(0, done.returncode, done.stderr[-2000:])
