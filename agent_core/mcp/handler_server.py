@@ -1,6 +1,6 @@
 """Serve a pack's handler tools over MCP (stdio): its handlers, called with arguments instead of words.
 
-    python -m agent_core.mcp.handler_server [packs/snowdon] [--live NAME] [--log calls.jsonl]
+    python -m agent_core.mcp.handler_server PACK [--live NAME] [--log calls.jsonl]
     python path/to/scripts/handler_server.py [...]        # the same, started from any folder
 
 An MCP client (Claude Desktop, Claude Code, your own agent) lists the tools and its model fills in the
@@ -26,7 +26,6 @@ from ..memory import routed_memory
 from ..pack import Pack
 
 PROTOCOL_VERSION = "2025-06-18"
-DEFAULT_PACK = Path(__file__).resolve().parents[2] / "packs" / "snowdon"
 UNCHECKED = "(Not checked: no router compared these arguments with the user's own words.)"
 
 
@@ -104,7 +103,7 @@ def _error(msg_id: Any, code: int, message: str) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Serve a pack's handler tools over MCP (stdio).")
-    parser.add_argument("pack", nargs="?", type=Path, default=DEFAULT_PACK, help="the pack folder (default: Snowdon)")
+    parser.add_argument("pack", type=Path, help="the pack folder: pack.json and the files beside it")
     parser.add_argument("--live", metavar="NAME", help="answer from a live system in agent_core/systems/")
     parser.add_argument("--log", type=Path, help="append one line per call to this file")
     args = parser.parse_args(argv)

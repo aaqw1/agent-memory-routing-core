@@ -17,7 +17,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .. import Domain
+from agent_core.domain import Domain
 from . import handler_tools
 from . import reader as rules
 from .handlers import Handlers

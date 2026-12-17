@@ -15,7 +15,7 @@ Two ways to reach the model:
   the command reports.
 
     from agent_core import Agent, Pack, llm
-    agent = Agent(Pack.load("packs/snowdon"), llm=llm.load("claude", model="claude-sonnet-5-5"))
+    agent = Agent(Pack.load("examples/snowdon/pack"), llm=llm.load("claude", model="claude-sonnet-5-5"))
 
 No key is read from or written to any file of this repository.
 """

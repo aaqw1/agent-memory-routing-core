@@ -6,7 +6,7 @@ from pathlib import Path
 from agent_core import Agent, Pack
 from agent_core.memory import ToolCallMemory
 
-PACK = Path(__file__).resolve().parents[1] / "packs" / "snowdon"
+PACK = Path(__file__).resolve().parents[1] / "examples" / "snowdon" / "pack"
 
 
 def talk(agent, *texts):

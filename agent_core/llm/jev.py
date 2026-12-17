@@ -8,7 +8,7 @@ returns ``{"question": ...}``. The rules read that question into the tool call, 
 
     export TYPESAFE_API_KEY=...            # never in the repository
     from agent_core import Agent, Pack, llm
-    agent = Agent(Pack.load("packs/snowdon"), llm=llm.load("jev"))
+    agent = Agent(Pack.load("examples/snowdon/pack"), llm=llm.load("jev"))
 
 Limit: the choices are whole questions, so Jev cannot carry a new place, name or number into its
 pick. A question that needs one stays refused.

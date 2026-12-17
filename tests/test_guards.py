@@ -1,6 +1,6 @@
 """The promises that are easy to break: never answer wider, never learn blindly, never leak.
 
-Questions in other languages live in the golden set (packs/snowdon/evals.jsonl),
+Questions in other languages live in the golden set (examples/snowdon/pack/evals.jsonl),
 so this file, like all code in the repo, stays ASCII.
 """
 import importlib.util
@@ -20,14 +20,15 @@ from agent_core.eval import approve_alias, approve_route, golden_questions, read
 from agent_core.eval.golden import run
 
 ROOT = Path(__file__).resolve().parents[1]
-PACK = ROOT / "packs" / "snowdon"
+PACK = ROOT / "examples" / "snowdon" / "pack"
 # Built from pieces, so this file does not itself look like a leak to scripts/check_leaks.py.
 FAKE_EMAIL = "someone" + "@" + "example.org"
 FAKE_KEY_BYTES = ("3Z3V3W3k" * 7).encode()      # index data that reads like a 56-character key
 
 
 def load_script(name):
-    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    path = next(p for p in (ROOT / "scripts" / f"{name}.py", ROOT / "examples" / "snowdon" / f"{name}.py") if p.exists())
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -401,20 +402,29 @@ class LeakScanTest(unittest.TestCase):
 
     def test_the_demo_server_serves_only_what_the_page_needs(self):
         serve = load_script("serve_demo")
-        for path in ("/demo/", "/demo/app.js", "/agent_core/agent.py", "/packs/snowdon/scene.glb?x=1"):
+        for path in ("/demo/", "/demo/app.js", "/agent_core/agent.py", "/domains/aec/reader.py",
+                     "/examples/snowdon/pack/scene.glb?x=1"):
             self.assertTrue(serve.is_served(path), path)
-        for path in ("/", "/.leakwords", "/.git/config", "/demo/../.leakwords", "/packs/.env", "/README.md",
-                     "/agent_core/__pycache__/agent.cpython-313.pyc", "/%2eleakwords", "/demo/%2e%2e/.git/config"):
+        for path in ("/", "/.leakwords", "/.git/config", "/demo/../.leakwords", "/examples/snowdon/pack/.env", "/README.md",
+                     "/agent_core/__pycache__/agent.cpython-313.pyc", "/domains/aec/__pycache__/reader.cpython-313.pyc",
+                     "/%2eleakwords", "/demo/%2e%2e/.git/config", "/examples/snowdon/serve_demo.py",
+                     "/examples/snowdon/demo/app.js", "/examples/snowdon/benchmark/BENCHMARK.md", "/examples/"):
             self.assertFalse(serve.is_served(path), path)
+        # The page is served at /demo/, as on GitHub Pages; the rest at its own path.
+        self.assertEqual("/examples/snowdon/demo/app.js", serve.on_disk("/demo/app.js?x=1"))
+        self.assertEqual("/examples/snowdon/demo", serve.on_disk("/demo"))
+        self.assertEqual("/domains/aec/reader.py", serve.on_disk("/domains/aec/reader.py"))
+        self.assertEqual("/demonstration/x", serve.on_disk("/demonstration/x"))
 
 
     def test_the_demo_server_judges_a_file_by_its_real_name(self):
         serve = load_script("serve_demo")
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
-            (root / "demo" / "__pycache__").mkdir(parents=True)
-            (root / "demo" / "page.txt").write_text("page", encoding="utf-8")
-            (root / "demo" / "__pycache__" / "cached.txt").write_text("cached", encoding="utf-8")
+            page = root / "examples" / "snowdon" / "demo"
+            (page / "__pycache__").mkdir(parents=True)
+            (page / "page.txt").write_text("page", encoding="utf-8")
+            (page / "__pycache__" / "cached.txt").write_text("cached", encoding="utf-8")
             (root / "secret.txt").write_text("secret", encoding="utf-8")
             serve.ROOT = root
             serve.Handler.log_message = lambda *args: None      # keep the test output quiet
@@ -429,9 +439,10 @@ class LeakScanTest(unittest.TestCase):
                     return error.code
             try:
                 self.assertEqual(200, status("/demo/page.txt"))
+                self.assertEqual(404, status("/examples/snowdon/demo/page.txt"))    # the page is served at /demo/ only
                 self.assertEqual(404, status("/secret.txt"))
                 self.assertEqual(404, status("/demo/__pycache__/cached.txt"))
-                if (root / "demo" / "__PYCACHE__" / "cached.txt").exists():     # a file system that ignores case
+                if (page / "__PYCACHE__" / "cached.txt").exists():      # a file system that ignores case
                     self.assertEqual(404, status("/demo/__PYCACHE__/cached.txt"))
             finally:
                 server.shutdown()

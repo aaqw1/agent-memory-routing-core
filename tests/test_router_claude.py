@@ -8,7 +8,7 @@ from agent_core import Pack
 from agent_core.llm import claude
 from agent_core.memory import routed_memory
 
-PACK = Path(__file__).resolve().parents[1] / "packs" / "snowdon"
+PACK = Path(__file__).resolve().parents[1] / "examples" / "snowdon" / "pack"
 
 
 class Done:

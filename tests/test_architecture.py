@@ -5,10 +5,10 @@ from pathlib import Path
 
 from agent_core import Agent, Pack
 from agent_core.eval import approve_alias, approve_route
-from agent_core.domains.aec.snapshot import TandemSnapshot
+from domains.aec.snapshot import TandemSnapshot
 from agent_core.mcp import snapshot_client
 
-PACK = Path(__file__).resolve().parents[1] / "packs" / "snowdon"
+PACK = Path(__file__).resolve().parents[1] / "examples" / "snowdon" / "pack"
 
 
 class McpTest(unittest.TestCase):
@@ -237,7 +237,7 @@ class LlmTest(unittest.TestCase):
         self.assertTrue(r["reply"]["read_as"])            # the reading answered, in plain words
 
     def test_a_negation_the_rules_did_not_read_is_never_answered_without_a_confirmation(self):
-        # Found by running a real model (docs/BENCHMARK.md): "what is not broken" read as its opposite.
+        # Found by running a real model (examples/snowdon/benchmark/BENCHMARK.md): "what is not broken" read as its opposite.
         r = Agent(Pack.load(PACK), llm=pick("operating assets")).turn("what is not broken")
         self.assertEqual("fallback", r["reply"]["intent"])
         self.assertEqual([], r["tool_calls"])

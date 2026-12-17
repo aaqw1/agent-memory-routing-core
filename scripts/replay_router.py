@@ -91,7 +91,7 @@ def replay(pack_dir: Path, path: Path, rules_first: bool = False) -> tuple[dict,
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="+", type=Path)
-    ap.add_argument("--pack", type=Path, default=ROOT / "packs" / "snowdon")
+    ap.add_argument("--pack", type=Path, default=ROOT / "examples" / "snowdon" / "pack")
     ap.add_argument("--rules-first", action="store_true",
                     help="ask the recorded LLM only where the rules did not read every word, as the agent does")
     ap.add_argument("--out", type=Path, help="write the played rows (one file in, one file out)")

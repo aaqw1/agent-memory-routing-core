@@ -1,4 +1,4 @@
-"""Run a pack's golden set: python -m agent_core.eval [packs/snowdon]"""
+"""Run a pack's golden set: python -m agent_core.eval PACK"""
 from __future__ import annotations
 
 import sys
@@ -9,7 +9,10 @@ from .golden import run
 
 
 def main() -> int:
-    folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "packs" / "snowdon"
+    if len(sys.argv) != 2:
+        print("usage: python -m agent_core.eval PACK   (PACK: a folder with a pack.json)", file=sys.stderr)
+        return 2
+    folder = Path(sys.argv[1])
     pack = Pack.load(folder)
     failures = run(pack, lambda: Agent(pack))
     for line in failures:

@@ -1,6 +1,6 @@
 """The golden set: questions with the reading and the answer they must keep.
 
-``packs/<pack>/evals.jsonl`` holds one case per line. A case is one question,
+A pack's ``evals.jsonl`` holds one case per line. A case is one question,
 or a short conversation:
 
     {"q": "show assets on level L4", "intent": "level_inventory", "assets": 8}
@@ -17,7 +17,7 @@ observes in an answer (``Domain.golden_facts``). For buildings: ``assets``
 Cases that must NOT be answered matter as much as the ones that must: a
 question whose condition the agent cannot read has ``"intent": "fallback"``.
 
-    python -m agent_core.eval packs/snowdon      # exit 1 when a case fails
+    python -m agent_core.eval examples/snowdon/pack     # exit 1 when a case fails
 
 Eval replays the same questions before it accepts an approval (see review.py).
 """

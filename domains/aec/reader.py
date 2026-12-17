@@ -10,8 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from ...router.rules import Parsed, Reader, connects, has_word
-from ...text import CJK, mentions_all, rx
+from agent_core.router.rules import Parsed, Reader, connects, has_word
+from agent_core.text import CJK, mentions_all, rx
 
 DEFAULT_ROOM_NUMBER = r"[a-z]{0,2}\d{1,4}[a-z]?"
 

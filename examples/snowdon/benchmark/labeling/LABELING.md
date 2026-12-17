@@ -12,9 +12,9 @@ is left out of the score and listed.
 ## What a labeler is given
 
 - The question, and the earlier questions of the same conversation.
-- `packs/snowdon/facility.json`: the building's levels, rooms and 37 assets, all Heat Recovery Units.
-- `docs/router/tools.json`: the three tools as the LLM saw them when the labels were written, and the site's
-  glossary and rules. A copy: some descriptions were tuned since (the current ones come from `plan_tools`).
+- `examples/snowdon/pack/facility.json`: the building's levels, rooms and 37 assets, all Heat Recovery Units.
+- `tools.json` (in this folder): the three tools as the LLM saw them when the labels were written, and the
+  site's glossary and rules. A copy: some descriptions were tuned since (the current ones come from `plan_tools`).
 - These rules. Not the handler code, and not how the rules router reads the question.
 
 ## The label
@@ -32,7 +32,7 @@ question, the label is `refuse`.
 ## How to read the words
 
 The Chinese questions use the same rules: the Chinese words for each of these are in the pack's
-glossary, in `agent_core/locale/zh.json` and, for levels and rooms, in `agent_core/domains/aec/locale/zh.json`.
+glossary, in `agent_core/locale/zh.json` and, for levels and rooms, in `domains/aec/locale/zh.json`.
 
 - **Assets**: "units", "machines", "equipment", "assets", "HRUs", "devices" (and their Chinese forms) all mean
   every asset (all are Heat Recovery Units). Do not add `class` unless the question names the class and it matters.
@@ -87,7 +87,7 @@ One JSON object per turn, one per line:
 Two Claude agents labeled all 193 turns on their own, with only this file, `tools.json`, the questions and
 the facility data. Compared by meaning (the same filters, whatever the wording of the arguments), 183 agreed.
 A third agent settled 8 of the other 10 and left two out: `g094` turn 1 and `g184` turn 1, a bare "4" or "1"
-after "which block?". The labels are in `packs/snowdon/router_labels.jsonl`; `"by"` says which way each was
+after "which block?". The labels are in `examples/snowdon/pack/router_labels.jsonl`; `"by"` says which way each was
 settled.
 
 Points these rules do not settle yet, found while settling the 10:

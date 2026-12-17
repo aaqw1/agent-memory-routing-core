@@ -10,7 +10,7 @@ from agent_core import Agent, Pack
 from agent_core.mcp.handler_server import UNCHECKED
 
 ROOT = Path(__file__).resolve().parents[1]
-PACK = ROOT / "packs" / "snowdon"
+PACK = ROOT / "examples" / "snowdon" / "pack"
 NO_HANDLER_TOOL = {"help", "known_gap", "fallback", "clarify_level"}     # answered by the agent itself
 
 

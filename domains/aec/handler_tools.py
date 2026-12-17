@@ -23,7 +23,7 @@ import re
 from typing import Any
 
 from .reader import DEFAULT_ROOM_NUMBER, BuildingParsed
-from ...text import Cover, normalize
+from agent_core.text import Cover, normalize
 
 ASSET_INFO, FIND_ASSETS, ROOMS = "asset_info", "find_assets", "rooms_on_levels"
 SHOW = {"details": "asset_lookup", "location": "asset_location", "value": "asset_param"}

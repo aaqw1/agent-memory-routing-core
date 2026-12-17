@@ -1,15 +1,19 @@
 """Serve the demo to this computer only, and only the folders the page needs.
 
-    python scripts/serve_demo.py            # then open http://127.0.0.1:8030/demo/
-    python scripts/serve_demo.py 8040
+    python examples/snowdon/serve_demo.py            # then open http://127.0.0.1:8030/demo/
+    python examples/snowdon/serve_demo.py 8040
+
+The page is served at ``/demo/``, as on GitHub Pages (``.github/workflows/pages.yml``),
+and what it loads at the paths it has in this repository: ``agent_core/``,
+``domains/`` and ``examples/snowdon/pack/``.
 
 Why not ``python -m http.server`` from the repo root: that listens on every
 network interface and serves every file, including ``.git`` and the private
 word list (``.leakwords``). This server binds to 127.0.0.1, answers only for
-``demo/``, ``agent_core/`` and ``packs/``, never for a dot file or a cache
-folder (judged by the file's real name on disk, so a short or differently
-cased alias of it is refused too), never with a folder listing, and labels
-text as UTF-8 so a file opened directly in the browser is not garbled.
+those folders, never for a dot file or a cache folder (judged by the file's
+real name on disk, so a short or differently cased alias of it is refused
+too), never with a folder listing, and labels text as UTF-8 so a file opened
+directly in the browser is not garbled.
 """
 from __future__ import annotations
 
@@ -19,16 +23,34 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-ROOT = Path(__file__).resolve().parents[1]
-ALLOWED = ("demo", "agent_core", "packs")
+ROOT = Path(__file__).resolve().parents[2]
+# The URL path each folder the page reads is served at -> that folder in the repository.
+SERVED = {"demo": "examples/snowdon/demo", "agent_core": "agent_core", "domains": "domains",
+          "examples/snowdon/pack": "examples/snowdon/pack"}
 TEXT = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
         ".jsonl": "application/x-ndjson", ".md": "text/markdown", ".py": "text/x-python", ".txt": "text/plain"}
 
 
+def within(path: str, folders) -> bool:
+    """``path`` is one of ``folders`` or in one, and passes through no dot file and no cache folder."""
+    parts = [p for p in path.split("/") if p]
+    if any(p.startswith(".") or p == "__pycache__" for p in parts):
+        return False
+    return any(parts[:len(folder.split("/"))] == folder.split("/") for folder in folders)
+
+
 def is_served(url_path: str) -> bool:
-    """Only the three folders the page reads, and never a dot file or a cache folder."""
-    parts = [p for p in unquote(urlsplit(url_path).path).split("/") if p]
-    return bool(parts) and parts[0] in ALLOWED and not any(p.startswith(".") or p == "__pycache__" for p in parts)
+    """Only the folders the page reads, and never a dot file or a cache folder."""
+    return within(unquote(urlsplit(url_path).path), SERVED)
+
+
+def on_disk(url_path: str) -> str:
+    """The path in the repository a URL path reaches: ``/demo/app.js`` -> ``/examples/snowdon/demo/app.js``."""
+    path = urlsplit(url_path).path
+    for url, folder in SERVED.items():
+        if path == "/" + url or path.startswith("/" + url + "/"):
+            return "/" + folder + path[len(url) + 1:]
+    return path
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -42,6 +64,9 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(404, "Not served")
             return None
         return super().send_head()
+
+    def translate_path(self, path):
+        return super().translate_path(on_disk(path))
 
     def really_served(self) -> bool:
         """The same rule, applied to the file the request actually reaches.
@@ -59,7 +84,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return False
         except (OSError, ValueError):
             return False
-        return is_served("/" + real.as_posix())
+        return within(real.as_posix(), SERVED.values())
 
     def guess_type(self, path):
         kind = TEXT.get(Path(str(path)).suffix.lower())

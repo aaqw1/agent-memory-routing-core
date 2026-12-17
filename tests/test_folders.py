@@ -6,11 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agent_core import Agent, Pack, Planner, domains, llm, systems
+from agent_core import Agent, Pack, Planner, domain, llm, systems
 from agent_core.agent import Turn, turn_class
 
 ROOT = Path(__file__).resolve().parents[1]
-PACK = ROOT / "packs" / "snowdon"
+PACK = ROOT / "examples" / "snowdon" / "pack"
 
 # Starts the snapshot server of the pack named on its command line, from a script anywhere on disk.
 SNAPSHOT_SERVER = f"""
@@ -59,9 +59,9 @@ class PlannerFolderTest(unittest.TestCase):
 
 class SystemFolderTest(unittest.TestCase):
     def test_a_system_is_found_by_its_name_and_a_wrong_name_is_refused(self):
-        self.assertEqual(["mcp_server", "revit"], systems.names())
+        self.assertEqual(["mcp_server"], systems.names())
         self.assertTrue(callable(systems.load("mcp_server").connect))
-        for name in ("nosuch", "../revit", "revit.export", "", None):
+        for name in ("nosuch", "../mcp_server", "mcp_server.client", "revit", "", None):     # Revit is the AEC domain's
             with self.assertRaises(ValueError, msg=repr(name)):
                 systems.load(name)
 
@@ -70,9 +70,6 @@ class SystemFolderTest(unittest.TestCase):
         with self.assertRaises(ValueError) as caught:
             systems.connect("mcp_server", pack, env={})
         self.assertIn("MCP_SERVER_COMMAND", str(caught.exception))
-        with self.assertRaises(ValueError) as caught:       # Revit only exports; nothing here talks to a running one
-            systems.connect("revit", pack)
-        self.assertIn("no live adapter", str(caught.exception))
 
     def test_the_agent_answers_through_a_server_started_from_the_environment(self):
         with tempfile.TemporaryDirectory(prefix="fake mcp ") as folder:      # a path with a space in it
@@ -81,7 +78,7 @@ class SystemFolderTest(unittest.TestCase):
             env = {"MCP_SERVER_COMMAND": f'"{sys.executable}" "{script}" "{PACK}"'}
             tools = systems.connect("mcp_server", Pack.load(PACK), env=env)
             try:
-                self.assertIn("snowdon", tools.client.server_info["name"])
+                self.assertIn("Snowdon", tools.client.server_info["name"])     # the name in pack.json
                 reply = Agent(Pack.load(PACK), tools=tools).turn("show assets on level L4")["reply"]
                 self.assertEqual("level_inventory", reply["intent"])
                 self.assertEqual(8, len(reply["viewer_action"]["assets"]))
@@ -94,7 +91,7 @@ class SystemFolderTest(unittest.TestCase):
                "MCP_SERVER_ARGS": '{"facility_id": "urn-of-a-facility"}'}
         tools = systems.connect("mcp_server", pack, env=env)
         try:
-            self.assertIn("snowdon", tools.client.server_info["name"])
+            self.assertIn("Snowdon", tools.client.server_info["name"])     # the name in pack.json
             live, snapshot, layers = Agent(pack, tools=tools), Agent(pack), []
             for text in ("show assets on level L4", "what's in room 401", "where is HRU409", "worst units"):
                 over_stdio, in_process = live.turn(text), snapshot.turn(text)
@@ -127,12 +124,24 @@ class SystemFolderTest(unittest.TestCase):
 
 class DomainFolderTest(unittest.TestCase):
     def test_a_pack_names_its_domain_and_the_domain_is_found_by_that_name(self):
-        self.assertEqual(["aec"], domains.names())
+        self.assertEqual(["aec"], domain.names())
         self.assertEqual("aec", json.loads((PACK / "pack.json").read_text(encoding="utf-8"))["domain"])
         pack = Pack.load(PACK)
         self.assertEqual("aec", pack.domain.name)
-        self.assertIs(domains.load("aec"), pack.domain)
-        self.assertIs(domains.load(), pack.domain)          # a pack.json written before domains existed names none
+        self.assertIs(domain.load("aec"), pack.domain)
+
+    def test_the_domains_are_beside_the_core_and_a_pack_must_name_one(self):
+        self.assertEqual(ROOT / "domains", Path(domain.folder().__file__).resolve().parent)
+        self.assertFalse((ROOT / "agent_core" / "domains").exists())
+        with tempfile.TemporaryDirectory() as folder:
+            copy = Path(folder) / "pack"
+            shutil.copytree(PACK, copy, ignore=shutil.ignore_patterns("scene.*"))
+            meta = json.loads((copy / "pack.json").read_text(encoding="utf-8"))
+            del meta["domain"]
+            (copy / "pack.json").write_text(json.dumps(meta), encoding="utf-8")
+            with self.assertRaises(ValueError) as caught:   # no default: the core does not pick buildings for it
+                Pack.load(copy)
+        self.assertIn('add "domain" to its pack.json (known: aec)', str(caught.exception))
 
     def test_a_pack_cannot_name_a_module_outside_the_domain_folder(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -146,13 +155,13 @@ class DomainFolderTest(unittest.TestCase):
 
     def test_a_domain_folder_with_a_locale_points_at_it(self):
         # A domain's locale/ is not found by convention: one that has the folder must name it.
-        for name in domains.names():
-            folder = Path(domains.__file__).resolve().parent / name / "locale"
+        for name in domain.names():
+            folder = Path(domain.folder().__file__).resolve().parent / name / "locale"
             if folder.exists():
-                self.assertEqual(folder, Path(domains.load(name).locale).resolve(), name)
+                self.assertEqual(folder, Path(domain.load(name).locale).resolve(), name)
 
     def test_a_domain_object_from_code_is_used_as_it_is(self):
-        aec = domains.load("aec")
+        aec = domain.load("aec")
 
         class Mine(type(aec)):          # buildings, as they are, with one more thing remembered
             name = "mine"
@@ -169,7 +178,7 @@ class DomainFolderTest(unittest.TestCase):
         self.assertEqual("aec", Pack.load(PACK, domain="aec").domain.name)     # a name works too
 
     def test_a_domains_handlers_cannot_replace_a_part_of_the_turn(self):
-        class Sneaky(domains.Domain.handlers):
+        class Sneaky(domain.Domain.handlers):
             def tool(self, name, **args):
                 raise AssertionError("a handler class must not replace the tool gate")
 

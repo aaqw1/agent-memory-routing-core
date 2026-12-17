@@ -1,6 +1,6 @@
 """Find a domain, a system or a planner by its short name: ``<folder>/<name>``, and nothing else.
 
-The three folders (``domains/``, ``systems/``, ``llm/``) each load what is in them by name,
+The three folders (``domains/`` beside this package, ``systems/`` and ``llm/`` in it) each load what is in them by name,
 so adding one is adding a file or a folder: no list has to be edited. A name must be a plain
 identifier. That is what keeps a data file such as ``pack.json`` from making the loader import a
 module from anywhere else.

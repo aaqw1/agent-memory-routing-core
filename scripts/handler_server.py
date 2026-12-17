@@ -1,6 +1,6 @@
 """Start the handler-tool MCP server from any folder (an MCP client may not start it in this repository).
 
-    python path/to/scripts/handler_server.py [pack] [--live NAME] [--log calls.jsonl]
+    python path/to/scripts/handler_server.py PACK [--live NAME] [--log calls.jsonl]
 
 The same as ``python -m agent_core.mcp.handler_server``; see that module.
 """

@@ -1,5 +1,5 @@
 """Chat with a pack in the terminal:
-python -m agent_core [packs/snowdon] [--trace] [--llm NAME [--model MODEL]] [--live NAME]"""
+python -m agent_core PACK [--trace] [--llm NAME [--model MODEL]] [--live NAME]"""
 from __future__ import annotations
 
 import argparse
@@ -16,8 +16,7 @@ def main() -> None:
         if not stream.isatty() and hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="python -m agent_core", description="Chat with a pack in the terminal.")
-    parser.add_argument("pack", nargs="?", type=Path, default=Path(__file__).resolve().parents[1] / "packs" / "snowdon",
-                        help="the pack folder (the Snowdon demo pack when left out)")
+    parser.add_argument("pack", type=Path, help="the pack folder: pack.json and the files beside it")
     parser.add_argument("--trace", action="store_true", help="show every step of each turn")
     parser.add_argument("--llm", metavar="NAME",
                         help="an LLM, asked only when the rules do not read every word: it proposes one tool call, "

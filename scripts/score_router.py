@@ -6,7 +6,7 @@
 
 - the golden questions the rules answer: on how many the LLM read the same (row 1 of router/check.py);
   only a run that asked the LLM about every question (``--every-question``) has these;
-- every labeled question (``packs/snowdon/router_labels.jsonl``, written under docs/router/LABELING.md):
+- every labeled question (``examples/snowdon/pack/router_labels.jsonl``, written under examples/snowdon/benchmark/labeling/LABELING.md):
   answered right directly, right after one confirmation, WRONG, not answered, or a model error. Where
   the LLM was not asked (the rules read every word, or no call could change the outcome), the answer
   is the rules' own and is scored as such.
@@ -283,7 +283,7 @@ def _same_value(row: dict, label: dict) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="+", type=Path)
-    ap.add_argument("--pack", type=Path, default=ROOT / "packs" / "snowdon")
+    ap.add_argument("--pack", type=Path, default=ROOT / "examples" / "snowdon" / "pack")
     ap.add_argument("--labels", type=Path)
     args = ap.parse_args()
     pack = Pack.load(args.pack)

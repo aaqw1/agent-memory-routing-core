@@ -7,7 +7,7 @@ from agent_core.router import read
 from agent_core.router.check import ANSWER, ASK, CHECKED, CHOOSE, CONFIRM, GAP, LLM, REFUSE, decide
 from agent_core.text import normalize
 
-PACK = Path(__file__).resolve().parents[1] / "packs" / "snowdon"
+PACK = Path(__file__).resolve().parents[1] / "examples" / "snowdon" / "pack"
 NOT_OPERATING = {"value": "OPERATING", "not": True}
 
 
@@ -391,8 +391,8 @@ class CommandLineTest(unittest.TestCase):
     def run_cli(self, *flags):
         import subprocess
         import sys
-        return subprocess.run([sys.executable, "-m", "agent_core", *flags], input="", capture_output=True, text=True,
-                              cwd=PACK.parents[1], timeout=60)
+        return subprocess.run([sys.executable, "-m", "agent_core", str(PACK), *flags], input="", capture_output=True,
+                              text=True, cwd=PACK.parents[2], timeout=60)
 
     def test_an_unknown_llm_is_refused_and_says_what_exists(self):
         done = self.run_cli("--llm", "nosuch")
