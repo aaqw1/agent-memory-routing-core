@@ -144,15 +144,21 @@ class DomainFolderTest(unittest.TestCase):
                 with self.assertRaises(ValueError, msg=repr(name)):
                     Pack.load(copy)
 
+    def test_a_domain_folder_with_a_locale_points_at_it(self):
+        # A domain's locale/ is not found by convention: one that has the folder must name it.
+        for name in domains.names():
+            folder = Path(domains.__file__).resolve().parent / name / "locale"
+            if folder.exists():
+                self.assertEqual(folder, Path(domains.load(name).locale).resolve(), name)
+
     def test_a_domain_object_from_code_is_used_as_it_is(self):
         aec = domains.load("aec")
 
-        class Mine(domains.Domain):
+        class Mine(type(aec)):          # buildings, as they are, with one more thing remembered
             name = "mine"
-            handlers = aec.handlers
 
             def new_session(self):
-                return {**aec.new_session(), "mine": True}
+                return {**super().new_session(), "mine": True}
 
         mine = Mine()
         pack = Pack.load(PACK, domain=mine)

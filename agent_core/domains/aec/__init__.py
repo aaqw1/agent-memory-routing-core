@@ -1,25 +1,28 @@
 """AEC: buildings. Levels, rooms and tagged equipment, read from a twin or a model through MCP tools.
 
+- ``reader.py``         how a building question is read (levels, rooms, classes, status, makers), which
+                        handler it goes to, and the slots each handler uses
+- ``semantic.py``       the glossary lookups for buildings: level names, level aliases and groups
+- ``locale/``           the building words ("which floor", room and level patterns) and the replies of
+                        these handlers, one file per language, added to ``agent_core/locale``
 - ``handlers.py``       one handler per kind of question, the reading of an answer to "which level?" or
                         "which one?", and the viewer action (isolate and fit assets, rooms, levels)
 - ``handler_tools.py``  the same handlers as three tools, called with arguments instead of words
-- this file             what a conversation remembers and what Eval may teach (what the LLM is told:
-                        ``handler_tools.py``)
-
-Still outside this folder, and written for buildings: the rules that read a
-question (``router/rules.py``), the glossary lookups (``memory/semantic.py``)
-and the building words in ``locale/``.
+- ``snapshot.py``       the data tools, with the live server's names, over a pack's ``facility.json``
+- this file             what a conversation remembers, what Eval may teach, and how the LLM and the
+                        golden set speak of buildings
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from .. import Domain
-from ...memory.semantic import ALIAS_SECTIONS
 from . import handler_tools
+from . import reader as rules
 from .handlers import Handlers
-
-LEVEL_ALIASES = "level_aliases"         # a level has no glossary entry of its own: its other names are listed here
+from .semantic import ALIAS_SECTIONS, LEVEL_ALIASES, WORD_SECTIONS, BuildingGlossary
+from .snapshot import TandemSnapshot
 
 
 class AecDomain(Domain):
@@ -28,6 +31,19 @@ class AecDomain(Domain):
     referent = "last_assets"
     clarifies = frozenset({"clarify_level"})
     alias_sections = ALIAS_SECTIONS
+    word_sections = WORD_SECTIONS
+    reader = rules.BuildingReader
+    uses = rules.USES
+    locale = Path(__file__).resolve().parent / "locale"
+    locale_word_keys = ("level_suffixes",)
+    locale_pattern_keys = ("level_patterns", "room_patterns")
+
+    # ---------------------------------------------------------------- reading
+    def pick(self, parsed, session: dict[str, Any]) -> tuple[str, str]:
+        return rules.pick(parsed, session)
+
+    def refer_back(self, parsed, session: dict[str, Any], ones: str, which: str, there: str) -> None:
+        rules.refer_back(parsed, session, ones, which, there)
 
     # ---------------------------------------------------------------- session
     def new_session(self) -> dict[str, Any]:
@@ -57,6 +73,17 @@ class AecDomain(Domain):
             parsed.ids = [tuple(pair) for pair in answer["ids"]]
             parsed.hits.append({"kind": "identifier", "said": "(your choice)",
                                 "means": ", ".join(f"{name} {value}" for name, value in parsed.ids)})
+
+    # ----------------------------------------------------------------- memory
+    def semantic(self, glossary: dict[str, Any], meta: dict[str, Any], facility: dict[str, Any] | None) -> BuildingGlossary:
+        return BuildingGlossary.load(glossary, meta, facility)
+
+    def describe(self, pack) -> dict[str, Any]:
+        return {"levels": len(pack.semantic.level_names)}
+
+    # ------------------------------------------------------------- data tools
+    def snapshot_tools(self, facility: dict[str, Any]) -> TandemSnapshot:
+        return TandemSnapshot(facility)
 
     # ---------------------------------------------------------- handler tools
     def handler_tools(self, pack) -> list[dict[str, Any]]:
@@ -94,6 +121,17 @@ class AecDomain(Domain):
 
     def router_context(self, pack, session: dict[str, Any]) -> dict[str, Any]:
         return handler_tools.router_context(pack, session)
+
+    def golden_facts(self, result: dict[str, Any]) -> dict[str, Any]:
+        shown = result["reply"].get("viewer_action") or {}
+        assets = shown.get("assets") or []
+        return {"assets": len(assets), "ids": sorted(a["id"] for a in assets), "rooms": len(shown.get("rooms") or [])}
+
+    def llm_brief(self, pack) -> dict[str, Any]:
+        return {"subject": "one building", "arguments": "every level, number, condition and negation",
+                "hints": ["Use from_answer when the user means the assets of the last answer ('them', 'those', "
+                          "'which ones').", "Write levels by their names, or as the user said them."],
+                "off_topic": "not_about_the_building", "pick_state": {"vocabulary": "glossary", "levels": "levels"}}
 
     def describe_call(self, pack, tool: str, args: dict[str, Any], lang: str) -> str:
         return handler_tools.describe(pack, tool, args, lang)

@@ -4,8 +4,8 @@ When a server's tool names, arguments and results are the ones the handlers
 use, nothing has to be written: the agent sends one ``tools/call`` per tool,
 and the trace shows exactly those calls. When a server has its own names or
 shapes, write an adapter instead: a folder in ``systems/`` whose ``connect``
-returns tools that answer with records shaped like a pack's ``facility.json``
-(``mcp/snapshot.py`` serves them as they are).
+returns tools that answer with records shaped like the domain's snapshot tools
+(for buildings: ``domains/aec/snapshot.py`` over a pack's ``facility.json``).
 
     MCP_SERVER_COMMAND   the command that starts the server (stdio), for example
                          ``python -m agent_core.mcp.serve packs/snowdon``

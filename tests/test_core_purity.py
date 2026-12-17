@@ -1,8 +1,7 @@
 """The core does not depend on a concrete domain, system or planner.
 
-Partial for now. Five core files are still written for buildings (``STILL_BUILDING``); they are
-listed here so that the list can only shrink: a clean file that picks up a building name fails, and
-so does a listed file that has become clean and was not taken off the list.
+No core file names a building thing, and the core's language files hold no building word: those
+live in ``domains/aec/``. ``test_second_domain.py`` shows another domain working with the core as it is.
 """
 import ast
 import json
@@ -22,12 +21,20 @@ FOLDERS = ("domains", "systems", "llm")
 # the new place, and imports it inside ``__getattr__`` only, so the core does not load a domain on its own.
 LAZY_SHIMS = {"router/__init__.py": "agent_core.domains.aec.handlers"}
 
-# Names that belong to buildings: session keys, fields of a reading, glossary sections, tool names.
+# Names that belong to buildings: session keys, fields and steps of a reading, glossary sections, locale keys,
+# tool names, classes of domains/aec.
 BUILDING_NAMES = ("last_assets", "last_room", "last_level", "level_names", "level_aliases", "level_group", "klass",
-                  "room_ref", "focus_rooms", "focus_levels", "clarify_level", "asset_classes",
+                  "room_ref", "focus_rooms", "focus_levels", "clarify_level", "asset_classes", "asset_words",
+                  "room_words", "status_values", "manufacturers", "manufacturer", "level_unknown", "level_apart",
+                  "has_level", "find_levels", "level_patterns", "room_patterns", "level_suffixes", "level_word",
+                  "room_word", "asset_word", "ONE_ASSET", "DEFAULT_ROOM_NUMBER", "from_answer", "tandem",
+                  "not_about_the_building", "BuildingParsed", "BuildingReader", "BuildingGlossary", "TandemSnapshot",
                   "list_levels", "list_rooms", "list_tagged_assets_with_properties", "list_assets_on_level",
                   "list_rooms_on_level", "list_elements_in_room", "get_asset_detail")
-STILL_BUILDING = {"mcp/snapshot.py", "memory/semantic.py", "pack.py", "router/route.py", "router/rules.py"}
+# Building words in any language, for the core's language files. The Chinese measure word for machines stays: it
+# counts machines of any kind.
+BUILDING_WORDS = re.compile(r"\b(?:levels?|rooms?|floors?|storeys?|assets?|equipment|units?|buildings?|tagged)\b"
+                            "|\u697c|\u5c42|\u623f\u95f4|\u5ba4|\u8bbe\u5907|\u680b|\u5efa\u7b51", re.IGNORECASE)
 
 # Runs in a clean interpreter, on a copy of the package with every system and planner taken out.
 PLAY = r"""
@@ -87,13 +94,29 @@ class CorePurityTest(unittest.TestCase):
         expected = {rel: [(module, True)] for rel, module in LAZY_SHIMS.items()}
         self.assertEqual(expected, found)
 
-    def test_building_names_stay_out_of_the_files_that_are_clean(self):
-        still = set()
+    def test_no_core_file_names_a_building_thing(self):
+        found = {}
         for rel, path in core_files():
             text = path.read_text(encoding="utf-8")
-            if any(re.search(rf"\b{name}\b", text) for name in BUILDING_NAMES):
-                still.add(rel)
-        self.assertEqual(STILL_BUILDING, still)
+            names = [name for name in BUILDING_NAMES if re.search(rf"\b{name}\b", text)]
+            if names:
+                found[rel] = names
+        self.assertEqual({}, found)
+
+    def test_the_core_language_files_hold_no_building_word(self):
+        def strings(node, path):
+            if isinstance(node, dict):
+                for key, value in node.items():
+                    yield from strings(value, f"{path}.{key}")
+            elif isinstance(node, list):
+                for i, value in enumerate(node):
+                    yield from strings(value, f"{path}[{i}]")
+            elif isinstance(node, str):
+                yield path, node
+        found = [f"{path.name}{where}: {text}" for path in sorted((CORE / "locale").glob("*.json"))
+                 for where, text in strings(json.loads(path.read_text(encoding="utf-8")), "")
+                 if BUILDING_WORDS.search(text)]
+        self.assertEqual([], found)
 
     def test_the_core_and_one_domain_run_with_every_system_and_planner_removed(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -109,7 +132,8 @@ class CorePurityTest(unittest.TestCase):
         self.assertEqual(0, done.returncode, done.stderr[-2000:])
         played = json.loads(done.stdout.strip().splitlines()[-1])
         self.assertEqual([], played["early"])           # importing the package loads no domain, system or planner
-        self.assertEqual(["agent_core.domains.aec", "agent_core.domains.aec.handler_tools", "agent_core.domains.aec.handlers"],
+        self.assertEqual(["agent_core.domains.aec", "agent_core.domains.aec.handler_tools", "agent_core.domains.aec.handlers",
+                          "agent_core.domains.aec.reader", "agent_core.domains.aec.semantic", "agent_core.domains.aec.snapshot"],
                          played["late"])
         self.assertEqual(("level_inventory", 8), (played["intent"], played["assets"]))
         self.assertEqual((["aec"], [], []), (played["domains"], played["systems"], played["planners"]))

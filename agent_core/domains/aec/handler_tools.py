@@ -22,7 +22,7 @@ import json
 import re
 from typing import Any
 
-from ...router.rules import DEFAULT_ROOM_NUMBER, Parsed
+from .reader import DEFAULT_ROOM_NUMBER, BuildingParsed
 from ...text import Cover, normalize
 
 ASSET_INFO, FIND_ASSETS, ROOMS = "asset_info", "find_assets", "rooms_on_levels"
@@ -174,14 +174,14 @@ def call_from_reading(reading, intent: str, session: dict[str, Any], lang: str) 
     return {"tool": tool, "args": args}
 
 
-def _said_levels(p: Parsed) -> list[str]:
+def _said_levels(p: BuildingParsed) -> list[str]:
     """Levels as words: the names, then a group as it was said, then a level that does not exist."""
     return list(p.levels) + ([p.level_group["alias"]] if p.level_group else []) \
         + ([p.level_unknown] if p.level_unknown else [])
 
 
 # ------------------------------------------------------ call -> reading
-def reading_from_args(pack, tool: str, args: dict[str, Any]) -> tuple[str, Parsed, dict[str, Any], str]:
+def reading_from_args(pack, tool: str, args: dict[str, Any]) -> tuple[str, BuildingParsed, dict[str, Any], str]:
     """(intent, reading, session keys, language) for a call. Raises ValueError, naming what is allowed,
     for an argument the tool does not take or a value the pack does not know."""
     if tool not in ARGS:
@@ -194,7 +194,7 @@ def reading_from_args(pack, tool: str, args: dict[str, Any]) -> tuple[str, Parse
     terms = lambda section: sorted(pack.semantic.vocab.get(section) or {})
     codes = [lang.code for lang in pack.languages.all]
     lang = _one_of("language", args.get("language", codes[0]), codes)
-    p, state = Parsed(norm=""), {}
+    p, state = BuildingParsed(norm=""), {}
     if tool == ASSET_INFO:
         ids, keys = args.get("ids"), args.get("asset_keys")
         if (ids is None) == (keys is None):
@@ -289,7 +289,7 @@ def reading_from_args(pack, tool: str, args: dict[str, Any]) -> tuple[str, Parse
     return intent, p, state, lang
 
 
-def _levels(pack, p: Parsed, said: Any) -> None:
+def _levels(pack, p: BuildingParsed, said: Any) -> None:
     if not isinstance(said, list) or not said:
         raise ValueError("levels must be a list of level names")
     for entry in said:
@@ -572,7 +572,7 @@ def facts(pack, tool: str, args: dict[str, Any]) -> frozenset:
     return frozenset(out)
 
 
-def missing(pack, parsed: Parsed, have: frozenset) -> list[str]:
+def missing(pack, parsed: BuildingParsed, have: frozenset) -> list[str]:
     """What the rules read in a question that a call with the facts ``have`` leaves out or changes."""
     p, kinds = parsed, {fact[0] for fact in have}
     intent = next(fact[1] for fact in have if fact[0] == "intent")

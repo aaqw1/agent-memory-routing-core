@@ -1,4 +1,4 @@
-"""A facility pack: everything facility-specific, kept out of the engine.
+"""A site pack: everything that belongs to one site, kept out of the engine.
 
     packs/<name>/
       pack.json         name, domain, identifier patterns, which property is the id / tag / status
@@ -9,7 +9,7 @@
       facility.json     snapshot the demo MCP server answers from (optional)
       scene.glb/.json   3D scene for the demo viewer (optional)
 
-Swap the folder and the same engine serves another building. A private
+Swap the folder and the same engine serves another site. A private
 deployment keeps its own pack in its own repository.
 """
 from __future__ import annotations
@@ -39,29 +39,31 @@ class Pack:
     semantic: SemanticMemory
     routes: LearnedRoutes
     facility: dict[str, Any] | None
-    languages: lang.Languages = field(default_factory=lang.load)
+    languages: lang.Languages | None = None     # the core's words and the domain's (``Domain.locale``)
     evals: list[dict[str, Any]] = field(default_factory=list)
     domain: Any = None          # the domain logic (see domains/); found by the name in pack.json when not given
 
     def __post_init__(self) -> None:
         if self.domain is None or isinstance(self.domain, str):
             self.domain = domains.load(self.domain or self.meta.get("domain"))
+        if self.languages is None:
+            self.languages = self.domain.languages()
 
     @classmethod
     def load(cls, folder: str | Path, domain: Any = None) -> "Pack":
         """``domain``: a Domain object from your own code, or a name; left out, ``pack.json`` names it."""
         folder = Path(folder)
         meta = json.loads((folder / "pack.json").read_text(encoding="utf-8"))
+        if domain is None or isinstance(domain, str):
+            domain = domains.load(domain or meta.get("domain"))
         facility_path = folder / "facility.json"
         facility = json.loads(facility_path.read_text(encoding="utf-8")) if facility_path.exists() else None
-        level_names = [level["name"] for level in (facility or {}).get("levels", [])] or meta.get("levels", [])
-        languages = lang.load()
+        languages = domain.languages()
         return cls(
             name=meta.get("name", folder.name),
             meta=meta,
             skill=SkillMemory.from_markdown((folder / "skill.md").read_text(encoding="utf-8")),
-            semantic=SemanticMemory(json.loads((folder / "glossary.json").read_text(encoding="utf-8")), level_names,
-                                    meta.get("level_number_format", "L{n}")),
+            semantic=domain.semantic(json.loads((folder / "glossary.json").read_text(encoding="utf-8")), meta, facility),
             routes=LearnedRoutes(_jsonl(folder / "routes.jsonl"), languages.fillers,
                                  languages.words("linking_words")),
             facility=facility,
@@ -78,5 +80,5 @@ class Pack:
             "semantic_sections": {k: len(v) for k, v in vocab.items() if isinstance(v, (dict, list))},
             "route_episodes": len(self.routes.episodes),
             "eval_cases": len(self.evals),
-            "levels": len(self.semantic.level_names),
+            **self.domain.describe(self),
         }

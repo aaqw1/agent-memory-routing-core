@@ -106,10 +106,10 @@ python -m agent_core.eval packs/snowdon       # the golden set
 
 ```
 agent_core/
-  memory/  router/  eval/  mcp/  locale/   the core: the same for every site
+  memory/  router/  eval/  mcp/  locale/   the core: the same for every site and every field
   llm/             the LLM the router asks when the rules cannot read every word (claude.py, jev.py)
   systems/         where the facts come from (mcp_server/, revit/)
-  domains/         the field of work (aec/: buildings)
+  domains/         the field of work (aec/: buildings): its reading, words, handlers and data tools
 packs/snowdon/     one site (a pack): skills, glossary, learned routes, test questions, building data
 demo/              the browser demo
 docs/              METHOD (how it works), CUSTOMIZE (your own LLM, data, building), BENCHMARK
@@ -166,9 +166,9 @@ a room's contents. This repository does not reproduce those numbers.
 |---|---|---|
 | Live data | An MCP server: `--live mcp_server`. For Autodesk Tandem: the work behind this repository started from Michael Beale's [tandem-mcp](https://github.com/wallabyway/tandem-mcp). It needs changes to plug in here | [Your own data](docs/CUSTOMIZE.md#2-use-your-own-data) |
 | Your own building | A new pack: a folder like `packs/snowdon/`. No code | [Your own building](docs/CUSTOMIZE.md#3-use-your-own-building) |
-| Another language | One more JSON file in `agent_core/locale/` | [Add a language](docs/CUSTOMIZE.md#4-add-a-language) |
+| Another language | One more JSON file in `agent_core/locale/`, and one in each domain's `locale/` | [Add a language](docs/CUSTOMIZE.md#4-add-a-language) |
 | Your own 3D viewer | A small adapter with `apply` and `reset` | [Your own viewer](docs/CUSTOMIZE.md#5-use-your-own-viewer) |
-| Another field than buildings | A folder in `agent_core/domains/`. Not a drop-in yet | [Another field](docs/CUSTOMIZE.md#6-another-field) |
+| Another field than buildings | A folder in `agent_core/domains/` and a pack. No core change | [Another field](docs/CUSTOMIZE.md#6-another-field) |
 | An LLM app that calls tools itself | The handlers as three MCP tools: `python scripts/handler_server.py` | [Handlers as MCP tools](docs/CUSTOMIZE.md#7-call-the-handlers-as-mcp-tools) |
 
 ## Gaps

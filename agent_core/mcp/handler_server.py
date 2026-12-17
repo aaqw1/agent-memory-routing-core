@@ -38,12 +38,12 @@ class HandlerMcpServer:
         self.tools = agent.pack.domain.handler_tools(agent.pack)
         self.names = [tool["name"] for tool in self.tools]
         self.log = log
-        site = {k: v for k, v in routed_memory(agent.pack, agent.pack.domain.new_session()).items()
-                if k not in ("session", "version", "known_questions")}
+        memory = routed_memory(agent.pack, agent.pack.domain.new_session())
+        site = {k: v for k, v in memory.items() if k not in ("session", "version", "known_questions", "brief")}
         # What a client's model is told once: the site's words and how the handlers count. The same memory
-        # the agent's LLM gets, so that a client reads "offline" or "ground floor" the way the site does.
-        self.instructions = ("Tools that answer questions about one building from its data. Fill in the "
-                             "arguments so they say all of what the user asked; when no tool can, say so "
+        # the agent's LLM gets, so that a client reads a word of the site the way the site does.
+        self.instructions = ("Tools that answer questions about " + memory["brief"]["subject"] + " from its data. "
+                             "Fill in the arguments so they say all of what the user asked; when no tool can, say so "
                              "instead of answering a narrower question. A word that is not in the glossary "
                              "below is yours to confirm with the user. Results are not checked against the "
                              "user's words. This site: " + json.dumps(site, ensure_ascii=False, sort_keys=True))

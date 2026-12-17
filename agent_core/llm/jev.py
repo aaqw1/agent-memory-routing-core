@@ -10,7 +10,7 @@ returns ``{"question": ...}``. The rules read that question into the tool call, 
     from agent_core import Agent, Pack, llm
     agent = Agent(Pack.load("packs/snowdon"), llm=llm.load("jev"))
 
-Limit: the choices are whole questions, so Jev cannot carry a new level, room or number into its
+Limit: the choices are whole questions, so Jev cannot carry a new place, name or number into its
 pick. A question that needs one stays refused.
 """
 from __future__ import annotations
@@ -65,8 +65,9 @@ class JevPlanner:
         criteria = {f"q{i}": text for i, text in enumerate(known, 1)}
         criteria[NONE] = ("None of the listed questions asks for the same thing. Also choose this when the user "
                           "question has a condition, a number, a place or a negation that the listed question lacks.")
+        shown = (memory.get("brief") or {}).get("pick_state") or {}      # the domain's words, e.g. its glossary
         state = {"task": "Decide which known question means exactly the same as the user question. Do not answer it.",
-                 "user_question": question, "vocabulary": memory.get("glossary"), "levels": memory.get("levels"),
+                 "user_question": question, **{name: memory.get(key) for name, key in shown.items()},
                  "session": memory.get("session")}
         started = time.perf_counter()
         try:

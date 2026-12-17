@@ -54,13 +54,8 @@
   "要",
   "想",
   "知道",
-  "栋",
-  "楼",
-  "大楼",
   "整个",
-  "整栋",
   "设施",
-  "建筑",
   "就",
   "还",
   "也",
@@ -74,7 +69,6 @@
   "得",
   "地",
   "只",
-  "已标记",
   "有没有",
   "是不是",
   "是否",
@@ -83,9 +77,6 @@
   "要不要",
   "会不会",
   "谁知道"
- ],
- "not_filler_patterns": [
-  "(?<![0-9a-z栋座幢大层号一二三四五六七八九十])楼上"
  ],
  "ellipsis_patterns": ["的呢$"],
  "rank_by": ["按"],
@@ -100,11 +91,6 @@
  "flags": {
   "where": [
    "在哪",
-   "在哪层",
-   "在哪一层",
-   "哪个房间",
-   "哪层",
-   "哪一层",
    "位置"
   ],
   "count": [
@@ -125,21 +111,13 @@
    "你能做什么"
   ],
   "one": [
-   "它",
-   "这个设备",
-   "这台",
-   "该设备"
+   "它"
   ],
   "set": [
    "它们",
    "这些",
    "那些",
    "其中"
-  ],
-  "level_word": [
-   "楼层",
-   "哪层",
-   "哪一层"
   ]
  },
  "help_exact": [
@@ -223,9 +201,6 @@
    "以后"
   ]
  },
- "level_patterns": [
-  "(?<!哪)第?\\s*(\\d{1,2}|[一二三四五六七八九十])\\s*(?:楼|层)"
- ],
  "numbers": {
   "一": 1,
   "二": 2,
@@ -238,90 +213,25 @@
   "九": 9,
   "十": 10
  },
- "level_suffixes": [
-  "楼",
-  "层",
-  "的楼层",
-  "的楼",
-  "的层"
- ],
- "room_patterns": [
-  "({n})\\s*号?\\s*(?:房间|室)",
-  "(?:房间|室)\\s*({n})(?![a-z0-9])"
- ],
  "limit_patterns": [
   "前\\s*(\\d{1,2})\\s*(?:个|台|名)?",
   "(\\d{1,2})\\s*(?:个|台)"
  ],
  "messages": {
-  "no_room": "无房间",
-  "no_room_paren": "(无房间)",
-  "more": "... 另外还有 {n} 个",
-  "asset_one": "设备",
-  "asset_many": "设备",
-  "which_level": "哪一层?",
-  "group_levels": "\"{alias}\" 包含 {n} 个楼层, 要哪一个?",
-  "reply_one_or_all": " 回复其中一个, 或 \"全部\"。",
-  "d_find": "设备: {conditions}",
-  "d_room": "在房间 {room}",
-  "d_earlier": "限于上一轮列出的设备",
-  "d_rank_low_all": "按{field}从低到高, 全部列出",
-  "d_rank_high_all": "按{field}从高到低, 全部列出",
-  "d_by_level": "按楼层计数",
-  "d_details": "{of} 的详情",
-  "d_location": "{of} 在哪里",
-  "d_value": "{of} 的{param}",
-  "d_value_each": "{of} 每一台的{param}",
-  "d_the_last": "上一轮列出的设备",
-  "d_rooms": "{levels}的房间",
   "confirm_question": "你是想问: {reading}? 回复 是 或 不是。",
   "llm_declined": "那我就不这样回答。换个说法试试; 这个问题已记在 Eval 里等人审核。",
   "read_as_unchecked": "(未完全核对: 没读懂 \"{words}\"。理解为: {reading}。)",
-  "all_option": "全部",
-  "call_with_levels": " 用其中一层或几层再调用一次。",
-  "call_with_ids": "用你指的那个设备的 {field} 作为 ids 再调用一次。",
-  "which_asset": "上一轮列出了 {n} 个设备, 你指的是哪一个?",
   "help_head": "我只根据这个设施的数据回答。我能做的:",
-  "found": "找到 {n} 个{noun}:",
-  "located": "{id} 在 {level}, 房间 {rooms}。",
-  "located_no_room": "{id} 在 {level}。模型里没有把它关联到房间。",
-  "no_such_room": "这个设施里没有 {room} 房间。",
-  "room_empty": "{room} ({level}) 在这份数据里没有已标记的设备。",
-  "room_holds": "{room} ({level}) 里有 {n} 个已标记{noun}:",
-  "no_such_level": "这个设施没有 {level} 层。现有楼层: {known}。",
-  "none_on_level": "{where} 没有{noun}。",
-  "n_on_level": "{where} 有 {n} 个{noun}:",
-  "no_rooms_on": "{where} 没有房间。",
-  "n_rooms_on": "{where} 有 {n} 个房间:",
-  "facility_total": "整个设施共有 {n} 个{noun}。按楼层: {summary}。",
-  "scope_last": "上一轮的 {n} 个里",
-  "scope_room": "{room} 里",
-  "scope_level": "{levels} 上",
-  "scope_all": "整个设施里",
-  "f_status": "状态为 {value}",
-  "f_status_not": "状态不是 {value}",
-  "f_maker": "厂家 {value}",
-  "f_rank_low": "{field}最低的前 {n} 个",
-  "f_rank_high": "{field}最高的前 {n} 个",
-  "ids_differ": "这两个编号不是同一台设备: {pairs}。",
-  "last_empty": "上一轮的回答里没有设备。",
-  "all_of_them": "这 {n} 个都是已标记{noun}:",
-  "none_match": "{where}没有符合条件的设备 ({rule})。",
-  "n_match": "{where}有 {n} 个符合 ({rule}):",
   "cant_answer": "我没能把这句话读成关于该设施数据的问题, 也不会猜。",
   "not_understood": "我只听懂了一部分, 没听懂的是: {words}。我不会把问题放宽来回答。请换个说法; 这个问题已进入 Eval, 等人来说明它的意思。",
-  "no_asset": "这个设施里没有 {asked} 这个设备。",
-  "asset_you_mean": "你说的设备",
   "no_playbook": "这个 pack 没有处理这类问题的规则。",
   "refused": "已停止: 这一步超出了该问题的规则范围。",
   "tool_failed": "数据源返回了错误, 现在无法回答。({error})",
   "try_examples": "可以试试:",
   "unknown_words": "没听懂的词: {words}。",
   "cannot_combine": "我听懂了 {words}, 但目前还不能把它和这个问题的其余部分一起处理。我不会当它不存在来回答。请单独问这一项。",
-  "no_referent": "我不知道 {words} 指的是什么: 这次对话里前面还没有列出过设备。",
-  "ties": "{rule} (有 {n} 个并列最后一名, 已全部列出)",
-  "empty": "可以问这个设施的楼层、房间或设备。",
-  "ids_missing": "该设施中没有: {ids}。"
+  "no_referent": "我不知道 {words} 指的是什么: 这次对话里前面还没有列出过任何东西。",
+  "empty": "可以问关于这个设施数据的问题。"
  },
  "question_forms": [
   "有没有",

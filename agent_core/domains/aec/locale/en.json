@@ -1,0 +1,98 @@
+{
+ "fillers": [
+  "building",
+  "tagged"
+ ],
+ "flags": {
+  "where": [
+   "which room",
+   "which level",
+   "which floor",
+   "what room",
+   "what level",
+   "what floor"
+  ],
+  "one": [
+   "this asset",
+   "that asset",
+   "this unit",
+   "that unit"
+  ],
+  "level_word": [
+   "level",
+   "levels",
+   "floor",
+   "floors",
+   "storey",
+   "storeys"
+  ]
+ },
+ "level_patterns": [
+  "(?:level|floor|lvl|storey|story)\\s*(\\d{1,2})(?![a-z0-9])",
+  "l(\\d{1,2})(?![a-z0-9])",
+  "(\\d{1,2})(?:st|nd|rd|th)?\\s*(?:floor|level|storey)(?![a-z0-9])",
+  "(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\\s*(?:floor|level|storey)(?![a-z0-9])"
+ ],
+ "level_suffixes": [],
+ "room_patterns": [
+  "(?:room|rm|unit|office|suite|space)\\s*#?\\s*({n})(?![a-z0-9])"
+ ],
+ "messages": {
+  "no_room": "no room",
+  "no_room_paren": "(no room)",
+  "more": "... and {n} more",
+  "asset_one": "asset",
+  "asset_many": "assets",
+  "which_level": "Which level?",
+  "group_levels": "\"{alias}\" covers {n} levels. Which one?",
+  "reply_one_or_all": " Reply with one, or \"all\".",
+  "d_find": "assets {conditions}",
+  "d_room": "in room {room}",
+  "d_earlier": "among those in the last answer",
+  "d_rank_low_all": "lowest {field} first, all of them",
+  "d_rank_high_all": "highest {field} first, all of them",
+  "d_by_level": "counted per level",
+  "d_details": "the details of {of}",
+  "d_location": "where {of} is",
+  "d_value": "the {param} of {of}",
+  "d_value_each": "the {param} of each of {of}",
+  "d_the_last": "the assets in the last answer",
+  "d_rooms": "the rooms {levels}",
+  "all_option": "all",
+  "call_with_levels": " Call again with one of these levels, or several.",
+  "call_with_ids": "Call again with the {field} of the one you mean, as ids.",
+  "which_asset": "The last answer listed {n} assets. Which one do you mean?",
+  "found": "Found {n} {noun}:",
+  "located": "{id} is on {level}, in {rooms}.",
+  "located_no_room": "{id} is on {level}. The model does not bind it to a room.",
+  "no_such_room": "There is no room {room} in this facility.",
+  "room_empty": "{room} ({level}) holds no tagged assets in this data.",
+  "room_holds": "{room} ({level}) holds {n} tagged {noun}:",
+  "no_such_level": "This facility has no level {level}. Its levels: {known}.",
+  "none_on_level": "No {noun} on {where}.",
+  "n_on_level": "{n} {noun} on {where}:",
+  "no_rooms_on": "No rooms on {where}.",
+  "n_rooms_on": "{n} rooms on {where}:",
+  "facility_total": "The whole facility has {n} {noun}. By level: {summary}.",
+  "scope_last": "of the {n} from the last answer",
+  "scope_room": "in {room}",
+  "scope_level": "on {levels}",
+  "scope_all": "in the whole facility",
+  "f_status": "status {value}",
+  "f_status_not": "status not {value}",
+  "f_maker": "made by {value}",
+  "f_rank_low": "lowest {field}, top {n}",
+  "f_rank_high": "highest {field}, top {n}",
+  "ids_differ": "These identifiers belong to different assets: {pairs}.",
+  "last_empty": "The last answer listed no assets.",
+  "all_of_them": "All {n} of them are tagged {noun}:",
+  "none_match": "None {where} match ({rule}).",
+  "n_match": "{n} {where} match ({rule}):",
+  "no_asset": "No asset matches {asked} in this facility.",
+  "asset_you_mean": "the asset you mean",
+  "ties": "{rule} ({n} share the last place and are all shown)",
+  "ids_missing": "Not in this facility: {ids}.",
+  "empty": "Ask about levels, rooms or equipment of this facility.",
+  "no_referent": "I don't know what {words} refers to: no earlier answer in this conversation listed any assets."
+ }
+}
