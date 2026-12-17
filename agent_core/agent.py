@@ -342,8 +342,10 @@ class Turn:
             self.step("llm", "llm", f"LLM not asked: {first.reason}", f"row {first.row} of router/check.py")
             return
         if llm is None:
+            glossary = memory.get("glossary")
             size = {"tools": len(self.pack.domain.plan_tools(self.pack)),
-                    "glossary terms": sum(map(len, memory.get("glossary", {}).values())),
+                    "glossary terms": sum(len(v) for v in glossary.values() if isinstance(v, (dict, list)))
+                    if isinstance(glossary, dict) else 0,
                     "learned phrasings": len(memory.get("learned_phrasings", []))}
             self.step("llm", "llm", "the rules did not read every word; an LLM would be asked here (off in this demo)",
                       {"would inject": size})

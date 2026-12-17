@@ -65,7 +65,9 @@ class Domain:
     word_sections: tuple = ()           # glossary sections that are flat word lists
     reader: type = Reader               # reads a question into a Parsed: the core's steps and the domain's own
     uses: dict = {}                     # intent -> the slots its handler does something with; any other stops it
-    locale: Path | None = None          # its own words and replies: <code>.json, merged over agent_core/locale
+    # Its own words and replies: the folder of its <code>.json files, merged over agent_core/locale. Not found
+    # by convention: a domain sets it, e.g. ``locale = Path(__file__).resolve().parent / "locale"``.
+    locale: Path | None = None
     locale_word_keys: tuple = ()        # keys of those files whose words the reader uses (Eval may not reuse them)
     locale_pattern_keys: tuple = ()     # the same, for keys that hold patterns
 
@@ -78,10 +80,20 @@ class Domain:
 
     def refer_back(self, parsed: Parsed, session: dict[str, Any], ones: str, which: str, there: str) -> None:
         """Before ``pick``: what "the ... ones" (``ones``), "which ones" (``which``) and "there" (``there``)
-        point at, when the question names nothing itself. Each is the words said, or "". A domain that
-        remembers an earlier list sets the ``set`` flag here; with nothing to point at, "there" is not
-        understood."""
-        if there and not (parsed.ids or parsed.flags & {"one", "set"}):
+        point at, when the question names nothing itself. Each is the words said, or "".
+
+        The default: after an answer that listed items (the session holds ``referent``), "which ones" and
+        "the ... ones" mean those items, as "them" does (the ``set`` flag, which a handler must use). With no
+        list, they ask about everything. "there" is not understood: only a domain that knows places can say
+        which one it points at."""
+        if parsed.ids or parsed.flags & {"one", "set"}:
+            return
+        said = which or ones
+        if said and self.referent and session.get(self.referent) is not None:
+            parsed.flags.add("set")
+            parsed.said["set"] = said
+            parsed.hits.append({"kind": "pronoun", "said": said, "means": "the items of the last answer"})
+        if there:
             parsed.unknown.append(there)
             parsed.flags.add("no_place")
 
@@ -167,7 +179,11 @@ class Domain:
         raise ValueError("this domain offers no skills")
 
     def call_facts(self, pack, tool: str, args: dict[str, Any]) -> frozenset:
-        """What a call asks, as plain values: equal facts, equal answers. ValueError for a call it cannot run."""
+        """What a call asks, as plain values (tuples): equal facts, equal answers. ValueError for a call it cannot
+        run. ``router/check.py`` reads some facts by name: ``("intent", ...)`` says how the handler shows the
+        answer and ``("kind", ...)`` what sort of answer it is, so neither is listed as a condition a call adds;
+        ``("sort", field, direction)`` and ``("limit", n)`` order a list, and a call that adds only those, with
+        ``("limit", "all")``, shows the same items. Name a condition anything else."""
         raise ValueError("this domain offers no skills")
 
     def call_missing(self, pack, parsed, facts: frozenset) -> list[str]:
@@ -189,7 +205,8 @@ class Domain:
 
     def golden_facts(self, result: dict[str, Any]) -> dict[str, Any]:
         """What a golden case (``evals.jsonl``) may state about one answer beyond the core's facts (intent,
-        language, the words not understood or not used, an open question, the reply text)."""
+        language, the words not understood or not used, an open question, the reply text). A list is
+        compared in any order."""
         return {}
 
     def llm_brief(self, pack) -> dict[str, Any]:

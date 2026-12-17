@@ -29,7 +29,7 @@ from typing import Any, Callable
 def check_turn(result: dict[str, Any], want: dict[str, Any],
                facts: Callable[[dict[str, Any]], dict[str, Any]] | None = None) -> list[str]:
     """What ``result`` does not keep of ``want``. ``facts``: the domain's own facts of an answer
-    (``pack.domain.golden_facts``); a list among them is compared as a sorted list."""
+    (``pack.domain.golden_facts``). A list is compared in any order."""
     reply = result["reply"]
     got = {
         **(facts(result) if facts else {}),
@@ -47,10 +47,14 @@ def check_turn(result: dict[str, Any], want: dict[str, Any],
             if expected not in reply["text"]:
                 problems.append(f'reply does not contain "{expected}"')
             continue
-        if isinstance(got.get(key), list) and isinstance(expected, list):
-            expected = sorted(expected)
-        if got.get(key) != expected:
-            problems.append(f"{key}: expected {expected!r}, got {got.get(key)!r}")
+        if key not in got:
+            problems.append(f"{key}: not a fact this domain observes in an answer (Domain.golden_facts)")
+            continue
+        value = got[key]
+        if isinstance(value, list) and isinstance(expected, list):
+            value, expected = sorted(value), sorted(expected)
+        if value != expected:
+            problems.append(f"{key}: expected {expected!r}, got {value!r}")
     return problems
 
 

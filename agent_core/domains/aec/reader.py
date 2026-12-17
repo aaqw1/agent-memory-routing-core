@@ -42,6 +42,7 @@ class BuildingParsed(Parsed):
     room_ref: str | None = None
 
     SIGNATURE_FLAGS = Parsed.SIGNATURE_FLAGS | {"level_apart", "levels"}
+    KEEP_WORDS = "level, number or name"
 
     @property
     def has_filter(self) -> bool:

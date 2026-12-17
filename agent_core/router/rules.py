@@ -27,7 +27,7 @@ guess:
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from functools import lru_cache
 from typing import Any
 
@@ -37,9 +37,25 @@ NUMBER = r"\d{1,7}(?:\.\d{1,3})?(?![\d.])"
 NEVER_BLOCKED = ("fallback", "help", "known_gap")
 
 
+def _plain(value: Any) -> Any:
+    """A value as something that can be compared and hashed: lists and dicts as tuples, sets as frozensets."""
+    if isinstance(value, dict):
+        return tuple((key, _plain(item)) for key, item in sorted(value.items(), key=lambda kv: str(kv[0])))
+    if isinstance(value, (list, tuple)):
+        return tuple(_plain(item) for item in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(_plain(item) for item in value)
+    return value
+
+
 @dataclass
 class Parsed:
-    """What a question says, as the core reads it. A domain's reader adds its own fields in a subclass."""
+    """What a question says, as the core reads it. A domain's reader adds its own fields in a subclass.
+
+    A field a domain adds counts by default: when it holds something it is a slot of the same name (so a
+    handler must name it in ``Domain.uses``, or the question is refused), it is part of ``signature``, and
+    ``dropped`` reports a meaning that loses or changes it. A domain overrides these to say more.
+    """
 
     norm: str
     ids: list[tuple[str, str]] = field(default_factory=list)   # (field, value)
@@ -57,6 +73,13 @@ class Parsed:
     hits: list[dict[str, str]] = field(default_factory=list)   # semantic trace
 
     SIGNATURE_FLAGS = frozenset({"where", "count", "set", "one", "every", "same"})
+    # Eval, refusing a taught meaning that drops part of the question: "say the same ... in the meaning too".
+    KEEP_WORDS = "place, number or name"
+
+    def own_fields(self) -> list[str]:
+        """The fields a domain's subclass adds to the core's."""
+        core = {f.name for f in fields(Parsed)}
+        return [f.name for f in fields(self) if f.name not in core]
 
     @property
     def has_filter(self) -> bool:
@@ -73,7 +96,7 @@ class Parsed:
             ("ids", self.ids), ("one", "one" in self.flags), ("set", "set" in self.flags),
             ("threshold", self.threshold), ("ranking", self.sort)) if present}
         self._param_slot(out)
-        return out
+        return out | {name for name in self.own_fields() if getattr(self, name)}
 
     def _param_slot(self, out: set[str]) -> None:
         # A parameter is used up when it is what a condition or a ranking is about.
@@ -83,7 +106,8 @@ class Parsed:
     def signature(self) -> tuple:
         """How the question was read, as plain values: equal signatures give equal answers."""
         return (tuple(self.ids), self.param, self.threshold, self.sort, self.limit, (self.gap or {}).get("id"),
-                tuple(sorted(self.flags & self.SIGNATURE_FLAGS)))
+                tuple(sorted(self.flags & self.SIGNATURE_FLAGS)),
+                *(_plain(getattr(self, name)) for name in self.own_fields()))
 
     def dropped(self, theirs: "Parsed") -> str:
         """What this reading understood and ``theirs`` no longer says, or says differently; "" when nothing
@@ -93,6 +117,9 @@ class Parsed:
                 return f"it changes or drops what the question said ({name})"
         if self.ids and set(self.ids) != set(theirs.ids):
             return "it changes which items the question named"
+        for name in self.own_fields():
+            if getattr(self, name) and _plain(getattr(self, name)) != _plain(getattr(theirs, name, None)):
+                return f"it changes or drops what the question said ({name})"
         if not (self.flags & {"set", "one"}) <= theirs.flags:
             return "it drops the reference to the earlier answer"
         return ""

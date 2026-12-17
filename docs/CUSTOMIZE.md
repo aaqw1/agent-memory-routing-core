@@ -140,11 +140,14 @@ change nothing else:
 - `agent_core/domains/<name>/`, the code. Its `__init__.py` holds `DOMAIN = YourDomain()`, a subclass of
   `Domain`. `agent_core/domains/__init__.py` lists every hook; each has a default. Most fields need:
   - a reader: the core's reading steps plus one for each kind of word of your own ("bin A3"), in the order
-    they need
+    they need. What it reads goes into fields of your own subclass of `Parsed`; each one is checked like the
+    core's (a handler must name it in `uses`, and Eval will not teach a meaning that drops it)
   - which handler a question goes to (`pick`), and what each handler can use (`uses`)
   - the handlers: one `do_<intent>` method per kind of question
   - `locale/<code>.json`: your field's words and the sentences of your replies, per language, added to the
-    core's file of the same language
+    core's file of the same language. Point the domain at the folder (`locale = Path(__file__).resolve().parent
+    / "locale"`), and name the keys your reader reads in `locale_word_keys` and `locale_pattern_keys`, so Eval
+    does not teach those words another meaning
   - the data tools over a recorded snapshot (`snapshot_tools`), for the demo and the tests; live data comes
     from an MCP server (section 2)
   - optionally: how the LLM is told about your field (`llm_brief`), and what a test question may check about

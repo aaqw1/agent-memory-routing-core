@@ -32,7 +32,7 @@ question, the label is `refuse`.
 ## How to read the words
 
 The Chinese questions use the same rules: the Chinese words for each of these are in the pack's
-glossary and in `agent_core/locale/zh.json`.
+glossary, in `agent_core/locale/zh.json` and, for levels and rooms, in `agent_core/domains/aec/locale/zh.json`.
 
 - **Assets**: "units", "machines", "equipment", "assets", "HRUs", "devices" (and their Chinese forms) all mean
   every asset (all are Heat Recovery Units). Do not add `class` unless the question names the class and it matters.

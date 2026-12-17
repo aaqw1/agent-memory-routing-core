@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from agent_core import Agent, Pack, domains
+from agent_core.eval import approve_route
 from agent_core.eval.golden import run
 from agent_core.llm import claude
 from agent_core.mcp import snapshot_client
@@ -47,17 +48,14 @@ PACK = {"pack.json": {"name": "Toy warehouse", "domain": "warehouse",
                     "## help\ntools:\n- Say what can be asked.\n\n"
                     "## fallback\ntools:\n- Say what stopped the answer.\n",
         "evals.jsonl": [{"q": "what is in bin A3", "intent": "bin_contents", "pallets": 2},
-                        {"q": "list pallets with qty over 10", "intent": "pallet_list", "pallets": 2, "ids": ["P1", "P3"]},
+                        {"q": "list pallets with qty over 10", "intent": "pallet_list", "pallets": 2, "ids": ["P3", "P1"]},
                         {"q": "show the trucks", "intent": "known_gap", "has": "no trucks"},
                         {"q": "list pallets on level 4", "intent": "fallback", "not_understood": ["level", "4"]}]}
 
 
 @dataclass
 class BinParsed(Parsed):
-    bin: str | None = None
-
-    def slots(self) -> set[str]:
-        return super().slots() | ({"bin"} if self.bin else set())
+    bin: str | None = None      # a slot of its own: a handler that does not name it in ``uses`` is not used
 
 
 class BinReader(Reader):
@@ -120,6 +118,8 @@ class WarehouseHandlers(CoreHandlers):
 
     def do_pallet_list(self, p):
         rows = self.tool("list_pallets")
+        if "set" in p.flags:            # "which of them", "which ones": of the last list
+            rows = [r for r in rows if r["id"] in self.session["last_pallets"]]
         if p.threshold:
             _, op, number = p.threshold
             rows = [r for r in rows if COMPARE[op](r["qty"], number)]
@@ -136,13 +136,13 @@ class Warehouse(domains.Domain):
     handlers = WarehouseHandlers
     referent = "last_pallets"
     reader = BinReader
-    uses = {"bin_contents": {"bin"}, "pallet_list": {"threshold"}}
+    uses = {"bin_contents": {"bin"}, "pallet_list": {"threshold", "set"}}
 
     def pick(self, p, session):
         if p.bin:
             return "bin_contents", "a bin is named"
-        if "pallet_word" in p.flags:
-            return "pallet_list", "pallets are asked about"
+        if "pallet_word" in p.flags or "set" in p.flags or p.threshold:
+            return "pallet_list", "pallets are asked about, the last ones listed, or a condition on them"
         return "fallback", "no rule matched"
 
     def new_session(self):
@@ -152,8 +152,8 @@ class Warehouse(domains.Domain):
         return BinSnapshot(facility)
 
     def golden_facts(self, result):
-        shown = result["reply"].get("viewer_action") or {}
-        return {"pallets": len(shown.get("pallets") or []), "ids": sorted(shown.get("pallets") or [])}
+        shown = (result["reply"].get("viewer_action") or {}).get("pallets") or []
+        return {"pallets": len(shown), "ids": list(shown)}         # in the reply's order: compared in any order
 
     def llm_brief(self, pack):
         return {"subject": "one warehouse", "off_topic": "not_about_the_warehouse"}
@@ -211,6 +211,22 @@ class SecondDomainTest(unittest.TestCase):
         reply = self.ask("list pallets with qty over 10")
         self.assertEqual(("pallet_list", ["P1", "P3"]), (reply["intent"], reply["viewer_action"]["pallets"]))
         self.assertEqual("There is no bin C9.", self.ask("what is in bin C9")["text"])
+
+    def test_them_and_which_ones_point_at_the_last_list(self):
+        for follow_up in ("which of them have qty over 10", "which ones have qty over 10"):
+            reply = self.ask("what is in bin A3", follow_up)
+            self.assertEqual(("pallet_list", ["P1"]), (reply["intent"], reply["viewer_action"]["pallets"]), follow_up)
+        reply = self.ask("which ones have qty over 10")         # nothing listed yet: every pallet
+        self.assertEqual(["P1", "P3"], reply["viewer_action"]["pallets"])
+        self.assertEqual("fallback", self.ask("which of them have qty over 10")["intent"])     # "them": of nothing
+
+    def test_eval_keeps_what_its_own_fields_read(self):
+        with self.assertRaisesRegex(ValueError, r"\(bin\)\. Teach only the new words, or say the same place"):
+            approve_route(self.pack, "what stuff is in bin A3", "list pallets")
+        with self.assertRaisesRegex(ValueError, r"\(bin\)"):
+            approve_route(self.pack, "whats sitting in bin A3", "what is in bin B7")
+        self.assertNotEqual(self.pack.domain.reader("bin a3", self.pack).read().signature(),
+                            self.pack.domain.reader("bin b7", self.pack).read().signature())
 
     def test_the_core_answers_help_gaps_and_refusals_in_its_words(self):
         self.assertEqual("help", self.ask("help")["intent"])
