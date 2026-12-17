@@ -1,14 +1,13 @@
 # Agent Memory Routing Core
 
-An AI agent skeleton: **memory**, a **router with handlers**, **eval**, and **MCP** tools. Every answer comes from
-a tool call, and a question it cannot read is refused, with the words it did not understand named. The core knows
-no field of work: a field (a *domain*) and one site's data (a *pack*) plug into it.
+An AI agent skeleton: **memory**, a **router with handlers**, **eval**, and **MCP** tools. Every answer is pulled from
+the source of truth, the site's own data, through MCP tools. The core is ready to plug into any field of work (a
+*domain*) and any site's data or database (a *pack*).
 
 The worked example is from AEC. The domain is buildings and facilities, and the pack is Snowdon Towers, an
 Autodesk sample building, served by a small built-in MCP server. It is the open version of a facility copilot
 presented at
 [Autodesk University 2026](https://conferences.autodesk.com/flow/autodesk/au2026/sessioncatalog/page/digital/session/1783105131868001PeC1).
-Buildings are the only full domain so far; a second one, a small warehouse, exists only as a test.
 
 **[Try the live demo](https://aaqw1.github.io/agent-memory-routing-core/demo/)**: it runs in your browser. No
 sign-up, no API key, no backend, no LLM.
@@ -24,7 +23,7 @@ flowchart TD
     subgraph ROUTER ["Router"]
         RU["Rules router<br/>site words, learned routes"]
         LLM["LLM router, optional<br/>Claude, Jev, your own"]
-        K{{"Check<br/>against what the rules read"}}
+        K{{"Check<br/>the call matches the words<br/>the rules understood"}}
     end
     U --> RU
     U -- "rules cannot read<br/>every word" --> LLM
@@ -62,18 +61,23 @@ flowchart TD
     style DO fill:#1a7f37,fill-opacity:0.06,stroke:#1a7f37,color:#2da44e
 ```
 
-The router has two parts side by side: rules and an LLM. Both read the memory: the glossary, the learned routes
-and the session. What a tool returned stays with the handlers; the LLM never sees it. The rules go first; the
-LLM is asked only when they cannot read every word, and it proposes one tool call, which is checked against what
-the rules did read ([METHOD.md](docs/METHOD.md#with-an-llm)). The data still comes only from the MCP tools: the
-router chooses the call, the handler fetches the answer.
+The router has two parts side by side: rules and an LLM. The rules read the memory (skill, glossary, tool calls,
+session) and the learned routes, and go first. When the question has words they have not learned yet, the LLM
+reads the skill, the glossary and the session and proposes one tool call. The router keeps that call when it
+matches every word the rules understood, and you confirm it ("Did you mean ...?")
+([METHOD.md](docs/METHOD.md#with-an-llm)). The handler then makes the call, and the MCP tools pull the answer
+from the source data.
 
-| Part | What it does | Code |
-|---|---|---|
-| **Memory** | Four kinds. *Skill*: one playbook per handler, listing the tools it may call. *Glossary*: what words mean on this site. *Tool calls*: what a tool just returned, kept for minutes. *Session*: what this conversation is about. Memory is injected into the router, which uses it to pick a tool. Memory never answers a question. | `agent_core/memory/`, `examples/snowdon/pack/` |
-| **Router: rules, then the LLM** | Rules read the question. If every word is understood and one handler can use them all, that is the route. If not, and an LLM is connected, the LLM proposes one tool call and the check compares it with what the rules did read: answer, ask "Did you mean ...?" first, or refuse. Without an LLM, the agent names the words it did not understand. It does not guess. | `agent_core/router/`, `agent_core/llm/` |
-| **Handlers and MCP** | A handler answers one kind of question, and every fact it uses comes from an MCP tool call: a recorded snapshot in the demo, a live MCP server in production. The handlers are also offered over MCP as three handler tools, for an LLM app that calls tools itself; the app's model then chooses the arguments and words the reply. | `domains/aec/`, `agent_core/mcp/`, `agent_core/systems/` |
-| **Eval** | A refused question waits for a person. The person says what it means, and every question of the golden set (256 fixed test cases) is read again before it is kept: none may be read differently. | `agent_core/eval/`, `examples/snowdon/pack/evals.jsonl` |
+- **Memory** (`agent_core/memory/`, `examples/snowdon/pack/`): *skill*, one playbook per handler and the tools it
+  calls; *glossary*, what words mean on this site; *tool calls*, recent tool results, kept for minutes;
+  *session*, what this conversation is about. Memory guides the router to the right tool.
+- **Router** (`agent_core/router/`, `agent_core/llm/`): rules first, then the LLM for new wordings. It picks one
+  handler and one tool call.
+- **Handlers and MCP** (`domains/aec/`, `agent_core/mcp/`, `agent_core/systems/`): a handler answers one kind of
+  question with data from MCP tools, a recorded snapshot in the demo or a live server in production. The handlers
+  are also served as three MCP tools for LLM apps such as Claude Code.
+- **Eval** (`agent_core/eval/`, `examples/snowdon/pack/evals.jsonl`): a person teaches the agent a new wording,
+  and it becomes a learned route once all 256 questions of the golden set still pass.
 
 Read more in [docs/METHOD.md](docs/METHOD.md):
 [three questions, step by step](docs/METHOD.md#the-router-from-a-question-to-an-answer),
