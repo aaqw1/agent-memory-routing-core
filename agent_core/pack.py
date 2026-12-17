@@ -1,6 +1,6 @@
 """A site pack: everything that belongs to one site, kept out of the engine.
 
-    packs/<name>/
+    a pack folder (the example: examples/snowdon/pack/)
       pack.json         name, domain, identifier patterns, which property is the id / tag / status
       skill.md          Memory / skill: playbook per intent
       glossary.json   Memory / semantic: aliases, value names, rankings, known gaps
@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import domains, lang
+from . import domain as domains, lang
 from .memory import SemanticMemory, SkillMemory
 from .router.learned import LearnedRoutes
 
@@ -41,7 +41,7 @@ class Pack:
     facility: dict[str, Any] | None
     languages: lang.Languages | None = None     # the core's words and the domain's (``Domain.locale``)
     evals: list[dict[str, Any]] = field(default_factory=list)
-    domain: Any = None          # the domain logic (see domains/); found by the name in pack.json when not given
+    domain: Any = None          # the domain logic (see domain.py); found by the name in pack.json when not given
 
     def __post_init__(self) -> None:
         if self.domain is None or isinstance(self.domain, str):

@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE = ROOT / "examples" / "snowdon"
 
 # Runs in a clean interpreter that sees nothing but the copied files.
 PLAY = r"""
@@ -34,7 +35,7 @@ print(json.dumps({"turns": out, "waiting": waiting}))
 
 
 def load_script(name):
-    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(name, EXAMPLE / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -44,12 +45,12 @@ class DemoFilesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.build = load_script("build_demo_manifest")
-        cls.listed = json.loads((ROOT / "demo" / "files.json").read_text(encoding="utf-8"))["files"]
-        cls.page = (ROOT / "demo" / "app.js").read_text(encoding="utf-8")
+        cls.listed = json.loads((EXAMPLE / "demo" / "files.json").read_text(encoding="utf-8"))["files"]
+        cls.page = (EXAMPLE / "demo" / "app.js").read_text(encoding="utf-8")
 
     def test_the_list_on_disk_is_what_the_agent_imports_and_opens(self):
         self.assertEqual(self.build.collect(), self.listed,
-                         "demo/files.json is out of date: run python scripts/build_demo_manifest.py")
+                         "files.json is out of date: run python examples/snowdon/build_demo_manifest.py")
 
     def test_the_page_reads_the_list_and_names_the_same_pack(self):
         self.assertIn('"files.json"', self.page)
@@ -78,15 +79,16 @@ class DemoFilesTest(unittest.TestCase):
         self.assertEqual("fallback", refused["intent"])
         self.assertEqual(1, played["waiting"])                  # the refused question waits for review
 
-    def test_every_listed_file_is_published_and_served(self):
+    def test_every_listed_file_is_published_and_served_where_the_page_looks(self):
         workflow = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
-        published = [name for line in workflow.splitlines() if line.strip().startswith("cp -r ")
-                     for name in line.split()[2:-1]]
-        self.assertIn("demo", published)
+        copied = dict(line.split()[2:4] for line in workflow.splitlines() if line.strip().startswith("cp -r "))
+        self.assertEqual("_site/demo", copied.pop("examples/snowdon/demo"))     # the page, at the address it has always had
         serve = load_script("serve_demo")
-        for name in self.listed:
-            self.assertTrue(any(name.startswith(folder + "/") for folder in published), f"{name} is not published")
-            self.assertTrue(serve.is_served("/" + name), f"{name} is not served by scripts/serve_demo.py")
+        self.assertTrue(serve.is_served("/demo/app.js"))
+        for name in self.listed:            # beside the page: at its path in the repository, as app.js reads it
+            self.assertTrue(any(name.startswith(folder + "/") and target == "_site/" + folder
+                                for folder, target in copied.items()), f"{name} is not published")
+            self.assertTrue(serve.is_served("/" + name), f"{name} is not served by examples/snowdon/serve_demo.py")
 
 
 if __name__ == "__main__":

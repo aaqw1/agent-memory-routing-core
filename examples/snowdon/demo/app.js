@@ -2,8 +2,10 @@
 // the 3D view is a small three.js viewer driven by the agent's viewer actions.
 // Nothing is sent anywhere: an in-page MCP server answers from the pack's snapshot.
 
-const PACK = "packs/snowdon/";
-// The files the engine needs are listed in files.json (written by scripts/build_demo_manifest.py).
+const PACK = "examples/snowdon/pack/";
+// The files the engine needs are listed in files.json (written by examples/snowdon/build_demo_manifest.py).
+// The page is served at <site>/demo/, with those files at their paths in the repository beside it
+// (examples/snowdon/serve_demo.py on this computer, .github/workflows/pages.yml on GitHub Pages).
 const ROOT = new URL("../", document.baseURI);
 const PARTS = { input: "Chat", memory: "Memory", router: "Router", llm: "LLM", mcp: "MCP", answer: "Viewer", eval: "Eval" };
 const MEMORY = {

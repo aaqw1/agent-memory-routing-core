@@ -1,4 +1,4 @@
-"""Domains: the logic of one field of work. One folder per domain, found by name.
+"""What the core asks of a domain: the logic of one field of work.
 
 The core reads a question word by word, remembers, learns a reviewed route,
 calls tools and refuses rather than guess. It does not know what a level, a
@@ -25,33 +25,36 @@ bin or a pallet is. A domain supplies that, as one ``Domain`` subclass:
 Every hook has a default (below), so a domain overrides only what it has.
 
 This is logic, not memory: what the words of one site mean, its playbooks and
-its learned routes are data, and live in that site's pack (``packs/<site>/``).
-A pack names its domain in ``pack.json`` (``"domain": "aec"``).
+its learned routes are data, and live in that site's pack. A pack names its
+domain in ``pack.json`` (``"domain": "aec"``).
 
-    from agent_core import Pack, domains
-    pack = Pack.load("packs/snowdon")               # its pack.json names the domain
-    pack = Pack.load("packs/yours", domain=mine)    # or pass a Domain object from your own code
+    from agent_core import Pack
+    pack = Pack.load("path/to/pack")                    # its pack.json names the domain
+    pack = Pack.load("path/to/pack", domain=mine)       # or pass a Domain object from your own code
 
-To add a domain, add a folder here with ``DOMAIN = YourDomain()`` in its
-``__init__.py``. No list has to be edited, and no core file. A name in
-``pack.json`` must be a plain identifier, so a data file can only pick a domain
-that is in this folder. ``aec/`` is the full example; ``tests/test_second_domain.py``
+The domains themselves are not part of the core. Each is a folder of the
+``domains`` package, beside ``agent_core``, with ``DOMAIN = YourDomain()`` in its
+``__init__.py``; ``load`` finds it by name. To add one, add a folder there: no
+list has to be edited, and no core file. A name in ``pack.json`` must be a plain
+identifier, so a data file can only pick a domain that is in that folder.
+``domains/aec/`` (buildings) is the full example; ``tests/test_second_domain.py``
 is a small one, a warehouse written in one file.
 """
 from __future__ import annotations
 
-import sys
+import importlib
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
-from .. import lang, registry
-from ..mcp.snapshot import SnapshotTools
-from ..memory.semantic import SemanticMemory
-from ..memory.session import new_session
-from ..router.handlers import CoreHandlers
-from ..router.rules import Parsed, Reader
+from . import lang, registry
+from .mcp.snapshot import SnapshotTools
+from .memory.semantic import SemanticMemory
+from .memory.session import new_session
+from .router.handlers import CoreHandlers
+from .router.rules import Parsed, Reader
 
-DEFAULT = "aec"         # for a pack.json written before packs named their domain
+FOLDER = "domains"      # the package, beside agent_core, that holds one folder per domain
 
 
 class Domain:
@@ -217,11 +220,20 @@ class Domain:
         return {}
 
 
+def folder() -> ModuleType:
+    """The ``domains`` package. It is found as ``agent_core`` is: the folder that holds both must be on
+    ``sys.path``, as it is when you run from there."""
+    return importlib.import_module(FOLDER)
+
+
 def names() -> list[str]:
-    """The domains in this folder."""
-    return registry.names(sys.modules[__name__])
+    """The domains there are."""
+    return registry.names(folder())
 
 
-def load(name: str | None = None) -> Domain:
-    """The domain ``name``; the default one when a pack names none."""
-    return registry.find(sys.modules[__name__], DEFAULT if name is None else name, "domain").DOMAIN
+def load(name: str | None) -> Domain:
+    """The domain ``name``, as a pack's ``pack.json`` names it."""
+    if not name:
+        known = ", ".join(names()) or "none"
+        raise ValueError(f'the pack names no domain: add "domain" to its pack.json (known: {known})')
+    return registry.find(folder(), name, "domain").DOMAIN

@@ -1,7 +1,7 @@
 """Replay the recorded benchmark choices through the current rules and check, without a model or a key.
 
-    python scripts/replay_benchmark.py                      # every file in docs/benchmark/
-    python scripts/replay_benchmark.py docs/benchmark/jev-snowdon.json
+    python examples/snowdon/replay_benchmark.py                      # every file in examples/snowdon/benchmark/
+    python examples/snowdon/replay_benchmark.py examples/snowdon/benchmark/jev-snowdon.json
 
 These runs (2026-12-10) were made when the LLM picked one of the questions the agent already knows and
 the answer showed "Read as: ...". Each saved row says what the model picked (``read_as``, empty when it
@@ -24,7 +24,8 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 
 from agent_core import Agent, Pack      # noqa: E402
@@ -69,8 +70,8 @@ def replay(path: Path, pack) -> tuple[int, int, list[str]]:
 
 
 def main() -> int:
-    files = [Path(a) for a in sys.argv[1:]] or sorted((ROOT / "docs" / "benchmark").glob("*.json"))
-    pack, total, rejected, asked, differ = Pack.load(ROOT / "packs" / "snowdon"), 0, 0, 0, []  # every run is on Snowdon
+    files = [Path(a) for a in sys.argv[1:]] or sorted((HERE / "benchmark").glob("*.json"))
+    pack, total, rejected, asked, differ = Pack.load(HERE / "pack"), 0, 0, 0, []  # every run is on Snowdon
     for path in files:
         played, unreplayable, confirmed, changed = replay(path, pack)
         total, rejected, asked, differ = total + played, rejected + unreplayable, asked + confirmed, differ + changed

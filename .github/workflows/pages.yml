@@ -1,5 +1,6 @@
 # Publish the browser demo to GitHub Pages: https://<owner>.github.io/<repo>/demo/
-# Only the three folders the page loads are published (demo/, agent_core/, packs/snowdon/).
+# Only what the page loads is published: the page at demo/ (the address it has always had), and the
+# engine, the domains and the pack at their paths in the repository, as examples/snowdon/serve_demo.py serves them.
 name: demo
 on:
   push:
@@ -22,9 +23,11 @@ jobs:
       - uses: actions/checkout@v7
       - name: Collect the files the demo page loads
         run: |
-          mkdir -p _site/packs
-          cp -r demo agent_core _site/
-          cp -r packs/snowdon _site/packs/
+          mkdir -p _site/examples/snowdon
+          cp -r examples/snowdon/demo _site/demo
+          cp -r agent_core _site/agent_core
+          cp -r domains _site/domains
+          cp -r examples/snowdon/pack _site/examples/snowdon/pack
           printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=demo/"><a href="demo/">Open the demo</a>\n' > _site/index.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

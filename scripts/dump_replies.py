@@ -1,6 +1,6 @@
 """Write down every reply the agent gives, so a refactor can be shown to change none of them.
 
-    python scripts/dump_replies.py packs/snowdon <folder>      # write the dump
+    python scripts/dump_replies.py examples/snowdon/pack <folder>      # write the dump
     python scripts/dump_replies.py --compare <before> <after>  # exit 1 when any file differs
 
 Keep the folder outside the repository: it is a build product, and it repeats the pack.

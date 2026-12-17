@@ -12,10 +12,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ...router.handlers import CoreHandlers, ToolResultError
-from ...router.rules import option_reply, parse
+from agent_core.router.handlers import CoreHandlers, ToolResultError
+from agent_core.router.rules import option_reply, parse
 from .reader import BuildingParsed
-from ...text import Cover, fold
+from agent_core.text import Cover, fold
 
 MAX_LINES = 12
 DEFAULT_FIELDS = {"id": "id", "tag": "name", "status": "status", "maker": "manufacturer", "summary": []}

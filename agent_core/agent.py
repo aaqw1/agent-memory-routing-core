@@ -1,6 +1,6 @@
 """One turn through Memory -> Router & Handler -> MCP -> viewer action -> Eval.
 
-    agent = Agent(Pack.load("packs/snowdon"))
+    agent = Agent(Pack.load("examples/snowdon/pack"))
     r = agent.turn("show assets on level L4")
     r = agent.turn("which of them are not operating", r["session"])
 

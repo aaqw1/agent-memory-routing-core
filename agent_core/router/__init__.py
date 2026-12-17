@@ -20,12 +20,5 @@ from .learned import LearnedRoutes
 from .route import Reading, read
 from .rules import Parsed, Reader, decide, option_reply, parse
 
-def __getattr__(name: str):
-    if name == "Handlers":      # the building handlers moved to domains/aec; loaded only when asked for here
-        from ..domains.aec.handlers import Handlers
-        return Handlers
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
-
-__all__ = ["CoreHandlers", "Handlers", "LearnedRoutes", "Parsed", "Reader", "Reading", "decide", "option_reply", "parse",
+__all__ = ["CoreHandlers", "LearnedRoutes", "Parsed", "Reader", "Reading", "decide", "option_reply", "parse",
            "read"]

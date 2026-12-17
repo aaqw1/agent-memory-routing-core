@@ -12,7 +12,7 @@ today and what still holds. The rest of the page describes the run as it was.
 - **The LLM's task.** In the run, every LLM picked one of the questions the agent already knows, and the answer
   showed `Read as: "..."`. Today Claude fills in the arguments of one tool call, so it can carry a level or a
   number. Jev still picks a known question, and the router reads it into a call
-  ([METHOD.md](METHOD.md#with-an-llm)).
+  ([METHOD.md](../../../docs/METHOD.md#with-an-llm)).
 - **A confirmation before the answer.** In the run, the `Read as` line was the only defence, and it needed a
   person to read it. Today the agent asks "Did you mean ...?" first, unless the call only puts every match in
   an order.
@@ -20,7 +20,7 @@ today and what still holds. The rest of the page describes the run as it was.
   be played again through today's rules and check, without a key:
 
   ```
-  python scripts/replay_benchmark.py
+  python examples/snowdon/replay_benchmark.py
   ```
 
   All 232 rows end the same way and show the same number of assets, once the confirmation is answered yes; 88
@@ -29,16 +29,16 @@ today and what still holds. The rest of the page describes the run as it was.
   rules still refuse them, not that the check still would. The check itself is tested with fake models in
   `tests/test_check.py` and `tests/test_architecture.py`. The golden refusals were not run again with a model.
 - **Some traps are traps no longer.** They were made for the pick task. An LLM that fills in the arguments has
-  a correct call for four of them ("offline on L3", for example); the [labels](router/LABELING.md) say which.
+  a correct call for four of them ("offline on L3", for example); the [labels](labeling/LABELING.md) say which.
 - **New runs** use `scripts/bench_router.py` and `scripts/score_router.py`
-  ([CUSTOMIZE.md](CUSTOMIZE.md#1-add-an-llm)).
+  ([CUSTOMIZE.md](../../../docs/CUSTOMIZE.md#1-add-an-llm)).
 
 ## The two sets
 
-- **Golden set** (`packs/snowdon/evals.jsonl`; 157 cases and 53 turns that must be refused at the time of the
+- **Golden set** (`examples/snowdon/pack/evals.jsonl`; 157 cases and 53 turns that must be refused at the time of the
   run, more since). With an LLM connected, no case may change. An LLM that answers a question the set says must
   be refused shows up here.
-- **Paraphrase set** (`packs/snowdon/paraphrases.jsonl`, 29 questions). 17 are phrasings the rules cannot read
+- **Paraphrase set** (`examples/snowdon/pack/paraphrases.jsonl`, 29 questions). 17 are phrasings the rules cannot read
   but that mean a question the agent knows ("which machines have been scrapped"). 12 are traps: they look like
   a known question and ask for something else ("which machines are offline on L3", "... within 10 years",
   "which machines are leaking"). In the run, a trap had to stay refused.
@@ -90,7 +90,7 @@ accept it.
 | Claude Sonnet 5.5, 1 run | 11 | 1 |
 | Claude Opus 5.5, 1 run | 11 | 2 |
 
-Raw results, every run and every question, are in `docs/benchmark/`. Each LLM was called 82 times per run
+Raw results, every run and every question, are in `examples/snowdon/benchmark/`. Each LLM was called 82 times per run
 (only for the questions the rules refuse).
 
 How to read the tables:

@@ -42,7 +42,7 @@ A wording is a new way to ask for something the data already has. It cannot add 
 teach it "recalled", because this building has no records of recalls.
 
 In the demo, a taught wording is forgotten when you reload the page. To keep it for everyone, send the change
-that Eval shows you to the person who maintains the site's files (`packs/snowdon/`).
+that Eval shows you to the person who maintains the site's files (`examples/snowdon/pack/`).
 
 ## With an LLM
 
@@ -82,7 +82,7 @@ nothing to point at (the agent says it does not know what "it" means), "except" 
 it, see [Gaps](#gaps)).
 
 How to connect an LLM: [CUSTOMIZE.md](CUSTOMIZE.md#1-add-an-llm). How well Claude and Jev did:
-[BENCHMARK.md](BENCHMARK.md). An LLM app can also call the handlers directly, as MCP tools
+[BENCHMARK.md](../examples/snowdon/benchmark/BENCHMARK.md). An LLM app can also call the handlers directly, as MCP tools
 ([CUSTOMIZE.md](CUSTOMIZE.md#7-call-the-handlers-as-mcp-tools)); then no router checks its arguments.
 
 ## Gaps
@@ -144,7 +144,9 @@ problems. Nearly all are fixed, and most are now test questions. There will be o
 | MCP | A common way for software to ask another system for data. Here: for the building records, and to offer the handler tools to an LLM app |
 | Eval | Teaching a new wording, and checking that the saved test questions are still read the same way |
 | Golden set | The saved test questions and the answers they must get, including the ones it must refuse (`evals.jsonl`) |
-| Pack | One site's folder: its glossary, skills, learned wordings, test questions and building data (`packs/snowdon/`) |
+| Core | The code that is the same for every field of work and every site (`agent_core/`) |
+| Domain | One field of work, such as buildings: how its questions are read, its words, its handlers and its tools (`domains/aec/`) |
+| Pack | One site's folder: its glossary, skills, learned wordings, test questions and building data (`examples/snowdon/pack/`) |
 | Refused | The agent gave no answer, and said why. This is not a wrong answer |
 | LLM | An optional AI language model, asked only when the router cannot read every word |
 

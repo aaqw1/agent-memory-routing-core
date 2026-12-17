@@ -8,7 +8,7 @@ returns tools that answer with records shaped like the domain's snapshot tools
 (for buildings: ``domains/aec/snapshot.py`` over a pack's ``facility.json``).
 
     MCP_SERVER_COMMAND   the command that starts the server (stdio), for example
-                         ``python -m agent_core.mcp.serve packs/snowdon``
+                         ``python -m agent_core.mcp.serve path/to/pack``
     MCP_SERVER_ARGS      optional: a JSON object of arguments added to every call,
                          for example ``{"facility_id": "urn:..."}``
 

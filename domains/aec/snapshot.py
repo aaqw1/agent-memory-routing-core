@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ...mcp.snapshot import SnapshotTools
-from ...text import fold
+from agent_core.mcp.snapshot import SnapshotTools
+from agent_core.text import fold
 
 _STR = {"type": "string"}
 

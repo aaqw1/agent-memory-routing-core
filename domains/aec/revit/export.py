@@ -21,7 +21,10 @@ describe no real equipment. Only part of the geometry is kept (walls, slabs,
 roofs, glass, columns, the units) so the scene stays small enough for a web
 page. Coordinates become glTF's y-up: (x, y, z) -> (x, z, -y).
 
-    python -m agent_core.systems.revit.export export.json geometry.bin packs/snowdon --asset-family HeatRecoveryUnit
+    python -m domains.aec.revit.export export.json geometry.bin path/to/pack \
+        --name "..." --source-name "..." --site CODE --asset-family FAMILY --asset-label "..."
+
+The command that made the Snowdon example is in ``examples/snowdon/README.md``.
 """
 from __future__ import annotations
 
@@ -45,11 +48,12 @@ STATUSES = ("OPERATING", "OPERATING", "OPERATING", "OPERATING", "NOT READY", "OP
 MAKERS = ("Northwind Air", "Calder Mechanical", "Ostrava HVAC")
 
 
-def synthetic_properties(index: int, mark: str, level: str, label: str) -> dict:
-    """Invented, deterministic Maximo-style values for the unit at ``index`` (0-based, sorted by Mark)."""
+def synthetic_properties(index: int, mark: str, level: str, label: str, site: str) -> dict:
+    """Invented, deterministic Maximo-style values for the unit at ``index`` (0-based, sorted by Mark).
+    ``site`` is the short code a Location starts with."""
     built = 2008 + (index * 5) % 15
     return {
-        "Location": f"SNOWDON-{level}".replace(" ", ""),
+        "Location": f"{site}-{level}".replace(" ", ""),
         "OrgId": "DEMO",
         "SerialNum": f"DEMO-{mark}-{1000 + index * 37}",
         "SiteId": "DEMO",
@@ -85,7 +89,7 @@ def room_label(room: dict) -> tuple[str, str]:
     return number, f"{name} {number}".strip() if name else room.get("name", number)
 
 
-def build_facility(export: dict, units: list[dict], display_name: str, label: str) -> dict:
+def build_facility(export: dict, units: list[dict], display_name: str, label: str, site: str) -> dict:
     rooms = []
     for r in export.get("rooms") or []:
         number, name = room_label(r)
@@ -103,7 +107,7 @@ def build_facility(export: dict, units: list[dict], display_name: str, label: st
             "rooms": [holders[0]["name"]] if holders else [],
             "source": {k: v for k, v in (("Type Name", u["type"]), ("Mark", u["mark"]),
                                           ("System Name", u["systems"])) if v},
-            "properties": synthetic_properties(index, u["mark"], u["level"], label),
+            "properties": synthetic_properties(index, u["mark"], u["level"], label, site),
         })
     # A level's height is the typical (lower median) base of its rooms: stair and
     # lift shafts start lower and would drag a minimum down.
@@ -181,7 +185,7 @@ class Glb:
 
     def write(self, path: Path) -> None:
         doc = {
-            "asset": {"version": "2.0", "generator": "agent-memory-routing-core agent_core.systems.revit.export"},
+            "asset": {"version": "2.0", "generator": "agent-memory-routing-core domains.aec.revit.export"},
             "scene": 0, "scenes": [{"nodes": list(range(len(self.nodes)))}],
             "nodes": self.nodes, "meshes": self.meshes, "accessors": self.accessors,
             "bufferViews": self.views, "buffers": [{"byteLength": len(self.bin)}],
@@ -201,10 +205,11 @@ def main() -> None:
     parser.add_argument("export", type=Path)
     parser.add_argument("geometry", type=Path)
     parser.add_argument("pack", type=Path)
-    parser.add_argument("--asset-family", default="HeatRecoveryUnit")
-    parser.add_argument("--source-name", default="Autodesk Snowdon Towers sample (Revit 2024)")
-    parser.add_argument("--name", default="Snowdon Towers (Autodesk sample)")
-    parser.add_argument("--asset-label", default="Heat Recovery Unit")
+    parser.add_argument("--name", required=True, help="the building's name, as the agent says it")
+    parser.add_argument("--source-name", required=True, help="where the model came from, for scene.json")
+    parser.add_argument("--site", required=True, help="short code every invented Location starts with")
+    parser.add_argument("--asset-family", required=True, help="the Revit family of the units to tag")
+    parser.add_argument("--asset-label", required=True, help="what one unit is called in replies")
     args = parser.parse_args()
 
     export = json.loads(args.export.read_text(encoding="utf-8-sig"))
@@ -262,7 +267,7 @@ def main() -> None:
         })
 
     args.pack.mkdir(parents=True, exist_ok=True)
-    facility = build_facility(export, units, args.name, args.asset_label)
+    facility = build_facility(export, units, args.name, args.asset_label, args.site)
     (args.pack / "facility.json").write_text(json.dumps(facility, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     glb.write(args.pack / "scene.glb")
     scene = {

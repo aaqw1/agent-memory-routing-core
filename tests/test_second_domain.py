@@ -15,7 +15,7 @@ import unittest
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from agent_core import Agent, Pack, domains
+from agent_core import Agent, Pack, domain
 from agent_core.eval import approve_route
 from agent_core.eval.golden import check_turn, run
 from agent_core.llm import claude
@@ -136,7 +136,7 @@ class WarehouseHandlers(CoreHandlers):
         return {"pallets": shown["pallets"]} if "pallets" in shown else None
 
 
-class Warehouse(domains.Domain):
+class Warehouse(domain.Domain):
     name = "warehouse"
     handlers = WarehouseHandlers
     referent = "last_pallets"
@@ -188,7 +188,7 @@ import test_second_domain as t
 from pathlib import Path
 from agent_core import Agent
 reply = Agent(t.make_pack(Path(sys.argv[3]))).turn("what is in bin A3")["reply"]
-print(json.dumps({"intent": reply["intent"], "loaded": sorted(m for m in sys.modules if m.startswith("agent_core.domains."))}))
+print(json.dumps({"intent": reply["intent"], "loaded": sorted(m for m in sys.modules if m == "domains" or m.startswith("domains."))}))
 """
 
 
@@ -285,7 +285,7 @@ class SecondDomainTest(unittest.TestCase):
         self.assertEqual(["list_bin", "list_pallets"], [tool["name"] for tool in tools])
 
     def test_a_domain_with_only_the_defaults_answers_help_and_gaps(self):
-        bare = Pack.load(self.folder / "pack", domain=type("Bare", (domains.Domain,), {"name": "bare"})())
+        bare = Pack.load(self.folder / "pack", domain=type("Bare", (domain.Domain,), {"name": "bare"})())
         agent = Agent(bare)
         self.assertEqual("help", agent.turn("help")["reply"]["intent"])
         self.assertEqual("known_gap", agent.turn("show the trucks")["reply"]["intent"])

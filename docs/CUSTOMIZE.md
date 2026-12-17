@@ -18,8 +18,8 @@ change one and keep the rest.
 Two LLMs are included. Each needs a key in your environment:
 
 ```
-python -m agent_core --llm claude --model claude-sonnet-5-5 --trace   # pip install anthropic; ANTHROPIC_API_KEY
-python -m agent_core --llm jev --trace                                # TYPESAFE_API_KEY
+python -m agent_core examples/snowdon/pack --llm claude --model claude-sonnet-5-5 --trace   # pip install anthropic; ANTHROPIC_API_KEY
+python -m agent_core examples/snowdon/pack --llm jev --trace     # TYPESAFE_API_KEY
 ```
 
 - **When it is asked**: only when the router cannot read every word of a question.
@@ -48,51 +48,52 @@ class MyLLM:
 PLANNER = MyLLM                                          # the name the agent looks for
 ```
 
-Then run `python -m agent_core --llm mine --trace`. Test it before you trust it, and run it several times: an
-LLM does not answer the same way every time.
+Then run `python -m agent_core examples/snowdon/pack --llm mine --trace`. Test it before you trust it, and run
+it several times: an LLM does not answer the same way every time.
 
 ```
-python scripts/bench_router.py packs/snowdon --llm mine --out mine.jsonl    # every test set, as the agent runs
+python scripts/bench_router.py examples/snowdon/pack --llm mine --out mine.jsonl    # every test set, as the agent runs
 python scripts/score_router.py mine.jsonl                                  # right, wrong, refused, by label
 python scripts/replay_router.py mine.jsonl                                 # the recording again, no model
 ```
 
 `bench_router.py --every-question` also asks the model about questions the router reads in full, to measure
 how often it reads them the same way; the agent itself never does that. The labels say what a correct call is
-for each question ([how they were made](router/LABELING.md)). How Claude and Jev did:
-[BENCHMARK.md](BENCHMARK.md).
+for each question ([how they were made](../examples/snowdon/benchmark/labeling/LABELING.md)). How Claude and Jev did:
+[BENCHMARK.md](../examples/snowdon/benchmark/BENCHMARK.md).
 
 ## 2. Use your own data
 
 Every fact about the equipment comes from an MCP tool. Each kind of question may use only the tools listed for
-it (the `tools:` lines in `packs/snowdon/skill.md`).
+it (the `tools:` lines in `examples/snowdon/pack/skill.md`).
 
 | You have | Do this |
 |---|---|
 | An MCP server with these tool names, returning what the handlers expect | Set `MCP_SERVER_COMMAND` to the command that starts it (and `MCP_SERVER_ARGS` if every call needs the same extra arguments). Run with `--live mcp_server` |
 | Autodesk Tandem | The work behind this repository started from Michael Beale's [tandem-mcp](https://github.com/wallabyway/tandem-mcp). It needs changes to plug in here: its results are shaped differently, so connected as it is, the answers are wrong (next row) |
-| Another system, or other result shapes | Add a folder to `agent_core/systems/` with a `connect(pack, env)` that turns the server's results into records like those in `packs/snowdon/facility.json` (levels, rooms, assets). Run with `--live <folder name>` |
+| Another system, or other result shapes | Add a folder to `agent_core/systems/` with a `connect(pack, env)` that turns the server's results into records like those in `examples/snowdon/pack/facility.json` (levels, rooms, assets). Run with `--live <folder name>` |
 | No server | Nothing to do: the agent answers from the data saved in the pack (`facility.json`) |
 
 You can try a live connection without any account. This starts the demo's own data as a real MCP server, and
 connects to it:
 
 ```
-MCP_SERVER_COMMAND="python -m agent_core.mcp.serve packs/snowdon" python -m agent_core --live mcp_server --trace
+MCP_SERVER_COMMAND="python -m agent_core.mcp.serve examples/snowdon/pack" python -m agent_core examples/snowdon/pack --live mcp_server --trace
 ```
 
 In PowerShell, set the variable first, then run the agent:
 
 ```
-$env:MCP_SERVER_COMMAND = "python -m agent_core.mcp.serve packs/snowdon"
-python -m agent_core --live mcp_server --trace
+$env:MCP_SERVER_COMMAND = "python -m agent_core.mcp.serve examples/snowdon/pack"
+python -m agent_core examples/snowdon/pack --live mcp_server --trace
 ```
 
 Passwords and keys for your data stay with the MCP server. This package never reads them.
 
 ## 3. Use your own building
 
-A building is one folder, called a pack. It needs no code. Copy `packs/snowdon/` and change it in this order:
+A building is one folder, called a pack. It needs no code, and it can be anywhere. Copy `examples/snowdon/pack/`
+and change it in this order:
 
 1. `glossary.json`: the words people at your site use, and what they mean ("garage" means Parking).
 2. `skill.md`: for each kind of question, the tools it may use.
@@ -106,20 +107,22 @@ A building is one folder, called a pack. It needs no code. Copy `packs/snowdon/`
 Then:
 
 ```
-python -m agent_core packs/yours --trace     # chat with it (add --live mcp_server for live data)
-python -m agent_core.eval packs/yours        # run your test questions (this needs facility.json)
+python -m agent_core path/to/yours --trace     # chat with it (add --live mcp_server for live data)
+python -m agent_core.eval path/to/yours        # run your test questions (this needs facility.json)
 ```
 
-The browser demo is set to Snowdon. To show your pack there, change `PACK` in `demo/app.js` and in
-`scripts/build_demo_manifest.py`. Its 3D view needs `scene.glb` and `scene.json`, made from a Revit export by
-`agent_core/systems/revit/export.py`. That script also writes a `facility.json` with invented properties, so
-run it into a new folder and copy only the two scene files into your pack.
+The browser demo is set to Snowdon. To show your pack there, change the folder where the demo names it: `PACK`
+in `examples/snowdon/demo/app.js` and in `examples/snowdon/build_demo_manifest.py`, `SERVED` in
+`examples/snowdon/serve_demo.py`, and `.github/workflows/pages.yml`; then run the manifest script. Its 3D view
+needs `scene.glb` and `scene.json`, made from a Revit export by `domains/aec/revit/export.py`. That script also
+writes a `facility.json` with invented properties, so run it into a new folder and copy only the two scene files
+into your pack.
 
 ## 4. Add a language
 
 Add one file to `agent_core/locale/`, like `en.json` or `zh.json`. It holds the small words of the language
 (which, not, under ...) and the agent's own replies. Add one more to each domain's `locale/` folder (for
-buildings: `agent_core/domains/aec/locale/`), with that field's words ("which floor") and the sentences of its
+buildings: `domains/aec/locale/`), with that field's words ("which floor") and the sentences of its
 replies. The words of your site (the glossary) are in the pack, so add the new language's words there too. The agent answers in the language of the question. It tells
 languages apart by their script, so a second language written in Latin letters, like English, also needs a few
 lines of code in `agent_core/lang.py`.
@@ -128,17 +131,18 @@ lines of code in `agent_core/lang.py`.
 
 A reply that names assets, rooms or levels also says what to show: `viewer_action` lists what to isolate and
 zoom to. Your viewer needs a small adapter with two methods, `apply(action)` and `reset()`. The demo's adapter
-is `demo/viewer.js` (three.js).
+is `examples/snowdon/demo/viewer.js` (three.js).
 
 ## 6. Another field
 
 Nothing in the core knows about buildings: memory, the shared reading steps, the checks, Eval, the test
 questions, the trace, the LLM and the MCP connection are the same for every field. All that is particular to
-buildings is in `agent_core/domains/aec/`. For another field, such as a warehouse, you add two folders and
-change nothing else:
+buildings is in `domains/aec/`, beside the core. For another field, such as a warehouse, you add two folders
+and change nothing in `agent_core/`:
 
-- `agent_core/domains/<name>/`, the code. Its `__init__.py` holds `DOMAIN = YourDomain()`, a subclass of
-  `Domain`. `agent_core/domains/__init__.py` lists every hook; each has a default. Most fields need:
+- `domains/<name>/`, the code. Its `__init__.py` holds `DOMAIN = YourDomain()`, a subclass of `Domain`
+  (`from agent_core.domain import Domain`). `agent_core/domain.py` lists every hook; each has a default. Most
+  fields need:
   - a reader: the core's reading steps plus one for each kind of word of your own ("bin A3"), in the order
     they need. What it reads goes into fields of your own subclass of `Parsed`; each one is checked like the
     core's (a handler must name it in `uses`, and Eval will not teach a meaning that drops it)
@@ -152,11 +156,10 @@ change nothing else:
     from an MCP server (section 2)
   - optionally: how the LLM is told about your field (`llm_brief`), and what a test question may check about
     an answer (`golden_facts`)
-- `packs/<site>/`, the data of one site, as for a building (section 3), with `"domain": "<name>"` in
-  `pack.json`.
+- a pack: the data of one site, as for a building (section 3), with `"domain": "<name>"` in `pack.json`.
 
 `tests/test_second_domain.py` is a small working example: a warehouse with bins and pallets, written in one
-file, with no change to the core. `agent_core/domains/aec/` is the full one.
+file, with no change to the core. `domains/aec/` is the full one.
 
 ## 7. Call the handlers as MCP tools
 
@@ -172,14 +175,14 @@ directly over MCP:
 Start the server. It runs from any folder:
 
 ```
-python path/to/scripts/handler_server.py path/to/packs/snowdon
+python path/to/scripts/handler_server.py path/to/examples/snowdon/pack
 ```
 
 In the MCP settings of Claude Desktop, Claude Code or another client, with full paths:
 
 ```
 {"mcpServers": {"building": {"command": "python",
-  "args": ["/full/path/to/scripts/handler_server.py", "/full/path/to/packs/snowdon"]}}}
+  "args": ["/full/path/to/scripts/handler_server.py", "/full/path/to/examples/snowdon/pack"]}}}
 ```
 
 Each call runs the same handler as a question in the chat, so the numbers are counted by code, not by the

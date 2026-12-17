@@ -10,8 +10,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ...memory.semantic import SemanticMemory
-from ...text import fold, mentions_all, rx
+from agent_core.memory.semantic import SemanticMemory
+from agent_core.text import fold, mentions_all, rx
 
 ALIAS_SECTIONS = ("asset_classes", "parameters", "status_values", "manufacturers")
 WORD_SECTIONS = ("asset_words", "room_words")

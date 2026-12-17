@@ -1,10 +1,10 @@
 """Record what the LLM proposes, and what the agent does with it, on every question of the sets.
 
-    python scripts/bench_router.py packs/snowdon --model claude-haiku-5-5 --out haiku.jsonl
-    python scripts/bench_router.py packs/snowdon --model claude-sonnet-5-5 --runs 3 --out sonnet.jsonl
-    python scripts/bench_router.py packs/snowdon --llm jev --out jev.jsonl                  # needs TYPESAFE_API_KEY
-    python scripts/bench_router.py packs/snowdon --model claude-haiku-5-5 --limit 10       # a quick look
-    python scripts/bench_router.py packs/snowdon --model claude-haiku-5-5 --every-question # the comparison run
+    python scripts/bench_router.py examples/snowdon/pack --model claude-haiku-5-5 --out haiku.jsonl
+    python scripts/bench_router.py examples/snowdon/pack --model claude-sonnet-5-5 --runs 3 --out sonnet.jsonl
+    python scripts/bench_router.py examples/snowdon/pack --llm jev --out jev.jsonl                  # needs TYPESAFE_API_KEY
+    python scripts/bench_router.py examples/snowdon/pack --model claude-haiku-5-5 --limit 10       # a quick look
+    python scripts/bench_router.py examples/snowdon/pack --model claude-haiku-5-5 --every-question # the comparison run
 
 Every question of the golden set (each case as one conversation), of the paraphrase set (each in a
 fresh conversation) and of the router set is played. As the agent runs, the LLM is asked only when the

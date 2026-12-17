@@ -1,9 +1,10 @@
-"""Systems: where the facts come from. One folder per system (an MCP server, Revit, ...), found by name.
+"""Systems: where the facts come from, live. One folder per system, found by name.
 
 ``mcp_server`` is the plain case: any MCP server that already offers the tools
 the pack's playbooks name is connected as it is. A server with names or
-shapes of its own needs an adapter: a folder here with ``connect``. ``revit``
-only exports a snapshot.
+shapes of its own needs an adapter: a folder here with ``connect``. A tool that
+only exports a snapshot of one field's data belongs to that domain (for
+buildings: ``domains/aec/revit/``).
 
 A system folder may hold two things:
 
@@ -11,10 +12,10 @@ A system folder may hold two things:
   ``call(name, args)``, which is all the agent needs (``Agent(pack, tools=...)``).
   Addresses and credentials come from the environment, never from a pack;
 - an exporter, run as a command (``python -m agent_core.systems.<name>.export``),
-  that writes a pack's snapshot for offline and demo use.
+  that writes a pack's snapshot for offline and demo use, when it serves any field.
 
     from agent_core import Agent, Pack, systems
-    pack = Pack.load("packs/yours")
+    pack = Pack.load("path/to/pack")
     agent = Agent(pack, tools=systems.connect("mcp_server", pack))  # reads MCP_SERVER_COMMAND
 
 To add a system, add a folder here. No list has to be edited, and nothing

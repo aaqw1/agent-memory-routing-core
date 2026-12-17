@@ -1,8 +1,8 @@
 """An agent skeleton: Memory + Router & Handler + Eval, over MCP tools. No LLM required.
 
-The worked example is a facility agent for the Snowdon Towers sample. The building's data lives in a
-pack (``packs/``), the logic of buildings in ``domains/aec/``, the languages in ``locale/``; the rest
-of this code is the same for any field.
+This package is the core: the same for every field of work and every site. A field (a domain,
+such as buildings) is a folder of ``domains/``, beside this package; one site's data is a pack.
+The worked example, a building, is in ``examples/snowdon/``.
 """
 from .agent import Agent
 from .llm import Planner
